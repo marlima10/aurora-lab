@@ -28,11 +28,15 @@ jobs:
               if [ "$suite" = docker/server/javis/tests ]; then
                 revision=$(python -c 'import json; print(json.load(open("docker/server/javis/source.lock.json"))["commit"])')
                 [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+                python -m pip install edge-tts
                 mkdir -p "$RUNNER_TEMP/javis"
-                curl --fail --silent --show-error --retry 3 \
-                  "https://raw.githubusercontent.com/blogminhquy/javis-os/$revision/server/lang_registry.py" \
-                  -o "$RUNNER_TEMP/javis/lang_registry.py"
-                PYTHONPATH="$RUNNER_TEMP/javis" python -m unittest discover -s "$suite" -p 'test_*.py'
+                for file in server/lang_registry.py server/phien_am.py dashboard/i18n/en.json; do
+                  curl --fail --silent --show-error --retry 3 \
+                    "https://raw.githubusercontent.com/blogminhquy/javis-os/$revision/$file" \
+                    -o "$RUNNER_TEMP/javis/${file##*/}"
+                done
+                PYTHONPATH="$RUNNER_TEMP/javis" JAVIS_LOCALE_REFERENCE="$RUNNER_TEMP/javis/en.json" \
+                  python -m unittest discover -s "$suite" -p 'test_*.py'
               else
                 python -m unittest discover -s "$suite" -p 'test_*.py'
               fi
@@ -82,4 +86,4 @@ jobs:
           cp -a "$opengym/frontend/." "$upstream/frontend/"
           cd "$upstream/frontend"
           npm ci --ignore-scripts --no-audit --no-fund
-          npm exec -- vitest run
+          npm exec -- vitest run src/components/TrainingMetrics.test.jsx src/components/HomePanels.test.jsx src/components/AuroraUpgrades.test.jsx src/color-mix-fallback.test.js

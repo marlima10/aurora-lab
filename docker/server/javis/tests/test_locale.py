@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -37,7 +38,7 @@ class PortugueseTests(unittest.TestCase):
 
     def test_dictionary_covers_upstream_and_preserves_placeholders(self):
         translated=json.loads((Path(__file__).resolve().parents[1]/'pt.json').read_text())
-        original=json.loads(Path('/app/dashboard/i18n/en.json').read_text())
+        original=json.loads(Path(os.environ.get('JAVIS_LOCALE_REFERENCE', '/app/dashboard/i18n/en.json')).read_text())
         self.assertTrue(set(original).issubset(translated))
         for key,value in original.items():
             self.assertIsInstance(translated[key],str)
