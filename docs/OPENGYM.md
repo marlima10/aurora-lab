@@ -2,7 +2,7 @@
 
 A API usa a imagem oficial 1.4.5 do projeto DuarteSantos8/openGym, fixada por digest. Desde a versão 19, o frontend é reconstruído do mesmo commit upstream com os gráficos Aurora, herdando a imagem oficial fixada por digest; fonte e patch em `docker/server/opengym/`. Consulte [personalização e testes](../docker/server/opengym/README.md). O overlay também define o importador Garmin separado. Não é o mesmo armazenamento do Fitness Aurora.
 
-A release 47 recompila o frontend do commit upstream 1.4.5 e adapta o login central à confirmação de pareamento Garmin; veja [alterações, testes e retorno](RELEASE-47.md). Os módulos opcionais ficam em Configurações → Módulos. As opções de aparência e tamanho do texto ficam em Configurações → Aparência e Início.
+A release 47 recompila o frontend do commit upstream 1.4.5 e adapta o login central à confirmação de pareamento Garmin; veja [alterações, testes e retorno](releases/RELEASE-47.md). Os módulos opcionais ficam em Configurações → Módulos. As opções de aparência e tamanho do texto ficam em Configurações → Aparência e Início.
 
 ## Pré-requisitos
 
@@ -85,4 +85,4 @@ Para desativar, pare os serviços do overlay e remova apenas a rota Serve 8081 n
 
 ## Atualização 5.3
 
-Na tela Início, Tempo e calorias compartilham o período. A ordem e a visibilidade do painel ficam no perfil. Em Estatísticas, consulte a Visão geral para encontrar as métricas e o link do código-fonte. [Notas da versão](RELEASE-53.md).
+Na tela Início, Tempo e calorias compartilham o período. A ordem e a visibilidade do painel ficam no perfil. Em Estatísticas, consulte a Visão geral para encontrar as métricas e o link do código-fonte. [Notas da versão](releases/RELEASE-53.md).

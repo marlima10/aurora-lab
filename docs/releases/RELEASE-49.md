@@ -8,7 +8,7 @@ O MagicMirror agora permite enviar imagens pelo painel administrativo, seleciona
 
 Nova seção **Imagens de fundo** em Configurar tela, com miniaturas, seleção, envio de vários arquivos e atualização da galeria. Modos: pôr do sol original, imagem fixa e sequência. Intervalo de 15 a 3.600 segundos, com padrão de 60. As fotos seguem a ordem da seleção, e as preferências ficam salvas no servidor.
 
-As imagens enviadas ficam em data/mirror/backgrounds e podem também ser copiadas diretamente a essa pasta com permissão no servidor. A galeria reconhece JPG/PNG/WebP válidos; não duplica conteúdo repetido. Desmarcar exclui a foto da sequência, sem apagar o arquivo. A pasta integra o backup existente. [Instruções](MAGICMIRROR.md#imagens-de-fundo).
+As imagens enviadas ficam em data/mirror/backgrounds e podem também ser copiadas diretamente a essa pasta com permissão no servidor. A galeria reconhece JPG/PNG/WebP válidos; não duplica conteúdo repetido. Desmarcar exclui a foto da sequência, sem apagar o arquivo. A pasta integra o backup existente. [Instruções](../MAGICMIRROR.md#imagens-de-fundo).
 
 ## Comportamento e consumo
 

@@ -1,12 +1,8 @@
 # AuroraLAB 5.4.0
 
-A versão 5.4 atualiza as capturas e a apresentação do projeto e inaugura a nova numeração. [Notas da release 5.4](docs/RELEASE-5.4.md).
+[![CI](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml/badge.svg?branch=rafael)](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml)
 
-A versão 5.3 melhora o openGym com o painel Tempo e calorias, a tela Início em duas colunas e estados mais claros do Garmin. [Notas da release 53](docs/RELEASE-53.md) · [Convenção de versões](docs/VERSOES.md).
-
-A versão 52 melhora a agenda e a configuração do MagicMirror, o login e o Monitor de processos. A nova página Energia reúne histórico e simulação de custo. [Notas da release 52](docs/RELEASE-52.md).
-
-Portal de Home Lab com impressora 3D, monitoramento, backups e acesso a serviços independentes. O módulo de treinos atual é o **openGym**, com passkeys e importação opcional de atividades Garmin. O Fitness original e sua API PHP permanecem disponíveis para acesso direto e recuperação dos registros anteriores, sem migração automática.
+Portal de Home Lab com impressora 3D, monitoramento, backups e acesso a serviços independentes. O módulo de treinos atual é o **openGym**, com passkeys e importação opcional de atividades Garmin. O Fitness original e sua API PHP ficam disponíveis no perfil portátil.
 
 Este README acompanha a versão registrada em [`VERSION`](VERSION). Os guias operacionais ficam em [`docs/`](docs/); os padrões de trabalho, em [`skills/`](skills/).
 
@@ -23,41 +19,18 @@ As capturas abaixo usam dados de demonstração. Veja também a [apresentação 
 | [![Tela Início em duas colunas com o painel Tempo e calorias](docs/images/opengym-inicio.png)](docs/images/opengym-inicio.png) | [![Resumo de serviços online, CPU, memória, disco e verificação de backup](docs/images/monitor-saude.png)](docs/images/monitor-saude.png) | [![Histórico de potência da bateria e do processador com simulação de custo mensal](docs/images/energia-historico.png)](docs/images/energia-historico.png) |
 | Treinos e métricas em um painel. | Saúde dos serviços e dos backups. | Leituras do notebook e estimativa pela tarifa. |
 
-## Tela inicial MagicMirror
+## Aplicativos
 
-A release 50 reúne compromissos, lembretes com horário, treinos openGym/Garmin e refeições Mealie em uma agenda mensal/semanal. [Como usar](docs/MAGICMIRROR.md#agenda-unificada) · [Detalhes da release](docs/RELEASE-50.md).
-
-A release 49 acrescenta galeria privada, envio de fotos pelo navegador e fundo fixo ou em sequência, com seleção e intervalo salvos no servidor. [Como usar as imagens](docs/MAGICMIRROR.md#imagens-de-fundo) · [Revisão da release](docs/RELEASE-49.md).
-
-A release 48 simplifica os blocos superiores, grava a cidade do clima sem GPS e acrescenta calendário mensal/semanal com feriados de 2026 a 2030. O atalho Jarvis ganha ícone próprio e barra adaptada ao tablet. [Configuração](docs/MAGICMIRROR.md) · [Revisão da release](docs/RELEASE-48.md).
-
-## Aplicativo de treinos
-
-A release 47 atualiza o openGym para 1.4.5, com cartões padronizados, leitura ampliável, navegação por seções nas Estatísticas e módulos opcionais. Preserva login AuroraLAB, histórico, Garmin, metas, fundo e ordem pessoal dos painéis. [Alterações e validação](docs/RELEASE-47.md).
-
-O **openGym**, com a integração Garmin existente, permanece como aplicativo de treinos do AuroraLAB. As avaliações do Workout Cool e do wger foram encerradas. A release 46 remove a instalação e os dados do teste wger, preservando o aplicativo atual. [Detalhes da retirada](docs/RELEASE-46.md).
-
-## Login único e gestão de usuários
-
-A release 25 conclui a migração validada do AuroraServer para o login por e-mail e chave de 151 caracteres. Uma sessão abre os oito aplicativos com suas identidades existentes. O administrador encontra o atalho **👥 Gestão de usuários** na página principal. A chave administrativa existente foi preservada.
-
-Outras instalações continuam exigindo ativação explícita do overlay e validação das identidades; atualizar o código sozinho não migra serviços. Consulte [preparação e migração](docs/LOGIN-UNICO.md), [release 25](docs/RELEASE-25.md) e a [revisão original dos adaptadores](docs/REVISAO-24.md).
-
-A release 26 corrige o atendimento de picos de requisições do login único, mantendo o limite de trabalhadores. Consulte a [correção e validação](docs/RELEASE-26.md).
-
-A release 27 mostra a chave recém-gerada em uma janela com cópia e permite renovar, revogar ou excluir cadastros pela lista administrativa. [Detalhes](docs/RELEASE-27.md).
-
-A release 28 coloca a lista de usuários no topo para o administrador, com contador, atualização e diagnóstico de carregamento. O cadastro fica separado em uma seção expansível. [Detalhes](docs/RELEASE-28.md).
-
-A release 29 corrige o cadastro quando eram selecionados aplicativos administrativos, informa erros junto ao formulário e valida cadastro/chave/login/exclusão em ensaio completo com API real e dados descartáveis. [Detalhes](docs/RELEASE-29.md).
-
+- [MagicMirror](docs/MAGICMIRROR.md) reúne agenda, lembretes, treinos, refeições, fotos e clima.
+- [openGym](docs/OPENGYM.md) reúne treinos, métricas e importação opcional do Garmin.
+- O [login único](docs/LOGIN-UNICO.md) dá acesso aos aplicativos vinculados à conta.
 
 ## Escolha o ambiente
 
 | Ambiente | Configuração | Conteúdo |
 | --- | --- | --- |
 | Portátil | `compose.yaml` | Nginx, interface e API Fitness PHP/SQLite; sem os serviços do servidor |
-| Servidor Linux | `compose.server.yaml` | Portal, Fitness, Samba, monitoramento e backup; Tailscale e proxy Cockpit dependem de preparação |
+| Servidor Linux | `compose.server.yaml` | Portal, Samba, monitoramento e backup; Tailscale e proxy Cockpit dependem de preparação |
 | Módulos adicionais | Arquivos `compose.*.yaml` | openGym/Garmin, energia e dispositivo da impressora |
 
 Os dois ambientes usam a porta 8088. Escolha um por instalação. O servidor completo usa recursos do Linux amd64 e scripts destinados ao Debian; o portátil pode rodar no Docker Desktop com contêineres Linux.
@@ -77,7 +50,7 @@ Abra [o portal](http://localhost:8088/). PHP e Composer são preparados na image
 
 Para o servidor Debian, siga a [instalação completa](docs/AURORASERVER.md), inclusive a escolha entre Tailscale no host e no contêiner. Não use o comando do portátil para atualizar uma instalação completa.
 
-Novidades desta versão: [release 29](docs/RELEASE-29.md); a migração e o novo ícone estão detalhados na [release 25](docs/RELEASE-25.md).
+Novidades desta versão: [release 29](docs/releases/RELEASE-29.md); a migração e o novo ícone estão detalhados na [release 25](docs/releases/RELEASE-25.md).
 
 ## Serviços e recursos
 
@@ -160,17 +133,3 @@ Na instalação atual, portal e aplicativos usam o login central do AuroraLAB e 
 | [Histórico](docs/CHANGELOG.md) | Alterações por versão |
 
 Padrões: [desenvolvimento](skills/aurora-development/SKILL.md) e [visual](skills/aurora-visual/SKILL.md). As skills ficam versionadas no projeto; não pressupõem instalação global.
-
-## Javis OS com Gemini (40.0.0)
-
-Conversa no próprio Javis do AuroraServer, com Gemini API, login único, sete consultas aos aplicativos e túnel TLS limitado ao Google. Navegador/celular com Tailscale; sem dependência do Claude Desktop ou PC particular. Consulte [JAVIS.md](docs/JAVIS.md) para configuração privada, arquitetura, escopo de ferramentas, dados enviados e limitações do Free Tier.
-
-## Página inicial MagicMirror (40.0.0)
-
-Nova tela pessoal com relógio, clima pela localização do aparelho, calendário, lembretes, treinos e notícias. O dashboard anterior passa a **[Monitor de processos](site/monitor-processos.html)**. Javis ganha pesquisa de notícias e leitura de páginas públicas em container separado. [Detalhes, limites e implantação da release 40](docs/RELEASE-40.md).
-
-A [release 41](docs/RELEASE-41.md) acrescenta compatibilidade com PWAs instaladas anteriormente, sem alterar a tag 40 ou os dados pessoais.
-
-A [release 42](docs/RELEASE-42.md) simplifica o Monitor de processos removendo os atalhos duplicados dos aplicativos; o lançador permanece na página inicial.
-
-A [release 43](docs/RELEASE-43.md) adiciona a página administrativa **Configurar tela** para os blocos e a aparência do MagicMirror.

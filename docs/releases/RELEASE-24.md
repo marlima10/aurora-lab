@@ -41,7 +41,7 @@ Os adaptadores que alteram fontes verificam o hash da revisão original e recusa
 
 O banco central entra no backup e na verificação de restauração quando o overlay é selecionado. A rota `/auth/` fica fora do service worker. O menu do portal ganha “Minha conta” ou “Usuários e chaves” quando a sessão central está disponível; o ambiente anterior continua compatível.
 
-Consulte [LOGIN-UNICO.md](LOGIN-UNICO.md) para requisitos, preparação, migração e retorno. Não ative apenas o gateway: a migração inclui identidades, portas, Home Assistant e o socket privado do Cockpit.
+Consulte [LOGIN-UNICO.md](../LOGIN-UNICO.md) para requisitos, preparação, migração e retorno. Não ative apenas o gateway: a migração inclui identidades, portas, Home Assistant e o socket privado do Cockpit.
 
 ## Validação realizada em 24/10/2026
 
@@ -55,7 +55,7 @@ Consulte [LOGIN-UNICO.md](LOGIN-UNICO.md) para requisitos, preparação, migraç
 - Cockpit instalado: ensaio em socket Unix temporário com UID do usuário local, resposta de sessão sem senha e sem alterar o serviço ativo.
 - Tela HTTPS isolada: entrada administrativa, saída e entrada comum; gerador ausente para usuário comum. Nenhuma chave real foi usada nesse ensaio.
 
-Resultados adicionais e limites estão em [REVISAO-24.md](REVISAO-24.md). Estes ensaios **não equivalem à migração dos aplicativos pessoais em produção**. A release deixa essa ativação separada, com bloqueio preventivo.
+Resultados adicionais e limites estão em [REVISAO-24.md](../REVISAO-24.md). Estes ensaios **não equivalem à migração dos aplicativos pessoais em produção**. A release deixa essa ativação separada, com bloqueio preventivo.
 
 ## Limites conhecidos
 

@@ -37,12 +37,16 @@ class NginxSecurityHeadersTest(unittest.TestCase):
     def test_post_limits_only_count_post(self):
         self.assertIn('map $request_method $aurora_post_key { default ""; POST $binary_remote_addr; }', CONF)
         power = dict(location_blocks(CONF))['^~ /api/power']
-        api = dict(location_blocks(CONF))['= /fitness-api']
         self.assertIn('limit_req zone=aurora_power_post', power)
-        self.assertIn('limit_req zone=aurora_api_post', api)
-        for body in (power, api):
-            self.assertIn('error_page 429 @aurora_rate_limited;', body)
+        self.assertIn('error_page 429 @aurora_rate_limited;', power)
         self.assertIn('location @aurora_rate_limited', CONF)
+
+    def test_legacy_fitness_routes_are_retired_but_backup_status_is_available(self):
+        blocks = dict(location_blocks(CONF))
+        self.assertIn('return 404;', blocks['= /fitness-api'])
+        self.assertIn('return 302 /opengym;', CONF)
+        self.assertIn('proxy_pass http://aurora_monitor;', blocks['= /api/fitness-backup.json'])
+        self.assertNotIn('fastcgi_pass', CONF)
 
     def test_camera_stream_is_not_configured(self):
         self.assertNotIn('= /camera-stream', dict(location_blocks(CONF)))

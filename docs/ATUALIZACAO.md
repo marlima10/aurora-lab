@@ -27,7 +27,7 @@ sudo docker compose logs --tail=100 backup
 sudo cat data/backup-status/fitness-backup.json
 ```
 
-Espere uma execução nova com `status: ok` e `verified: true`. Esse serviço exige um banco Fitness válido e inclui apenas os caminhos montados no Compose; uma instalação incompleta pode não produzir backup válido.
+Espere uma execução nova com `status: ok` e `verified: true`. O backup inclui os caminhos montados no Compose. O perfil do servidor grava no manifesto que o Fitness legado foi desativado. A restauração de arquivos antigos continua verificando o banco legado.
 
 No diretório `backups/`, verifique o arquivo real e seu sidecar:
 
@@ -41,7 +41,7 @@ Copie o arquivo e o SHA-256 para outro disco/máquina e valide a cópia. Os back
 
 ## 3. Preservar configurações e atualizar Git
 
-Não substitua `.env`, `secrets/`, `data/`, `backups/` ou `deploy-state/` por exemplos. Preserve as configurações nativas CasaOS/Cockpit e o estado VPN. Fitness portátil e servidor usam caminhos diferentes; openGym é independente.
+Não substitua `.env`, `secrets/`, `data/`, `backups/` ou `deploy-state/` por exemplos. Preserve as configurações nativas CasaOS/Cockpit e o estado VPN. O Fitness portátil e o openGym usam armazenamentos independentes. Preserve o arquivo do banco legado do servidor.
 
 Com o clone limpo, na branch que pretende atualizar:
 
@@ -67,8 +67,8 @@ Consulte os [padrões de desenvolvimento](../skills/aurora-development/SKILL.md)
 
 ```sh
 sudo docker compose config --quiet
-sudo docker compose build php
-sudo docker compose run --rm --no-deps --entrypoint php php tests/run.php
+sudo docker compose -f compose.yaml build php
+sudo docker compose -f compose.yaml run --rm --no-deps --entrypoint php php tests/run.php
 python3 -m unittest discover -s docker/server/garmin -p 'test_*.py' -v
 ```
 
@@ -76,11 +76,11 @@ Execute os testes pertinentes à mudança, não necessariamente todos os comando
 
 ## 5. Aplicar somente os serviços afetados
 
-Para backend PHP:
+No perfil portátil, para atualizar o backend PHP:
 
 ```sh
-sudo docker compose up -d --no-deps php
-sudo docker compose logs --tail=100 php
+sudo docker compose -f compose.yaml up -d --no-deps php
+sudo docker compose -f compose.yaml logs --tail=100 php
 ```
 
 Faça build/recriação dos outros serviços alterados quando necessário. `restart` não incorpora mudanças de ambiente/volumes; recrie o serviço para isso. Avalie dependências antes de usar `--no-deps`. Não execute o instalador de CasaOS como rotina de atualização: ele recusa instalação existente. Scripts com operações no host precisam de revisão própria antes da reexecução.
@@ -125,4 +125,4 @@ Não reutilize tags nem substitua releases publicadas para representar conteúdo
 
 O backup executa restore_check.py após gerar e verificar o arquivo. O resultado independente aparece em data/backup-status/restore-check.json e no portal. O teste extrai em diretório privado descartável, confere bytes/SQLite/JSON e nunca restaura sobre data/. Limite descompactado de 20 GiB, sem links ou caminhos inseguros. Garanta espaço para a cópia temporária.
 
-Para um ensaio manual, use uma imagem Python de confiança já instalada com `--network none`, monte somente o arquivo de backup e o verificador em leitura e forneça o SHA-256 do comprovante. Não monte volumes de produção como destino, dispositivos USB ou Docker socket. O resultado não substitui o ensaio completo de todos os aplicativos e hardware; preserve o domínio de passkeys em uma recuperação definitiva. Consulte RELEASE-22.md e o relatório privado da implantação para o ensaio adicional da API.
+Para um ensaio manual, use uma imagem Python de confiança já instalada com `--network none`, monte somente o arquivo de backup e o verificador em leitura e forneça o SHA-256 do comprovante. Não monte volumes de produção como destino, dispositivos USB ou Docker socket. O resultado não substitui o ensaio completo de todos os aplicativos e hardware; preserve o domínio de passkeys em uma recuperação definitiva. Consulte [as notas da release 22](releases/RELEASE-22.md) e o relatório privado da implantação para o ensaio adicional da API.

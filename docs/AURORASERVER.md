@@ -79,9 +79,9 @@ Depois de conferir `COMPOSE_FILE` no `.env`:
 
 ```sh
 sudo docker compose config --quiet
-sudo docker compose up -d --build php monitor web samba backup
+sudo docker compose up -d --build monitor web samba backup
 sudo docker compose ps
-sudo docker compose logs --tail=100 php web
+sudo docker compose logs --tail=100 monitor web
 curl -I --connect-timeout 5 http://127.0.0.1:8088/
 ```
 
@@ -222,7 +222,7 @@ Depois de preparar todos os módulos selecionados:
 sudo docker compose config --quiet
 sudo docker compose ps -a
 sudo docker compose logs --tail=100
-sudo docker compose run --rm --no-deps --entrypoint php php tests/run.php
+sudo docker compose -f compose.yaml run --rm --no-deps --entrypoint php php tests/run.php
 sudo cat data/backup-status/fitness-backup.json
 ```
 
@@ -233,7 +233,7 @@ Confirme cada login, leitura de dados, rede/VPN, proxy, backup verificado e cóp
 | Recurso | Acesso configurado |
 | --- | --- |
 | Portal Nginx | HTTP 80 e 8088, conforme BIND_IP |
-| PHP-FPM | 9000 interna à rede Docker; sem publicação no host |
+| PHP-FPM | 9000 interna à rede Docker no perfil portátil |
 | Samba | TCP 445, compartilhamento Prints, usuário rafael |
 | Monitor | HTTP 9101 na rede host; preferir o proxy do portal |
 | CasaOS | HTTP 81 no Debian, após instalação |

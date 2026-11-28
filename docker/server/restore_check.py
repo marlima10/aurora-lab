@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 
 MAX_BYTES = 20 * 2**30
+BACKUP_MANIFEST = 'aurora-backup-manifest.json'
 
 def check_json(data, path):
     try:
@@ -66,7 +67,17 @@ def check_archive(source, expected_sha256, probe=None):
                 if dest.suffix=='.json':
                     jsonlines+=int(check_json(dest.read_bytes(),normalized));jsons+=1
                     if normalized.parts[0]=='opengym': profiles+=1
-            if not (root/'fitness/fitness.sqlite3').is_file() or databases < 1 or profiles < 1: raise ValueError('Dados essenciais ausentes no backup')
+            fitness_enabled = True
+            manifest = root / BACKUP_MANIFEST
+            if manifest.is_file():
+                metadata = json.loads(manifest.read_text(encoding='utf-8'))
+                if not isinstance(metadata, dict) or type(metadata.get('fitness_enabled')) is not bool:
+                    raise ValueError('Manifesto do backup invalido')
+                fitness_enabled = metadata['fitness_enabled']
+            if databases < 1 or profiles < 1:
+                raise ValueError('Dados essenciais ausentes no backup')
+            if fitness_enabled and not (root / 'fitness/fitness.sqlite3').is_file():
+                raise ValueError('Banco do Fitness ausente no backup')
             apps = {}
             for app in ('manyfold','mealie','actual','auth'):
                 if (root/'config'/('compose.'+app+'.yaml')).exists():

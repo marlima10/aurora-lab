@@ -7,7 +7,7 @@ Versão técnica 53.0.0. O openGym permanece na base 1.4.5, commit upstream 2d70
 - **Estatísticas:** o resumo nativo precede os cartões Aurora. A Visão geral oferece o link para o código-fonte da versão.
 - **Interface:** cartões com ícones nativos e explicações recolhíveis. A tela Início passa a duas colunas a partir de 900 px e o fundo tem contraste reforçado.
 
-A implantação recria somente o frontend do openGym. API, SSO, importador Garmin e dados continuam usando os componentes e volumes existentes. Para voltar, restaure a configuração e a imagem anteriores de opengym-web. Consulte [o guia de atualização](ATUALIZACAO.md) e [os testes do módulo](../docker/server/opengym/README.md).
+A implantação recria somente o frontend do openGym. API, SSO, importador Garmin e dados continuam usando os componentes e volumes existentes. Para voltar, restaure a configuração e a imagem anteriores de opengym-web. Consulte [o guia de atualização](../ATUALIZACAO.md) e [os testes do módulo](../../docker/server/opengym/README.md).
 
 ## Validação
 

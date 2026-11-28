@@ -31,4 +31,4 @@ A conferência interativa no navegador integrado foi limitada por uma confirmaç
 
 Abra Gestão de usuários no portal com o administrador existente. Para um cadastro que já foi criado sem conseguir copiar sua chave, clique Gerar nova chave e copie a nova na janela. Excluir usuário não apaga dados do openGym, Mealie ou outros aplicativos. Chaves e permissões individuais não são concedidas automaticamente a outras identidades.
 
-O snapshot privado, o código anterior e a imagem 26 ficam preservados para retorno planejado. Uma restauração de cadastro precisa considerar mudanças posteriores do operador; não sobrescreva um banco ativo com o snapshot. Consulte [LOGIN-UNICO.md](LOGIN-UNICO.md) e [ATUALIZACAO.md](ATUALIZACAO.md).
+O snapshot privado, o código anterior e a imagem 26 ficam preservados para retorno planejado. Uma restauração de cadastro precisa considerar mudanças posteriores do operador; não sobrescreva um banco ativo com o snapshot. Consulte [LOGIN-UNICO.md](../LOGIN-UNICO.md) e [ATUALIZACAO.md](../ATUALIZACAO.md).

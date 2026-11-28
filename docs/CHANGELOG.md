@@ -4,59 +4,59 @@ Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
 ## 5.4.0 — 2026-11-28
 
-Atualiza as capturas do README e o PDF da apresentação com dados demonstrativos. Primeira release com a convenção aurora-X.Y.Z. [Notas da versão](RELEASE-5.4.md).
+Atualiza as capturas do README e o PDF da apresentação com dados demonstrativos. Primeira release com a convenção aurora-X.Y.Z. [Notas da versão](releases/RELEASE-5.4.md).
 
 ## 53.0.0 — 2026-11-28
 
-Melhora a tela Início do openGym, reúne tempo e calorias num painel e simplifica o resumo Garmin. [Revisão detalhada](RELEASE-53.md).
+Melhora a tela Início do openGym, reúne tempo e calorias num painel e simplifica o resumo Garmin. [Revisão detalhada](releases/RELEASE-53.md).
 
 ## 52.0.0 — 2026-11-27
 
-As melhorias das etapas 51 e 52 foram reunidas nesta versão. O Monitor apresenta o estado dos serviços e um painel compacto de energia, com uma página própria para histórico e simulação de custo. O MagicMirror ganhou filtros por fonte, criação pela data selecionada, agenda agrupada por dia e prévia de configuração. O login passou a exibir a contagem de caracteres e o controle de visibilidade da chave. [Revisão detalhada](RELEASE-52.md).
+As melhorias das etapas 51 e 52 foram reunidas nesta versão. O Monitor apresenta o estado dos serviços e um painel compacto de energia, com uma página própria para histórico e simulação de custo. O MagicMirror ganhou filtros por fonte, criação pela data selecionada, agenda agrupada por dia e prévia de configuração. O login passou a exibir a contagem de caracteres e o controle de visibilidade da chave. [Revisão detalhada](releases/RELEASE-52.md).
 
 ## 50.0.0 — 2026-11-27
 
-Agenda unificada do MagicMirror: compromissos, lembretes com data e horário, treinos openGym/Garmin e refeições Mealie em visão mensal/semanal, com leitura somente das identidades da sessão. Corrige a entrega das imagens da galeria pela fachada de autenticação e o corte de itens no calendário em telas de altura fixa. [Revisão detalhada](RELEASE-50.md).
+Agenda unificada do MagicMirror: compromissos, lembretes com data e horário, treinos openGym/Garmin e refeições Mealie em visão mensal/semanal, com leitura somente das identidades da sessão. Corrige a entrega das imagens da galeria pela fachada de autenticação e o corte de itens no calendário em telas de altura fixa. [Revisão detalhada](releases/RELEASE-50.md).
 
 ## 49.0.0 — 2026-11-22
 
-Galeria privada do MagicMirror, upload de fotos, seleção e fundo fixo ou em sequência, com intervalo salvo e pausa em segundo plano. [Revisão detalhada](RELEASE-49.md).
+Galeria privada do MagicMirror, upload de fotos, seleção e fundo fixo ou em sequência, com intervalo salvo e pausa em segundo plano. [Revisão detalhada](releases/RELEASE-49.md).
 
 ## 48.0.0 — 2026-11-22
 
-MagicMirror com blocos superiores limpos, cidade salva sem GPS, calendário mensal/semanal e feriados nacionais/SP/Jacareí até 2030. Ícone Jarvis e barra ajustados ao tablet. [Revisão detalhada](RELEASE-48.md).
+MagicMirror com blocos superiores limpos, cidade salva sem GPS, calendário mensal/semanal e feriados nacionais/SP/Jacareí até 2030. Ícone Jarvis e barra ajustados ao tablet. [Revisão detalhada](releases/RELEASE-48.md).
 
 ## 47.0.0 — 2026-11-22
 
-openGym 1.4.5 com interface nativa padronizada, navegação das Estatísticas e módulos opcionais. SSO, Garmin, histórico, metas, gráficos, fundo e organização dos painéis preservados; compatibilidade verificada em ambiente sintético. [Revisão detalhada](RELEASE-47.md).
+openGym 1.4.5 com interface nativa padronizada, navegação das Estatísticas e módulos opcionais. SSO, Garmin, histórico, metas, gráficos, fundo e organização dos painéis preservados; compatibilidade verificada em ambiente sintético. [Revisão detalhada](releases/RELEASE-47.md).
 
 ## 46.0.0 — 2026-11-22
 
-Avaliação wger encerrada: instalação, dados, backups próprios e rota de teste removidos. OpenGym/Garmin preservados como aplicativo atual. [Detalhes](RELEASE-46.md).
+Avaliação wger encerrada: instalação, dados, backups próprios e rota de teste removidos. OpenGym/Garmin preservados como aplicativo atual. [Detalhes](releases/RELEASE-46.md).
 
 ## 45.0.0 — 2026-11-22
 
-Workout Cool retirado e substituído por wger 2.7 em avaliação isolada, com login AuroraLAB, cópia privada do openGym/Garmin, peso corporal nativo e backup PostgreSQL restaurado. [Detalhes](RELEASE-45.md).
+Workout Cool retirado e substituído por wger 2.7 em avaliação isolada, com login AuroraLAB, cópia privada do openGym/Garmin, peso corporal nativo e backup PostgreSQL restaurado. [Detalhes](releases/RELEASE-45.md).
 
 ## 44.0.0 — 2026-11-22
 
-Workout Cool em avaliação Docker isolada, cópia privada do openGym/Garmin, login administrativo AuroraLAB, HTTPS e backup PostgreSQL com restauração offline. [Detalhes e limites](RELEASE-44.md).
+Workout Cool em avaliação Docker isolada, cópia privada do openGym/Garmin, login administrativo AuroraLAB, HTTPS e backup PostgreSQL com restauração offline. [Detalhes e limites](releases/RELEASE-44.md).
 
 ## 39.0.0 — 2026-11-22
 
-Removidos OctoPrint, câmera e suas integrações; higienização dos backups históricos autorizada pelo proprietário. Manyfold e demais aplicativos preservados. Veja [RELEASE-39.md](RELEASE-39.md).
+Removidos OctoPrint, câmera e suas integrações; higienização dos backups históricos autorizada pelo proprietário. Manyfold e demais aplicativos preservados. Veja [RELEASE-39.md](releases/RELEASE-39.md).
 
 ## 38.0.0 — 2026-11-21
 
-Perfil de voz Antônio, ritmo inicial 0,90× e tom ligeiramente mais grave. Migração única preserva ajustes posteriores. Veja [RELEASE-38.md](RELEASE-38.md).
+Perfil de voz Antônio, ritmo inicial 0,90× e tom ligeiramente mais grave. Migração única preserva ajustes posteriores. Veja [RELEASE-38.md](releases/RELEASE-38.md).
 
 ## 37.0.0 — 2026-11-21
 
-Reúne o português e a voz da 36 com a restauração de telemetria JSONL nativa, sem flexibilizar o JSON de configurações. A atualização do servidor usa esta versão. Veja [RELEASE-37.md](RELEASE-37.md).
+Reúne o português e a voz da 36 com a restauração de telemetria JSONL nativa, sem flexibilizar o JSON de configurações. A atualização do servidor usa esta versão. Veja [RELEASE-37.md](releases/RELEASE-37.md).
 
 ## 36.0.0 — 2026-11-21
 
-Javis em português brasileiro: dicionário nativo, reconhecimento e ditado pt-BR, vozes Francisca/Antônio, correção da troca indevida para vietnamita e saída restrita para o TTS gratuito. Veja [RELEASE-36.md](RELEASE-36.md).
+Javis em português brasileiro: dicionário nativo, reconhecimento e ditado pt-BR, vozes Francisca/Antônio, correção da troca indevida para vietnamita e saída restrita para o TTS gratuito. Veja [RELEASE-36.md](releases/RELEASE-36.md).
 
 ## 35.0.0 — 2026-11-21
 
@@ -81,35 +81,35 @@ Remoção completa de Home Assistant e HomeBoard da instalação ativa, com dado
 
 ## 29.0.0 — cadastro concluído e chave entregue
 
-O formulário passa a respeitar a restrição administrativa do Cockpit antes de enviar o cadastro, evitando que a seleção de todos os aplicativos cancele a operação. Erros e progresso aparecem junto ao botão; envio duplicado bloqueado e requisições com prazo limitado. Cadastro, chave de 151 caracteres, login com a chave e exclusão conferidos no navegador com a API e SQLite reais em ambiente descartável. [Detalhes](RELEASE-29.md).
+O formulário passa a respeitar a restrição administrativa do Cockpit antes de enviar o cadastro, evitando que a seleção de todos os aplicativos cancele a operação. Erros e progresso aparecem junto ao botão; envio duplicado bloqueado e requisições com prazo limitado. Cadastro, chave de 151 caracteres, login com a chave e exclusão conferidos no navegador com a API e SQLite reais em ambiente descartável. [Detalhes](releases/RELEASE-29.md).
 
 ## 28.0.0 — lista administrativa visível no topo
 
-Lista e quantidade de usuários no início da área administrativa, antes dos aplicativos e do formulário de permissões. Botão Atualizar lista e estados explícitos de carregamento/erro. Cadastro em seção expansível; chaves, permissões e banco preservados. [Detalhes](RELEASE-28.md).
+Lista e quantidade de usuários no início da área administrativa, antes dos aplicativos e do formulário de permissões. Botão Atualizar lista e estados explícitos de carregamento/erro. Cadastro em seção expansível; chaves, permissões e banco preservados. [Detalhes](releases/RELEASE-28.md).
 
 ## 27.0.0 — chave visível e exclusão de usuários
 
-Janela automática com a chave de 151 caracteres e botão de cópia, visualização das chaves recém-geradas durante a mesma sessão da página e renovação mantendo permissões. Exclusão administrativa recuperável, encerramento das sessões, proteção do administrador inicial e migração preservando cadastros anteriores. [Descrição completa](RELEASE-27.md).
+Janela automática com a chave de 151 caracteres e botão de cópia, visualização das chaves recém-geradas durante a mesma sessão da página e renovação mantendo permissões. Exclusão administrativa recuperável, encerramento das sessões, proteção do administrador inicial e migração preservando cadastros anteriores. [Descrição completa](releases/RELEASE-27.md).
 
 ## 26.0.0 — fila limitada para picos do login único
 
-O autenticador mantém 24 trabalhadores e coloca conexões excedentes em espera, evitando resets e erros 500 nos arquivos carregados em paralelo pelo OctoPrint. Fila TCP de 128 conexões e prazo limitado de espera; sem mudanças em chaves, permissões ou bancos. Teste sintético e ensaio real com 64 requisições simultâneas aprovados. [Descrição completa](RELEASE-26.md).
+O autenticador mantém 24 trabalhadores e coloca conexões excedentes em espera, evitando resets e erros 500 nos arquivos carregados em paralelo pelo OctoPrint. Fila TCP de 128 conexões e prazo limitado de espera; sem mudanças em chaves, permissões ou bancos. Teste sintético e ensaio real com 64 requisições simultâneas aprovados. [Descrição completa](releases/RELEASE-26.md).
 
 ## 25.0.0 — migração do login único e gestão no Início
 
-Ativação validada do SSO no AuroraServer com as identidades existentes dos oito aplicativos e atalho administrativo 👥 Gestão de usuários na página principal. Correções de WebSocket/formulários do Home Assistant, socket Unix do Cockpit, cache PWA por papel e monitoramento privado da API OctoPrint. Chave administrativa, dados e SSH somente por chave preservados. Backup com autenticação central e restauração isolada; configuração anterior preservada para retorno. [Descrição completa](RELEASE-25.md).
+Ativação validada do SSO no AuroraServer com as identidades existentes dos oito aplicativos e atalho administrativo 👥 Gestão de usuários na página principal. Correções de WebSocket/formulários do Home Assistant, socket Unix do Cockpit, cache PWA por papel e monitoramento privado da API OctoPrint. Chave administrativa, dados e SSH somente por chave preservados. Backup com autenticação central e restauração isolada; configuração anterior preservada para retorno. [Descrição completa](releases/RELEASE-25.md).
 
 ## 24.0.0 — revisão do portal e login único opcional
 
-Cabeçalhos de segurança em todas as rotas do Nginx, limite de tentativas em POST (energia e API Fitness), aviso na chave de energia quando o portal está em HTTP, movimento reduzido em todas as páginas e textos do Fitness atualizados de Armbian para servidor. Autenticação central opcional por e-mail e chave de 151 caracteres, gerador administrativo, permissões e adaptadores para os oito aplicativos; preparação privada e backup do novo banco. Ativação separada, sem migração automática de produção. [Descrição completa](RELEASE-24.md) · [Revisão técnica](REVISAO-24.md).
+Cabeçalhos de segurança em todas as rotas do Nginx, limite de tentativas em POST (energia e API Fitness), aviso na chave de energia quando o portal está em HTTP, movimento reduzido em todas as páginas e textos do Fitness atualizados de Armbian para servidor. Autenticação central opcional por e-mail e chave de 151 caracteres, gerador administrativo, permissões e adaptadores para os oito aplicativos; preparação privada e backup do novo banco. Ativação separada, sem migração automática de produção. [Descrição completa](releases/RELEASE-24.md) · [Revisão técnica](REVISAO-24.md).
 
 ## 23.0.0 — novos aplicativos independentes
 
-Manyfold 0.153.0, Mealie 3.29.0 e Actual Budget 26.10.0: containers, redes e dados separados, HTTPS privado, contas protegidas, atalhos e backup/restore. [Descrição detalhada](RELEASE-23.md).
+Manyfold 0.153.0, Mealie 3.29.0 e Actual Budget 26.10.0: containers, redes e dados separados, HTTPS privado, contas protegidas, atalhos e backup/restore. [Descrição detalhada](releases/RELEASE-23.md).
 
 ## 22.0.0 — metas, sincronização e operação
 
-Metas semanais por perfil, resumo Garmin no Início, alertas persistentes do servidor, verificação de restauração após backup e histórico diário/mensal de energia. [Descrição completa](RELEASE-22.md).
+Metas semanais por perfil, resumo Garmin no Início, alertas persistentes do servidor, verificação de restauração após backup e histórico diário/mensal de energia. [Descrição completa](releases/RELEASE-22.md).
 
 ## [18.0.0] - 2026-10-21
 

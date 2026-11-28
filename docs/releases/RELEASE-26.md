@@ -24,4 +24,4 @@ O navegador integrado do Codex apresentou `ERR_HTTP2_PING_FAILED` ao tentar conc
 
 A entrada permanece no HTTPS privado do portal, com o e-mail e a chave já distribuídos. O atalho **👥 Gestão de usuários** segue visível apenas ao administrador e abre `/auth/admin`. SSH continua somente por chave. Impressora e câmera USB não estavam detectadas; suas configurações e dados foram preservados.
 
-O retorno de código consiste em restaurar a imagem/configuração anterior do autenticador, sem remover volumes ou o banco central. O código oficial, os metadados de publicação e os backups privados foram preservados no diretório de trabalho do operador. O modo opcional de ativação em outras instalações permanece descrito em [LOGIN-UNICO.md](LOGIN-UNICO.md).
+O retorno de código consiste em restaurar a imagem/configuração anterior do autenticador, sem remover volumes ou o banco central. O código oficial, os metadados de publicação e os backups privados foram preservados no diretório de trabalho do operador. O modo opcional de ativação em outras instalações permanece descrito em [LOGIN-UNICO.md](../LOGIN-UNICO.md).

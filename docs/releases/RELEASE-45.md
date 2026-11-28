@@ -42,4 +42,4 @@ Banco sem porta publicada, app/db/backup em rede interna sem saída de internet;
 
 A interface visual autenticada no navegador depende da sessão do titular; a implantação não deve registrar aprovação visual que não foi observada. O relatório privado distingue os testes de serviço dessa avaliação pessoal.
 
-Backups próprios do PostgreSQL e dos uploads/media são separados do backup geral do portal. Guarde ambos e os secrets necessários em armazenamento privado fora do servidor. Código/adaptadores e procedimentos: [WGER-TESTE.md](WGER-TESTE.md). Fontes e licença AGPL: [SOURCE.md](../docker/server/wger-test/SOURCE.md).
+Backups próprios do PostgreSQL e dos uploads/media são separados do backup geral do portal. Guarde ambos e os secrets necessários em armazenamento privado fora do servidor. Código/adaptadores e procedimentos: [WGER-TESTE.md](../WGER-TESTE.md). Fontes e licença AGPL: [SOURCE.md da release 45](https://github.com/marlima10/aurora-lab/blob/v45.0.0/docker/server/wger-test/SOURCE.md).

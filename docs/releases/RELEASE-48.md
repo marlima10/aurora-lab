@@ -6,7 +6,7 @@
 - Cidade meteorológica selecionável e salva no servidor. Busca por nome/estado, escolha do resultado e confirmação em Salvar configurações. Sem GPS, consulta de permissões ou localização automática por aparelho. Previsão baseada no local salvo, com cache e atribuição Open-Meteo. Jacareí–SP é o local inicial solicitado para esta implantação; não vira localização padrão de outros servidores.
 - Calendário mensal ou semanal com navegação do período correspondente. Configuração administrativa grava o padrão compartilhado; o seletor da tela permite trocar temporariamente durante o uso.
 - Feriados nacionais, estaduais de SP e municipais de Jacareí gravados até 2030 em catálogo separado. Cadastro idempotente, sem duplicar eventos pessoais nem consumir sua cota. Datas móveis calculadas pelo calendário gregoriano. Os dois feriados de 03/04/2026 convivem no mesmo dia.
-- Seleção regional Brasil/SP/Jacareí, Brasil/SP, Brasil ou feriados ocultos. Cidade do clima e calendário regional são escolhas independentes. Datas futuras seguem legislação permanente atual; pontos facultativos não são classificados como feriados. Fontes legais em [MAGICMIRROR.md](MAGICMIRROR.md).
+- Seleção regional Brasil/SP/Jacareí, Brasil/SP, Brasil ou feriados ocultos. Cidade do clima e calendário regional são escolhas independentes. Datas futuras seguem legislação permanente atual; pontos facultativos não são classificados como feriados. Fontes legais em [MAGICMIRROR.md](../MAGICMIRROR.md).
 - Jarvis ganha ícone SVG local de robô, texto explícito e nome acessível. A barra pode quebrar linhas no tablet, sem recortar os atalhos. O acesso administrativo e os grants existentes continuam obrigatórios.
 
 ## Implementação e revisão

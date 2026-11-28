@@ -98,7 +98,7 @@ No modo SSO, as páginas, scripts e API do Fitness legado ficam reservados ao ad
 
 O cache PWA 25 verifica a sessão antes da instalação: usuários comuns não tentam guardar os arquivos Fitness reservados ao administrador. Redirecionamentos de login não são gravados como HTML ou JavaScript offline. `/auth/` continua fora do cache. A instalação portátil sem SSO continua compatível.
 
-A [release 25](RELEASE-25.md) registra a aceitação real e os limites da migração, sem publicar dados ou credenciais.
+A [release 25](releases/RELEASE-25.md) registra a aceitação real e os limites da migração, sem publicar dados ou credenciais.
 
 ## Gestão de usuários — release 27
 

@@ -29,7 +29,6 @@ map $http_cookie $aurora_native_cookie {
 map "$request_method:$uri" $aurora_admin_operation {
     default 0;
     ~^POST:/api/power(?:/|$) 1;
-    ~^[A-Z]+:/fitness(?:[-./]|$) 1;
 }
 map "$request_method:$uri" $aurora_power_operation { default 0; ~^POST:/api/power(?:/|$) 1; }
 map $sso_power_key $aurora_auth_header { "" $http_authorization; default "Bearer $sso_power_key"; }
