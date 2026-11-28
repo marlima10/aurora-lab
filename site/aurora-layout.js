@@ -65,7 +65,6 @@
     mealie:'M3 3v6a3 3 0 0 0 6 0V3 M6 3v18 M16 3q-3 4-3 10h5 M18 3v18',
     actual:'M3 6h17v13H3z M3 6l14-3v3 M21 10h-6v5h6z',
     energy:'M13 2 4 14h7l-1 8 10-13h-7z',
-    javis:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
     account:'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z M4 21a8 8 0 0 1 16 0',
     more:'M5 12h.01 M12 12h.01 M19 12h.01'
   };
@@ -123,7 +122,6 @@
     moreButton.classList.toggle('active', moreIsCurrent);
     if (moreIsCurrent) moreButton.setAttribute('aria-current', 'page'); else moreButton.removeAttribute('aria-current');
     rest.forEach(item => { const anchor = makeAnchor(item, true); if (item.id === active) { anchor.classList.add('active'); anchor.setAttribute('aria-current', 'page'); } moreLinks.append(anchor); });
-    if (accountSession?.admin) moreLinks.append(makeAnchor({id:'javis',icon:'✦',label:'Javis OS',href:'/javis'},true));
     if (accountSession) moreLinks.append(makeAnchor({ id:'account', icon:'♙', label:accountSession.admin?'Usuários e chaves':'Minha conta', href:'/auth/' }, true));
     document.querySelectorAll('.aurora-theme-choice').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.theme === (document.documentElement.dataset.auroraTheme || 'aurora'))));
   }

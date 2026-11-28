@@ -31,7 +31,6 @@
 #aurora-mirror #mirror-calendar.week-view .day{min-height:130px}
 #aurora-mirror .dock{flex-wrap:wrap;overflow:visible;gap:12px;align-content:center}
 #aurora-mirror .dock a:not(.brand),#aurora-mirror .dock button{min-width:64px;min-height:48px;flex-shrink:0}
-#aurora-mirror .jarvis-icon{display:block;flex-shrink:0;width:30px;height:39px;fill:none;stroke:#c8efff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px #abd9df)}
 @media(min-width:1000px) and (min-height:680px){#aurora-mirror:not(.settings-custom) .mirror-grid{grid-template-rows:128px minmax(245px,1fr) 185px minmax(64px,auto)}}
 @media(min-width:561px) and (max-width:1180px){#aurora-mirror .mirror-grid{height:auto;grid-template-rows:none;grid-auto-rows:auto}#aurora-mirror .dock .brand{width:100%;text-align:center;margin-right:0}#aurora-mirror .calendar #mirror-calendar{flex:none;grid-template-rows:24px repeat(var(--weeks,5),minmax(60px,auto))}#aurora-mirror .history #mirror-chart{height:125px}#aurora-mirror .reminders{max-height:180px}}
 @media(max-width:560px){#aurora-mirror .clock time{font-size:calc(50px * var(--mirror-scale,1))}#aurora-mirror .clock p{font-size:calc(14px * var(--mirror-scale,1))}#aurora-mirror .calendar header h2{font-size:14px}#aurora-mirror #mirror-calendar.week-view .day{min-height:150px}.event.holiday{white-space:normal;line-height:1.25}}

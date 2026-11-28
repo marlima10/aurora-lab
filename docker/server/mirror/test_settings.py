@@ -12,9 +12,19 @@ class SettingsTests(unittest.TestCase):
   self.assertTrue(settings.defaults()['widgets']['clock']);self.assertEqual(self.data.settings()['order'],list(settings.WIDGETS))
  def test_settings_survive_reopen_without_changing_personal_data(self):
   self.data.save('person',{'action':'add','kind':'reminder','title':'Fixture'})
-  p=settings.defaults();p['order'].reverse();p['temperatureUnit']='F';p['shortcuts']['javis']=False
+  p=settings.defaults();p['order'].reverse();p['temperatureUnit']='F';p['shortcuts']['actual']=False
   self.data.save_settings(p);reopened=api.Data(self.path)
   self.assertEqual(reopened.settings(),p);self.assertEqual(reopened.state('person')['entries'][0]['title'],'Fixture');self.assertEqual(reopened.state('other')['entries'],[])
+ def test_migrate_discards_only_the_retired_shortcut(self):
+  saved = settings.defaults()
+  saved['shortcuts'].update(javis=True, actual=False)
+  migrated = settings.migrate(saved)
+  self.assertNotIn('javis', migrated['shortcuts'])
+  self.assertFalse(migrated['shortcuts']['actual'])
+  self.assertTrue(migrated['shortcuts']['mealie'])
+  with self.assertRaises(ValueError):
+   settings.validate(saved)
+
  def test_cannot_hide_every_widget(self):
   p=settings.defaults();p['widgets']={k:False for k in settings.WIDGETS}
   with self.assertRaises(ValueError):self.data.save_settings(p)
