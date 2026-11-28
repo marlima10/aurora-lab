@@ -37,10 +37,6 @@ A agenda usa as contas openGym e Mealie vinculadas ao seu login AuroraLAB. Sem e
 
 A agenda não envia notificações, não sincroniza com Google ou Outlook e não cria treinos ou refeições. Para atualizar ou voltar à versão anterior, consulte [RELEASE-50.md](releases/RELEASE-50.md).
 
-## Jarvis no tablet
-
-A barra de aplicativos ajusta suas linhas ao espaço disponível. O Jarvis tem ícone de robô e texto **JARVIS**. Em **Atalhos de aplicativos**, mantenha Jarvis selecionado. O serviço continua reservado ao administrador; uma conta sem essa permissão não passa a ter acesso por causa da mudança visual. Reabra a tela para carregar a versão nova.
-
 ## Validação e recuperação
 
 Testes sintéticos Python em docker/server/mirror/test_*.py, autenticação em docker/server/auth/test_auth.py e test_mirror_facade.py e verificações Node check_settings.mjs, check_calendar.mjs, check_backgrounds.mjs e check_pwa.mjs. Executar os scripts Node passando a raiz do repositório. As imagens alteradas são magicmirror, mirror-api e auth; openGym/Garmin e suas imagens não precisam ser reconstruídos.

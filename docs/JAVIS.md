@@ -1,5 +1,7 @@
 # Javis OS com Gemini no AuroraServer — 35.0.0
 
+> Guia histórico da integração retirada do código ativo na AUR-029. As instruções abaixo descrevem a instalação anterior.
+
 O Javis OS original 0.623.0 conversa com a Gemini API diretamente a partir do AuroraServer. O navegador, inclusive no celular com Tailscale, é apenas o cliente. Claude Desktop, Codex no PC e ponte SSH do Windows não são necessários para esta modalidade. O modelo Gemini é executado na nuvem do Google; interface, memória, notas e conectores ficam no servidor.
 
 ```mermaid

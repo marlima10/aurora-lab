@@ -196,11 +196,9 @@ Na 29, `/auth/apps` informa `adminOnly`, mantendo o contrato `apps` existente. O
 
 Home Assistant e HomeBoard foram retirados dos overlays, autenticação central, navegação, monitoramento e escopo de novos backups. Adaptadores e preparadores exclusivos foram removidos. Migration 2 do autenticador remove apenas os grants desses aplicativos; usuários, chaves e demais permissões são preservados. Documentos antigos e releases anteriores registram a arquitetura histórica e não devem ser usados para reinstalá-los.
 
-## Javis OS com Gemini (39.0.0)
+## Integração anterior com Javis OS
 
-Conversa no próprio Javis do AuroraServer, com Gemini API, login único, sete consultas aos aplicativos e túnel TLS limitado ao Google. Navegador/celular com Tailscale; sem dependência do Claude Desktop ou PC particular. Consulte [JAVIS.md](JAVIS.md) para configuração privada, arquitetura, escopo de ferramentas, dados enviados e limitações do Free Tier.
-
-Desde a 39.0.0, o módulo Javis inclui tradução nativa brasileira, correções guardadas de reconhecimento/ditado e voz Edge TTS pelo destino TLS restrito. Dicionário e adaptações ficam em docker/server/javis; detalhes e limites em JAVIS.md.
+A integração foi retirada do código ativo na AUR-029. O [guia histórico](JAVIS.md) documenta a arquitetura anterior.
 
 ## Remoção de OctoPrint e câmera (39.0.0)
 
@@ -252,7 +250,7 @@ O esquema limitado de display_settings ganha weatherLocation, calendarView e hol
 
 A tabela holiday_events recebe um catálogo idempotente de 2026–2030 definido em docker/server/mirror/holidays.py, com escopo e fonte legal. É separado de entries e goals, não ocupa a cota de eventos pessoais e não é apagado pela exclusão de um evento particular. Os escopos disponíveis são Brasil, Brasil/SP e Brasil/SP/Jacareí. Mês/Semana pode ser alternado durante a sessão; a opção administrativa define o padrão persistido.
 
-O módulo MMM-Aurora oculta visualmente os títulos redundantes dos três blocos superiores, preservando seus nomes acessíveis; remove suas superfícies/bordas e reduz as fontes. A barra de aplicativos quebra linhas e o Jarvis usa SVG local com nome acessível. A restrição administrativa do Jarvis e as permissões dos outros aplicativos permanecem vigentes. Consulte [MAGICMIRROR.md](MAGICMIRROR.md).
+O módulo MMM-Aurora oculta visualmente os títulos redundantes dos três blocos superiores, preservando seus nomes acessíveis; remove suas superfícies/bordas e reduz as fontes. A barra de aplicativos quebra linhas e respeita as permissões de cada conta. Consulte [MAGICMIRROR.md](MAGICMIRROR.md).
 
 ## Galeria do MagicMirror (49.0.0)
 

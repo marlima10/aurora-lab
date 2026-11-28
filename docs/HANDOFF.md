@@ -63,3 +63,4 @@
 
 - Continuidade da AUR-029: OpenAI Codex assume autenticação, geração do gateway, porta externa do Compose e testes dessa etapa.
 - Conector e listener externo do Jarvis retirados do código de SSO. O gateway antigo recebe rejeição explícita se ainda enviar o cabeçalho legado. Compose sem o overlay do Jarvis, 37 testes de autenticação e renderização do gateway passaram em staging. Faltam retirar o overlay instalado e rever a configuração gerada no servidor, recriar os serviços afetados e confirmar a restauração pós-mudança.
+- O overlay e os componentes executáveis do Jarvis foram retirados do Git ativo. O guia anterior fica como histórico. Backups novos deixam de incluir a coleta específica do Jarvis. O verificador ainda aceita e confere backups antigos com o módulo. O modelo Compose com os overlays restantes foi validado.
