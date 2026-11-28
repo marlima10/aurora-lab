@@ -47,7 +47,7 @@ jobs:
           git ls-files -z 'site/*.js' 'docker/server/*.mjs' |
             xargs -0 -r -n 1 node --check
           while IFS= read -r -d '' check; do
-            node "$check"
+            node "$check" "$GITHUB_WORKSPACE"
           done < <(git ls-files -z 'docker/server/check_*.mjs' 'docker/server/**/check_*.mjs' 'docker/server/**/*_check.mjs')
           node --test docker/server/opengym/test_metrics.mjs
       - name: Validar Compose
