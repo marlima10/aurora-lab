@@ -25,7 +25,17 @@ jobs:
           python -m pip install Pillow
           for suite in docker/server docker/server/{auth,mirror,javis/tests,garmin,power}; do
             if [ -d "$suite" ]; then
-              python -m unittest discover -s "$suite" -p 'test_*.py'
+              if [ "$suite" = docker/server/javis/tests ]; then
+                revision=$(python -c 'import json; print(json.load(open("docker/server/javis/source.lock.json"))["commit"])')
+                [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+                mkdir -p "$RUNNER_TEMP/javis"
+                curl --fail --silent --show-error --retry 3 \
+                  "https://raw.githubusercontent.com/blogminhquy/javis-os/$revision/server/lang_registry.py" \
+                  -o "$RUNNER_TEMP/javis/lang_registry.py"
+                PYTHONPATH="$RUNNER_TEMP/javis" python -m unittest discover -s "$suite" -p 'test_*.py'
+              else
+                python -m unittest discover -s "$suite" -p 'test_*.py'
+              fi
             fi
           done
       - name: Checagens JavaScript
