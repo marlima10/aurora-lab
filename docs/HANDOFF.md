@@ -48,3 +48,8 @@
 
 - Continuidade da AUR-034: OpenAI Codex assume Compose do servidor, Nginx, cache do portal e testes. O modo portátil ainda usa o Fitness.
 - Retirada do Fitness preparada no perfil servidor: Compose sem PHP, Nginx redireciona páginas para openGym e responde 404 na API antiga, Monitor mantém o endpoint de backup. O modo portátil continua disponível. Compose dos dois perfis e 17 testes de Nginx, cache e operações passaram em DEV/staging. Produção segue 5.4.0. O sudo não interativo requer autenticação para arquivar o Fitness e aplicar a configuração.
+
+## 28/11/2026 — Publicação na rafael
+
+- CI validada no GitHub Actions em 254333a, com os jobs server e opengym aprovados em cerca de 31 segundos. As execuções anteriores detectaram falhas de fixtures e de parâmetros das checagens. O workflow passou após as correções.
+- A documentação reorganizada e a retirada do Fitness preparada no DEV estão publicadas na rafael em 272942d. Produção permanece em 5.4.0. A integração à main e a release 5.5 aguardam as demais mudanças e a validação em produção.
