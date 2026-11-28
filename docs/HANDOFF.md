@@ -53,3 +53,5 @@
 
 - CI validada no GitHub Actions em 254333a, com os jobs server e opengym aprovados em cerca de 31 segundos. As execuções anteriores detectaram falhas de fixtures e de parâmetros das checagens. O workflow passou após as correções.
 - A documentação reorganizada e a retirada do Fitness preparada no DEV estão publicadas na rafael em 272942d. Produção permanece em 5.4.0. A integração à main e a release 5.5 aguardam as demais mudanças e a validação em produção.
+
+- Arquivamento do Fitness confirmado em produção pelo usuário. A cópia passou na checagem do SQLite e do SHA-256. Pacote de retirada preparado, com verificação da base e retorno automático. A execução v3 adaptou a configuração Nginx usada pelo SSO e concluiu a retirada em produção. Portal e backup ficaram saudáveis, a API legada retornou 404, a página antiga redirecionou para o openGym e a nova restauração isolada passou. O PHP foi parado e preservado para retorno, assim como os dados originais. Uma checagem após a execução confirmou a configuração ativa e o redirecionamento HTTPS do portal. A versão registrada segue 5.4.0, com a AUR-034 aplicada separadamente.

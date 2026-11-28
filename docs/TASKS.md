@@ -37,7 +37,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-031 | Release 5.6 · Testes automáticos no GitHub Actions a cada push na `rafael` e em PR para a `main` | Média | OpenAI Codex | Nenhuma | Em andamento |
 | AUR-032 | Release 5.6 · Script único de implantação com backup, checagem de saúde e retorno automático | Média | OpenAI Codex | AUR-030 | Pendente |
 | AUR-033 | Avisos no celular pelo ntfy para serviço fora do ar, disco cheio e falha de backup | Média | OpenAI Codex | ntfy autohospedado, conforme decisão do usuário | Pendente |
-| AUR-034 | Aposentar o Fitness legado (backend PHP, `fitness*.html` e `/fitness-api`) | Média | OpenAI Codex | AUR-029, autorização confirmada pelo usuário | Em andamento |
+| AUR-034 | Aposentar o Fitness legado (backend PHP, `fitness*.html` e `/fitness-api`) | Média | OpenAI Codex | AUR-029, autorização confirmada pelo usuário | Concluída |
 | AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Pendente |
 
