@@ -60,3 +60,6 @@
 
 - OpenAI Codex assumiu a AUR-029 no DEV. Arquivos previstos: navegação do portal, MagicMirror, configuração de atalhos, rotas web e testes.
 - Atalhos removidos do portal e MagicMirror, com descarte somente da chave legada nas preferências antigas. A rota do portal retorna 404 na configuração-base. Sintaxe e checagens JavaScript passaram. Faltam a retirada do gateway SSO, do overlay Compose e dos contêineres, além da validação do backup em produção.
+
+- Continuidade da AUR-029: OpenAI Codex assume autenticação, geração do gateway, porta externa do Compose e testes dessa etapa.
+- Conector e listener externo do Jarvis retirados do código de SSO. O gateway antigo recebe rejeição explícita se ainda enviar o cabeçalho legado. Compose sem o overlay do Jarvis, 37 testes de autenticação e renderização do gateway passaram em staging. Faltam retirar o overlay instalado e rever a configuração gerada no servidor, recriar os serviços afetados e confirmar a restauração pós-mudança.
