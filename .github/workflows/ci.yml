@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [rafael]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testes Python
+        run: |
+          python -m pip install Pillow -r docker/server/garmin/requirements.txt
+          for suite in docker/server docker/server/{auth,mirror,javis/tests,garmin,power}; do
+            if [ -d "$suite" ]; then
+              python -m unittest discover -s "$suite" -p 'test_*.py'
+            fi
+          done
+      - name: Checagens JavaScript
+        run: |
+          git ls-files -z 'site/*.js' 'docker/server/*.mjs' |
+            xargs -0 -r -n 1 node --check
+          while IFS= read -r -d '' check; do
+            node "$check"
+          done < <(git ls-files -z 'docker/server/check_*.mjs' 'docker/server/**/check_*.mjs' 'docker/server/**/*_check.mjs')
+          node --test docker/server/opengym/test_metrics.mjs
+      - name: Validar Compose
+        env:
+          AURORA_PRIVATE_HOST: aurora.example.test
+          OPENGYM_ORIGIN: https://aurora.example.test:8443
+          MEALIE_ORIGIN: https://aurora.example.test:8444
+        run: |
+          docker compose --env-file .env.example -f compose.yaml config --no-env-resolution --quiet
+          files=(-f compose.server.yaml)
+          for overlay in compose.{auth,actual,javis,manyfold,mealie,mirror,opengym,power}.yaml; do
+            if [ -f "$overlay" ]; then files+=(-f "$overlay"); fi
+          done
+          docker compose --env-file .env.example "${files[@]}" config --no-env-resolution --quiet
+
+  opengym:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Aplicar patch e testar camada Aurora
+        run: |
+          opengym="$GITHUB_WORKSPACE/docker/server/opengym"
+          revision=$(sed -n 's/.*fetch .* origin \([0-9a-f]\{40\}\).*/\1/p' "$opengym/Dockerfile")
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          upstream="$RUNNER_TEMP/opengym"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/DuarteSantos8/openGym.git
+          git -C "$upstream" sparse-checkout set --no-cone /frontend/ /api/coach/core/
+          git -C "$upstream" fetch --depth=1 --filter=blob:none origin "$revision"
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          git -C "$upstream" apply --check "$opengym/charts.patch"
+          git -C "$upstream" apply "$opengym/charts.patch"
+          cp -a "$opengym/frontend/." "$upstream/frontend/"
+          cd "$upstream/frontend"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm exec -- vitest run
