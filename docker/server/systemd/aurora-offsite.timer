@@ -1,0 +1,9 @@
+[Unit]
+Description=Verificar novas cópias do Aurora LAB a cada 30 minutos
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

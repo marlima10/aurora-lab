@@ -1,0 +1,7 @@
+[Unit]
+Description=Publicar backup criptografado do Aurora LAB
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -I /opt/aurora-offsite/offsite_backup.py publish --root /srv/auroralab --age /opt/aurora-offsite/age --key /opt/aurora-offsite/recipient.txt --exchange /var/lib/aurora-offsite --inbox /home/rafael/aurora-offsite-receipts

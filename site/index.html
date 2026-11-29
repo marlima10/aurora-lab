@@ -150,6 +150,7 @@
           <div><small>Último dado</small><b id="stamp">--</b></div>
         </div>
         <div class="backup-health" id="restoreHealth" role="status">Consultando teste de restauração…</div>
+        <div class="backup-health" id="offsiteHealth" role="status">Consultando cópia externa…</div>
         <div class="backup-health" id="backupHealth" role="status" aria-live="polite">Verificando backup do servidor…</div>
         <div class="note">Backups completos permanecem fora do webroot por segurança.</div>
       </details></article>
@@ -221,5 +222,5 @@ update();loadHistory();loadNetwork();setInterval(update,10000);setInterval(loadH
   </form>
 </dialog>
 <script src="/power.js?v=20261127-v52" defer></script>
-<script src="/operations.js?v=20261024-v23" defer></script>
+<script src="/operations.js?v=20261128-offsite" defer></script>
 </body></html>

@@ -247,6 +247,9 @@ class Handler(BaseHTTPRequestHandler):
             elif name=='fitness-backup.json':
                 try: result=json.loads(text('/backup-status/fitness-backup.json','{}'))
                 except ValueError: result={}
+                if result:
+                    try: result['offsite']=json.loads(text('/backup-status/offsite.json','{}'))
+                    except ValueError: result['offsite']={}
             else:
                 self.send_error(404); return
         body=json.dumps(result,ensure_ascii=False).encode()

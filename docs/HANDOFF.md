@@ -70,3 +70,5 @@
 ## 28/11/2026 — Primeira restauração do backup externo
 
 - AUR-030 em andamento. O backup de 28/11 às 21h15 (horário de São Paulo) foi criptografado com age no Aurora Server e transferido ao PC pelo Tailscale. A cópia tem 218.083.116 bytes. O SHA-256 após descriptografia coincidiu com o do servidor. restore_check.py aprovou a restauração isolada de 536 arquivos e 6 bancos SQLite. A chave privada ficou na conta Windows do usuário. Faltam agendamento, retenção e estado no Monitor.
+
+- Cópia externa recorrente preparada no DEV. Teste de retenção com 600 datas aprovou as três janelas. A tarefa Windows foi registrada. O patch do Monitor se aplica à instalação atual e o pacote de ativação do timer aguarda execução administrativa no servidor.

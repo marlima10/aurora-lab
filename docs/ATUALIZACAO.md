@@ -37,7 +37,7 @@ sudo sha256sum -c NOME-REAL-DO-BACKUP.tar.gz.sha256
 cd ..
 ```
 
-Copie o arquivo e o SHA-256 para outro disco/máquina e valide a cópia. Os backups locais contêm credenciais, não são criptografados e não têm retenção automática. `deploy-state`, Tailscale instalado no Debian e novos aplicativos em `/DATA/AppData` exigem planejamento adicional; não aparecem automaticamente no escopo do backup. Se nenhum backup está funcionando, faça cópia consistente dos dados antes de alterar os serviços.
+Copie o arquivo e o SHA-256 para outro disco/máquina e valide a cópia. Os backups locais contêm credenciais e permanecem em diretório privado. Quando a cópia externa estiver configurada, confira o estado no card Backup e os [procedimentos de retenção e recuperação](AURORASERVER.md#cópia-externa-criptografada-via-tailscale). `deploy-state`, Tailscale instalado no Debian e novos aplicativos em `/DATA/AppData` exigem planejamento adicional; não aparecem automaticamente no escopo do backup. Se nenhum backup está funcionando, faça cópia consistente dos dados antes de alterar os serviços.
 
 ## 3. Preservar configurações e atualizar Git
 

@@ -273,3 +273,11 @@ O portátil usa `data/fitness.sqlite3`. Para migrar esse banco ao servidor, faç
 Consulte [SOLUCAO-DE-PROBLEMAS.md](SOLUCAO-DE-PROBLEMAS.md) para erros de socket Docker, contêiner reiniciando, arquivos ausentes, órfãos e falhas de acesso. Não use `--remove-orphans`, remoção de volumes ou reinstalação completa como tentativa genérica de reparo.
 
 Desde a 39.0.0, OctoPrint e câmera foram retirados; não configure seus dispositivos ou portas. Manyfold e Samba continuam responsáveis pela biblioteca e arquivos de modelos.
+
+### Cópia externa criptografada via Tailscale
+
+O timer `aurora-offsite.timer` confere o backup local a cada 30 minutos. O serviço publica uma cópia age depois que o backup e a restauração local apontam para o mesmo arquivo verificado. A tarefa **AuroraLAB Offsite Backup** recebe a cópia no Windows às 07h30 e 22h30 e ao entrar na conta. O PC precisa estar ligado, com uma sessão Windows ativa e acesso ao Aurora Server via Tailscale.
+
+A chave pública fica no servidor em `/opt/aurora-offsite/recipient.txt`. A chave privada fica na conta do titular no PC, em `%LOCALAPPDATA%\AuroraLAB\Backup\identity.agekey`. Guarde uma segunda cópia da identidade em mídia protegida fora do servidor. Para recuperar em outro computador, copie a identidade para um diretório privado, use-a com `age -d -i identity.agekey` e confira o SHA-256 do arquivo descriptografado. A chave pública sozinha só permite criptografar.
+
+A tarefa verifica o SHA-256 de cada nova cópia e executa `restore_check.py` no primeiro ciclo de cada mês UTC. A retenção mantém os arquivos mais recentes de 7 dias, 4 semanas ISO e 6 meses distintos. Um arquivo pode atender a mais de uma janela. No servidor, a retenção só é aplicada após confirmação da cópia atual. O card Backup mostra a hora e o tamanho da última cópia confirmada e sinaliza atraso após 36 horas.
