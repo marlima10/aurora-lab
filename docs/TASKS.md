@@ -34,12 +34,12 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-028 | Refazer as capturas do README e da apresentação: agenda do MagicMirror preenchida, selo "Dados de demonstração" sem cobrir controles e Monitor sem falha aparente. Definir o destino do PPTX | Média | OpenAI Codex | AUR-026 e AUR-027 (concluídas) | Concluída |
 | AUR-029 | Release 5.5 · Retirar o Jarvis (Javis OS): serviços, gateway, atalhos, backup, testes e documentação, com os dados tratados conforme a decisão do usuário | Alta | OpenAI Codex | Arquivar os dados e preservar os originais, conforme decisão do usuário | Concluída |
 | AUR-030 | Release 5.5 · Cópia de backup criptografada fora do servidor, com retenção e teste de restauração mensal | Alta | OpenAI Codex | PC DEV via Tailscale, com chave sob guarda do usuário | Concluída |
-| AUR-031 | Release 5.6 · Testes automáticos no GitHub Actions a cada push na `rafael` e em PR para a `main` | Média | OpenAI Codex | Nenhuma | Em andamento |
-| AUR-032 | Release 5.6 · Script único de implantação com backup, checagem de saúde e retorno automático | Média | OpenAI Codex | AUR-030 | Pendente |
+| AUR-031 | Release 5.6 · Testes automáticos no GitHub Actions a cada push na `rafael` e em PR para a `main` | Média | OpenAI Codex | Nenhuma | Concluída |
+| AUR-032 | Release 5.6 · Script único de implantação com backup, checagem de saúde e retorno automático | Média | OpenAI Codex | AUR-030 | Concluída |
 | AUR-033 | Avisos no celular pelo ntfy para serviço fora do ar, disco cheio e falha de backup | Média | OpenAI Codex | ntfy autohospedado, conforme decisão do usuário | Pendente |
 | AUR-034 | Aposentar o Fitness legado (backend PHP, `fitness*.html` e `/fitness-api`) | Média | OpenAI Codex | AUR-029, autorização confirmada pelo usuário | Concluída |
 | AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
-| AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Pendente |
+| AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
