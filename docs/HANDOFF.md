@@ -74,3 +74,15 @@
 - Cópia externa recorrente preparada no DEV. Teste de retenção com 600 datas aprovou as três janelas. A tarefa Windows foi registrada. O patch do Monitor se aplica à instalação atual e o pacote de ativação do timer aguarda execução administrativa no servidor.
 
 - AUR-030 em produção. O timer está ativo e habilitado. A tarefa Windows terminou com código 0, enviou comprovante e validou a restauração mensal de 536 arquivos e 6 bancos SQLite. O servidor processou o comprovante às 22h00, com código 0. O Monitor foi recriado saudável e o login respondeu HTTP 200. A conferência visual do card depende de uma sessão autenticada.
+
+## 28/11/2026 — Fechamento da CI
+
+- AUR-031 concluída pelo OpenAI Codex. A CI da branch rafael terminou verde em 28 segundos no commit f3a23bc (execução 46209304823). O README já contém o selo. A falha proposital descartável retornou código 1 com unittest discover, o runner usado pelo workflow. A falha anterior no GitHub (execução 46200043403) confirmou a sinalização vermelha. A falha proposital ficou apenas no teste local. Arquivos atualizados: TASKS.md e HANDOFF.md.
+
+- OpenAI Codex assumiu a AUR-032 no DEV. Arquivos previstos: scripts de implantação, testes com Docker simulado e guia de atualização.
+
+- AUR-032 concluída no DEV. O script exige checkout limpo, Compose válido e serviços com healthcheck. Aguarda backup e restauração isolada, preserva imagens anteriores e usa o healthcheck declarado pelo contêiner. Quatro testes com Docker simulado passaram (sucesso, falha de saúde, falha de build, simulação e checkout sujo). A suíte foi incluída na CI e o guia de atualização foi atualizado. Nenhuma implantação de produção foi executada.
+
+- OpenAI Codex iniciou a AUR-036 no DEV. Arquivos previstos: gerador do relatório, workflow mensal e primeiro relatório com as fontes upstream.
+
+- Primeiro [relatório de dependências](dependencias/2026-11-29.md) gerado em 29/11/2026. Fontes: releases e avisos dos projetos no GitHub, digest dos canais do Docker Hub, locks npm upstream nos commits fixados e Trivy 0.76.2. A varredura produziu 12 relatórios de imagens Linux amd64 e 2 de locks npm. Mealie v3.31.0 e Actual v26.11.0 estão disponíveis. O workflow mensal foi preparado no DEV e entra em execução quando estiver na main. AUR-036 em andamento até essa publicação.

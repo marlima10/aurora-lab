@@ -23,7 +23,7 @@ jobs:
       - name: Testes Python
         run: |
           python -m pip install Pillow
-          for suite in docker/server docker/server/{auth,mirror,garmin,power}; do
+          for suite in scripts docker/server docker/server/{auth,mirror,garmin,power}; do
             if [ -d "$suite" ]; then
               python -m unittest discover -s "$suite" -p 'test_*.py'
             fi

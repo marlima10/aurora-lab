@@ -99,7 +99,20 @@ Preserve código e imagens anteriores antes da atualização. Voltar a imagem n�
 
 Para restaurar, pare os escritores afetados, preserve o estado atual e extraia o backup para uma área temporária privada. Recoloque arquivos comuns e snapshots `sqlite-snapshots/` nos caminhos esperados por cada volume. Não sobreponha banco ativo nem misture WAL/SHM antigos com snapshots. Confira integridade, permissões e credenciais antes de reiniciar. Para openGym/Garmin, restaure de forma coerente perfil e registro de importações, preservando domínio e segredo de sessão.
 
-## 8. Commit, push, PR e release
+## 8. Implantação seletiva
+
+Em um checkout Git limpo no Linux, com a configuração Compose do ambiente e a versão de destino em `VERSION`, execute primeiro a simulação. Por exemplo, para o serviço `auth` na 5.5.0:
+
+```sh
+sh scripts/deploy.sh --dry-run auth 5.5.0
+sh scripts/deploy.sh auth 5.5.0
+```
+
+O serviço `backup` precisa estar ativo. O script reinicia esse serviço e aguarda a nova restauração isolada e a conferência SHA-256. Cada serviço selecionado precisa ter build, tag explícita no Compose e healthcheck em um contêiner saudável. O script usa o healthcheck do próprio contêiner, guarda as imagens anteriores com tags de retorno e recria apenas os serviços selecionados. Copie o resumo para o HANDOFF. A versão informada deve coincidir com o checkout.
+
+Para uma instalação montada por cópia de arquivos, como `/srv/auroralab`, prepare antes um checkout da release com o Compose e os caminhos de dados correspondentes. O script exige o checkout para verificar alterações locais.
+
+## 9. Commit, push, PR e release
 
 Na branch de desenvolvimento escolhida:
 

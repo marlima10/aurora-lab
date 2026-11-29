@@ -1,0 +1,39 @@
+name: Relatório mensal de dependências
+
+on:
+  schedule:
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar verificador Trivy
+        run: |
+          asset=trivy_0.76.2_Linux-64bit.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/$asset" --output "$RUNNER_TEMP/$asset"
+          printf '%s  %s\n' bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf "$RUNNER_TEMP/$asset" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP" trivy
+      - name: Gerar relatório
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: America/Sao_Paulo
+        run: |
+          python scripts/dependency_report.py --output "$RUNNER_TEMP/dependencies" \
+            --date "$(date +%F)" --trivy "$RUNNER_TEMP/trivy"
+          cat "$RUNNER_TEMP/dependencies/dependencias.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependencies-report
+          path: ${{ runner.temp }}/dependencies
+          retention-days: 90
