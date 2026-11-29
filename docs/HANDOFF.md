@@ -85,4 +85,4 @@
 
 - OpenAI Codex iniciou a AUR-036 no DEV. Arquivos previstos: gerador do relatório, workflow mensal e primeiro relatório com as fontes upstream.
 
-- Primeiro [relatório de dependências](dependencias/2026-11-29.md) gerado em 29/11/2026. Fontes: releases e avisos dos projetos no GitHub, digest dos canais do Docker Hub, locks npm upstream nos commits fixados e Trivy 0.76.2. A varredura produziu 12 relatórios de imagens Linux amd64 e 2 de locks npm. Mealie v3.31.0 e Actual v26.11.0 estão disponíveis. O workflow mensal foi preparado no DEV e entra em execução quando estiver na main. AUR-036 em andamento até essa publicação.
+- Primeiro [relatório de dependências](dependencias/2026-11-29.md) gerado em 29/11/2026. Fontes: releases e avisos dos projetos no GitHub, digest dos canais do Docker Hub, locks npm upstream nos commits fixados e Trivy 0.76.2. A varredura produziu 12 relatórios de imagens Linux amd64 e 2 de locks npm. Mealie v3.31.0 e Actual v26.11.0 estão disponíveis. O workflow mensal foi publicado na main. A primeira execução no GitHub terminou com sucesso e publicou o artefato dependencies-report. Execução 46269987276. AUR-036 concluída.
