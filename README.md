@@ -1,4 +1,4 @@
-# AuroraLAB 5.4.0
+# AuroraLAB 5.5.0
 
 [![CI](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml/badge.svg?branch=rafael)](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml)
 
