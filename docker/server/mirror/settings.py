@@ -4,7 +4,7 @@ import math
 import re
 from holidays import REGIONS
 WIDGETS=('clock','weather','reminders','calendar','goals','history','news')
-SHORTCUTS=('opengym','mealie','javis','reminders','calendar','manyfold','actual','monitor')
+SHORTCUTS=('opengym','mealie','reminders','calendar','manyfold','actual','monitor')
 DEFAULTS={'widgets':{k:True for k in WIDGETS},'order':list(WIDGETS),'shortcuts':{k:True for k in SHORTCUTS},'clock24':True,'temperatureUnit':'C','backgroundDim':35,'panelOpacity':40,'blur':9,'fontScale':100,'refreshMinutes':5,'newsCount':5,'weatherLocation':None,'calendarView':'month','holidayRegion':'BR','backgroundMode':'default','backgroundImages':[],'backgroundSeconds':60}
 
 def defaults():return copy.deepcopy(DEFAULTS)
@@ -12,7 +12,11 @@ def defaults():return copy.deepcopy(DEFAULTS)
 def migrate(value):
     # Only stored older records gain new keys. HTTP updates still require a complete schema.
     if not isinstance(value,dict):raise ValueError('Configuração inválida.')
-    return validate(defaults()|value)
+    preferences = defaults() | value
+    shortcuts = preferences['shortcuts']
+    if isinstance(shortcuts, dict) and 'javis' in shortcuts:
+        preferences['shortcuts'] = {key: enabled for key, enabled in shortcuts.items() if key != 'javis'}
+    return validate(preferences)
 
 def validate(value):
     if not isinstance(value,dict) or set(value)!=set(DEFAULTS):raise ValueError('Configuração inválida.')

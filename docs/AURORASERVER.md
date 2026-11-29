@@ -79,9 +79,9 @@ Depois de conferir `COMPOSE_FILE` no `.env`:
 
 ```sh
 sudo docker compose config --quiet
-sudo docker compose up -d --build php monitor web samba backup
+sudo docker compose up -d --build monitor web samba backup
 sudo docker compose ps
-sudo docker compose logs --tail=100 php web
+sudo docker compose logs --tail=100 monitor web
 curl -I --connect-timeout 5 http://127.0.0.1:8088/
 ```
 
@@ -222,7 +222,7 @@ Depois de preparar todos os módulos selecionados:
 sudo docker compose config --quiet
 sudo docker compose ps -a
 sudo docker compose logs --tail=100
-sudo docker compose run --rm --no-deps --entrypoint php php tests/run.php
+sudo docker compose -f compose.yaml run --rm --no-deps --entrypoint php php tests/run.php
 sudo cat data/backup-status/fitness-backup.json
 ```
 
@@ -233,7 +233,7 @@ Confirme cada login, leitura de dados, rede/VPN, proxy, backup verificado e cóp
 | Recurso | Acesso configurado |
 | --- | --- |
 | Portal Nginx | HTTP 80 e 8088, conforme BIND_IP |
-| PHP-FPM | 9000 interna à rede Docker; sem publicação no host |
+| PHP-FPM | 9000 interna à rede Docker no perfil portátil |
 | Samba | TCP 445, compartilhamento Prints, usuário rafael |
 | Monitor | HTTP 9101 na rede host; preferir o proxy do portal |
 | CasaOS | HTTP 81 no Debian, após instalação |
@@ -273,3 +273,11 @@ O portátil usa `data/fitness.sqlite3`. Para migrar esse banco ao servidor, faç
 Consulte [SOLUCAO-DE-PROBLEMAS.md](SOLUCAO-DE-PROBLEMAS.md) para erros de socket Docker, contêiner reiniciando, arquivos ausentes, órfãos e falhas de acesso. Não use `--remove-orphans`, remoção de volumes ou reinstalação completa como tentativa genérica de reparo.
 
 Desde a 39.0.0, OctoPrint e câmera foram retirados; não configure seus dispositivos ou portas. Manyfold e Samba continuam responsáveis pela biblioteca e arquivos de modelos.
+
+### Cópia externa criptografada via Tailscale
+
+O timer `aurora-offsite.timer` confere o backup local a cada 30 minutos. O serviço publica uma cópia age depois que o backup e a restauração local apontam para o mesmo arquivo verificado. A tarefa **AuroraLAB Offsite Backup** recebe a cópia no Windows às 07h30 e 22h30 e ao entrar na conta. O PC precisa estar ligado, com uma sessão Windows ativa e acesso ao Aurora Server via Tailscale.
+
+A chave pública fica no servidor em `/opt/aurora-offsite/recipient.txt`. A chave privada fica na conta do titular no PC, em `%LOCALAPPDATA%\AuroraLAB\Backup\identity.agekey`. Guarde uma segunda cópia da identidade em mídia protegida fora do servidor. Para recuperar em outro computador, copie a identidade para um diretório privado, use-a com `age -d -i identity.agekey` e confira o SHA-256 do arquivo descriptografado. A chave pública sozinha só permite criptografar.
+
+A tarefa verifica o SHA-256 de cada nova cópia e executa `restore_check.py` no primeiro ciclo de cada mês UTC. A retenção mantém os arquivos mais recentes de 7 dias, 4 semanas ISO e 6 meses distintos. Um arquivo pode atender a mais de uma janela. No servidor, a retenção só é aplicada após confirmação da cópia atual. O card Backup mostra a hora e o tamanho da última cópia confirmada e sinaliza atraso após 36 horas.

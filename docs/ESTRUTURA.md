@@ -140,7 +140,7 @@ AutoSync usa ACTIVITY_LIMIT=5, preservando intervalo de 3600 segundos, pareament
 
 `alerts.py`, montado no monitor, persiste transições em data/monitor/alerts.json sem Docker socket. /api/alerts.json expõe eventos sanitizados ao portal; operações não são comandos remotos. `restore_check.py` valida restauração em diretório temporário privado e o backup grava data/backup-status/restore-check.json, servido pelo monitor como /api/restore-check.json. Os endpoints continuam no acesso privado existente do portal.
 
-PowerService mantém data/power/daily-energy.json, até 90 datas America/Sao_Paulo, com CPU e descarga separadas e segundos de cobertura. /api/power inclui daily_energy; power.js aplica a tarifa local somente como custo parcial das leituras. Histórico não retroativo, sem extrapolação dos períodos ausentes. Consulte [release 22](RELEASE-22.md).
+PowerService mantém data/power/daily-energy.json, até 90 datas America/Sao_Paulo, com CPU e descarga separadas e segundos de cobertura. /api/power inclui daily_energy; power.js aplica a tarifa local somente como custo parcial das leituras. Histórico não retroativo, sem extrapolação dos períodos ausentes. Consulte [release 22](releases/RELEASE-22.md).
 
 
 ## Manyfold, Mealie e Actual Budget (23.0.0)
@@ -154,7 +154,7 @@ Os overlays estendem os mounts do backup e as flags MANYFOLD_ENABLED/MEALIE_ENAB
 
 `docker/server/nginx-security-headers.conf` é montado em `/etc/nginx/aurora-security-headers.conf` pelo serviço `web` e incluído no bloco `server` e em todo `location` que declara `add_header`, porque o Nginx não herda os cabeçalhos do `server` quando o `location` define algum próprio. Um novo `location` com `add_header` precisa repetir o `include`; `test_nginx_security.py` falha caso contrário. `server_tokens` fica desligado.
 
-POST em `/api/power` e `/fitness-api` tem limite por IP (`aurora_power_post`: 6/min com rajada 5; `aurora_api_post`: 120/min com rajada 40). GET não é limitado, então o polling de status continua livre. O excesso retorna 429 em JSON (`@aurora_rate_limited`), com `Retry-After`. A tela de energia avisa quando é aberta por HTTP fora de localhost; o portal continua funcionando por HTTP. A estrutura de rede e as portas não mudam. Detalhes e passos manuais opcionais: [RELEASE-24.md](RELEASE-24.md).
+POST em `/api/power` e `/fitness-api` tem limite por IP (`aurora_power_post`: 6/min com rajada 5; `aurora_api_post`: 120/min com rajada 40). GET não é limitado, então o polling de status continua livre. O excesso retorna 429 em JSON (`@aurora_rate_limited`), com `Retry-After`. A tela de energia avisa quando é aberta por HTTP fora de localhost; o portal continua funcionando por HTTP. A estrutura de rede e as portas não mudam. Detalhes e passos manuais opcionais: [RELEASE-24.md](releases/RELEASE-24.md).
 
 
 ## Autenticação central opcional (24.0.0)
@@ -196,11 +196,9 @@ Na 29, `/auth/apps` informa `adminOnly`, mantendo o contrato `apps` existente. O
 
 Home Assistant e HomeBoard foram retirados dos overlays, autenticação central, navegação, monitoramento e escopo de novos backups. Adaptadores e preparadores exclusivos foram removidos. Migration 2 do autenticador remove apenas os grants desses aplicativos; usuários, chaves e demais permissões são preservados. Documentos antigos e releases anteriores registram a arquitetura histórica e não devem ser usados para reinstalá-los.
 
-## Javis OS com Gemini (39.0.0)
+## Integração anterior com Javis OS
 
-Conversa no próprio Javis do AuroraServer, com Gemini API, login único, sete consultas aos aplicativos e túnel TLS limitado ao Google. Navegador/celular com Tailscale; sem dependência do Claude Desktop ou PC particular. Consulte [JAVIS.md](JAVIS.md) para configuração privada, arquitetura, escopo de ferramentas, dados enviados e limitações do Free Tier.
-
-Desde a 39.0.0, o módulo Javis inclui tradução nativa brasileira, correções guardadas de reconhecimento/ditado e voz Edge TTS pelo destino TLS restrito. Dicionário e adaptações ficam em docker/server/javis; detalhes e limites em JAVIS.md.
+A integração foi retirada do código ativo na AUR-029. O [guia histórico](JAVIS.md) documenta a arquitetura anterior.
 
 ## Remoção de OctoPrint e câmera (39.0.0)
 
@@ -208,7 +206,7 @@ Os dois serviços, seus builds, dispositivos, portas, atalhos, painéis, coleta 
 
 ## MagicMirror e leitura web (40.0.0)
 
-`docker/server/mirror/` contém a imagem oficial server-only, o módulo visual MMM-Aurora e o conector privado de dados. `compose.mirror.yaml` declara MagicMirror e mirror-api sem portas públicas, rede de saída separada e persistência em `data/mirror`. A fachada autenticada fica em `docker/server/auth/mirror.py`; toda identidade vem da sessão central. O novo proxy `/mirror/` é descrito na [release 40](RELEASE-40.md). O painel anterior está em `site/monitor-processos.html`; o index estático mantém o modo portátil.
+`docker/server/mirror/` contém a imagem oficial server-only, o módulo visual MMM-Aurora e o conector privado de dados. `compose.mirror.yaml` declara MagicMirror e mirror-api sem portas públicas, rede de saída separada e persistência em `data/mirror`. A fachada autenticada fica em `docker/server/auth/mirror.py`; toda identidade vem da sessão central. O novo proxy `/mirror/` é descrito na [release 40](releases/RELEASE-40.md). O painel anterior está em `site/monitor-processos.html`; o index estático mantém o modo portátil.
 
 O conector Javis `web_reader.py` atende duas ferramentas de leitura pública, em `javis-web`. A rede do motor Gemini continua restrita às duas origens existentes; pesquisas e leitura externa passam pelo conector sem segredos de aplicativos.
 
@@ -236,7 +234,7 @@ O projeto independente auroralab-wger-test foi removido. Seu Compose, adaptadore
 
 ## Treinos após a release 46
 
-OpenGym e o serviço Garmin existentes permanecem independentes e ativos, conforme compose.opengym.yaml e os overlays de produção. A retirada do teste não altera seu armazenamento, identidades, sincronização ou endereço de acesso. [Registro](RELEASE-46.md).
+OpenGym e o serviço Garmin existentes permanecem independentes e ativos, conforme compose.opengym.yaml e os overlays de produção. A retirada do teste não altera seu armazenamento, identidades, sincronização ou endereço de acesso. [Registro](releases/RELEASE-46.md).
 
 ## openGym 1.4.5 — release 47
 
@@ -244,7 +242,7 @@ Frontend reconstruído do commit upstream `2d70e026effc6602f513555166a97443520f0
 
 Os cartões nativos respeitam os módulos do perfil. HomePanels conserva IDs/ordem anteriores e remove visualmente os espaços de componentes que retornam vazio, sem desmontá-los para sempre. Recapitulacão, resumo anual, recuperação, deload e desafios são identificadores adicionais. Não há migração para outro banco nem substituição do conector Garmin pelo suporte nativo a relógios.
 
-A API 1.4.5 pede confirmação adicional em operações sensíveis. O adaptador aceita a identidade central validada somente para `pair`, necessário à autorização existente do agendador Garmin. Alterações de senha, e-mail, passkey e conta mantêm as verificações nativas. Tokens existentes e o segredo de sessão devem ser preservados. Consulte [release 47](RELEASE-47.md).
+A API 1.4.5 pede confirmação adicional em operações sensíveis. O adaptador aceita a identidade central validada somente para `pair`, necessário à autorização existente do agendador Garmin. Alterações de senha, e-mail, passkey e conta mantêm as verificações nativas. Tokens existentes e o segredo de sessão devem ser preservados. Consulte [release 47](releases/RELEASE-47.md).
 
 ## MagicMirror — cidade persistente e calendário (48.0.0)
 
@@ -252,7 +250,7 @@ O esquema limitado de display_settings ganha weatherLocation, calendarView e hol
 
 A tabela holiday_events recebe um catálogo idempotente de 2026–2030 definido em docker/server/mirror/holidays.py, com escopo e fonte legal. É separado de entries e goals, não ocupa a cota de eventos pessoais e não é apagado pela exclusão de um evento particular. Os escopos disponíveis são Brasil, Brasil/SP e Brasil/SP/Jacareí. Mês/Semana pode ser alternado durante a sessão; a opção administrativa define o padrão persistido.
 
-O módulo MMM-Aurora oculta visualmente os títulos redundantes dos três blocos superiores, preservando seus nomes acessíveis; remove suas superfícies/bordas e reduz as fontes. A barra de aplicativos quebra linhas e o Jarvis usa SVG local com nome acessível. A restrição administrativa do Jarvis e as permissões dos outros aplicativos permanecem vigentes. Consulte [MAGICMIRROR.md](MAGICMIRROR.md).
+O módulo MMM-Aurora oculta visualmente os títulos redundantes dos três blocos superiores, preservando seus nomes acessíveis; remove suas superfícies/bordas e reduz as fontes. A barra de aplicativos quebra linhas e respeita as permissões de cada conta. Consulte [MAGICMIRROR.md](MAGICMIRROR.md).
 
 ## Galeria do MagicMirror (49.0.0)
 

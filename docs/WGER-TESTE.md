@@ -6,4 +6,4 @@ Foram removidos o projeto Docker de avaliação, seus containers/redes, imagens 
 
 O Compose e os adaptadores anteriores não existem mais no código atual. O histórico Git e a release 45 permanecem como registro, sem reescrita. Não tente iniciar o instalador antigo no ambiente atual.
 
-O openGym e a sincronização Garmin permanecem nos serviços existentes. Consulte [RELEASE-46.md](RELEASE-46.md).
+O openGym e a sincronização Garmin permanecem nos serviços existentes. Consulte [RELEASE-46.md](releases/RELEASE-46.md).

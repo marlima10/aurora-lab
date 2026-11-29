@@ -1,5 +1,7 @@
 # Javis OS com Gemini no AuroraServer — 35.0.0
 
+> Guia histórico da integração retirada do código ativo na AUR-029. As instruções abaixo descrevem a instalação anterior.
+
 O Javis OS original 0.623.0 conversa com a Gemini API diretamente a partir do AuroraServer. O navegador, inclusive no celular com Tailscale, é apenas o cliente. Claude Desktop, Codex no PC e ponte SSH do Windows não são necessários para esta modalidade. O modelo Gemini é executado na nuvem do Google; interface, memória, notas e conectores ficam no servidor.
 
 ```mermaid
@@ -53,7 +55,7 @@ Antes da migração, faça backup com restauração isolada e preserve as config
 
 Os testes do módulo cobrem SSO, preservação de segredos, limites de consultas, filtro de ferramentas, namespace nativo e destino TLS. Use fixtures para testes de escrita e nunca bancos pessoais. As validações de implantação devem registrar apenas nomes de ferramentas, status, hashes e contagens, sem chaves ou conteúdo pessoal.
 
-Fontes: [Javis OS](https://github.com/blogminhquy/javis-os), [chaves Gemini](https://ai.google.dev/gemini-api/docs/api-key), [preços e modelos](https://ai.google.dev/gemini-api/docs/pricing), [termos e tratamento de dados](https://ai.google.dev/gemini-api/terms). O modo anterior por Claude Desktop está documentado historicamente na [release 34](RELEASE-34.md).
+Fontes: [Javis OS](https://github.com/blogminhquy/javis-os), [chaves Gemini](https://ai.google.dev/gemini-api/docs/api-key), [preços e modelos](https://ai.google.dev/gemini-api/docs/pricing), [termos e tratamento de dados](https://ai.google.dev/gemini-api/terms). O modo anterior por Claude Desktop está documentado historicamente na [release 34](releases/RELEASE-34.md).
 
 ## Português e voz (36.0.0)
 

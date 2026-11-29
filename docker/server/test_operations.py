@@ -1,7 +1,7 @@
 from contextlib import closing
 import hashlib, importlib.util, io, json, pathlib, sqlite3, tarfile, tempfile, unittest
 from alerts import AlertStore
-from restore_check import check_archive
+from restore_check import BACKUP_MANIFEST, check_archive
 class OperationsTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.root=pathlib.Path(self.tmp.name)
@@ -15,12 +15,20 @@ class OperationsTests(unittest.TestCase):
     def test_transient_failure_is_not_alerted_and_stale_backup_is(self):
         a=AlertStore(self.root/'a.json');a.update({'opengym':'offline'},{},0);a.update({'opengym':'online'},{},20);self.assertEqual(a.view(20)['events'],[])
         a.update({}, {},300);self.assertEqual(len(a.update({}, {},330)['active']),1)
-    def archive(self, extra=None):
+    def archive(self, extra=None, fitness_manifest=None, include_fitness=True):
         db=self.root/'source.sqlite3'
         with closing(sqlite3.connect(db)) as c:c.execute('create table if not exists fixture (id integer)');c.commit()
         archive=self.root/'backup.tar.gz'
         with tarfile.open(archive,'w:gz') as t:
-            t.add(db,arcname='sqlite-snapshots/fitness/fitness.sqlite3')
+            if include_fitness:
+                t.add(db, arcname='sqlite-snapshots/fitness/fitness.sqlite3')
+            else:
+                t.add(db, arcname='sqlite-snapshots/auth/fixture.sqlite3')
+            if fitness_manifest is not None:
+                manifest = json.dumps({'fitness_enabled': fitness_manifest}).encode()
+                item = tarfile.TarInfo(BACKUP_MANIFEST)
+                item.size = len(manifest)
+                t.addfile(item, io.BytesIO(manifest))
             value=b'{"workouts": [{"id": "fixture"}]}'
             item=tarfile.TarInfo('opengym/data/fixture.json');item.size=len(value);t.addfile(item,io.BytesIO(value))
             if extra:
@@ -31,6 +39,15 @@ class OperationsTests(unittest.TestCase):
         def probe(root):
             self.assertTrue((root/'fitness/fitness.sqlite3').exists());self.assertEqual(json.loads((root/'opengym/data/fixture.json').read_text())['workouts'][0]['id'],'fixture');seen.append(root);return {'health':True}
         result=check_archive(p,h,probe);self.assertEqual(result['sqlite_verified'],1);self.assertEqual(result['opengym_json_verified'],1);self.assertTrue(result['application_probe']['health']);self.assertFalse(seen[0].exists())
+    def test_restore_requires_explicit_manifest_to_accept_backup_without_fitness(self):
+        archive, digest = self.archive(fitness_manifest=False, include_fitness=False)
+        self.assertEqual(check_archive(archive, digest)['sqlite_verified'], 1)
+        for expected in (None, True, 'false'):
+            with self.subTest(expected=expected):
+                archive, digest = self.archive(fitness_manifest=expected, include_fitness=False)
+                with self.assertRaises(ValueError):
+                    check_archive(archive, digest)
+
     def test_restore_refuses_bad_hash_and_traversal(self):
         p,h=self.archive();self.assertRaises(ValueError,check_archive,p,'0'*64)
         p,h=self.archive('../escape');self.assertRaises(ValueError,check_archive,p,h);self.assertFalse((self.root/'escape').exists())

@@ -150,6 +150,7 @@
           <div><small>Último dado</small><b id="stamp">--</b></div>
         </div>
         <div class="backup-health" id="restoreHealth" role="status">Consultando teste de restauração…</div>
+        <div class="backup-health" id="offsiteHealth" role="status">Consultando cópia externa…</div>
         <div class="backup-health" id="backupHealth" role="status" aria-live="polite">Verificando backup do servidor…</div>
         <div class="note">Backups completos permanecem fora do webroot por segurança.</div>
       </details></article>
@@ -199,7 +200,7 @@ function updateBackupHealth(){let el=document.getElementById('backupHealth');fet
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();loadHistory();loadNetwork()}});
 update();loadHistory();loadNetwork();setInterval(update,10000);setInterval(loadHistory,60000);setInterval(loadNetwork,120000);
 </script>
-<script src="/aurora-layout.js?v=20261127-v52" defer></script><dialog class="power-dialog" id="powerDialog" aria-labelledby="powerDialogTitle" aria-describedby="powerDialogDescription">
+<script src="/aurora-layout.js?v=20261128" defer></script><dialog class="power-dialog" id="powerDialog" aria-labelledby="powerDialogTitle" aria-describedby="powerDialogDescription">
   <div class="panel-title"><div><p class="power-eyebrow">Energia do notebook</p><h2 id="powerDialogTitle">Escolha como economizar</h2></div><button class="power-close" id="powerClose" type="button" aria-label="Fechar configurações de energia">×</button></div>
   <p class="power-note" id="powerDialogDescription"><span id="powerModalBattery">Aguardando bateria</span>. Os perfis abaixo mantêm o servidor ligado.</p>
   <div class="power-battery-detail"><div>Saúde da bateria<b id="powerHealth">—</b>Capacidade / projeto</div><div>Autonomia estimada<b id="powerAutonomy">—</b>Na descarga atual</div><div>Ciclos de carga<b id="powerCycles">—</b>Informados pela bateria</div></div>
@@ -221,5 +222,5 @@ update();loadHistory();loadNetwork();setInterval(update,10000);setInterval(loadH
   </form>
 </dialog>
 <script src="/power.js?v=20261127-v52" defer></script>
-<script src="/operations.js?v=20261024-v23" defer></script>
+<script src="/operations.js?v=20261128-offsite" defer></script>
 </body></html>

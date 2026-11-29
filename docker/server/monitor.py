@@ -147,7 +147,6 @@ def loop():
 
 # The configured VPN name keeps certificates valid even when the portal is opened by IP.
 SERVICE_ROUTES = {
-    '/javis': ('OPENGYM_ORIGIN',8081,7777,'/'),
     '/manyfold': ('OPENGYM_ORIGIN',8081,3214,'/'),
     '/mealie': ('OPENGYM_ORIGIN',8081,9925,'/'),
     '/actual': ('OPENGYM_ORIGIN',8081,5006,'/'),
@@ -248,6 +247,9 @@ class Handler(BaseHTTPRequestHandler):
             elif name=='fitness-backup.json':
                 try: result=json.loads(text('/backup-status/fitness-backup.json','{}'))
                 except ValueError: result={}
+                if result:
+                    try: result['offsite']=json.loads(text('/backup-status/offsite.json','{}'))
+                    except ValueError: result['offsite']={}
             else:
                 self.send_error(404); return
         body=json.dumps(result,ensure_ascii=False).encode()

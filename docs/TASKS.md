@@ -32,6 +32,14 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-026 | README com a seção "Aurora LAB em imagens": 4 capturas com dados de demonstração em `docs/images/` (MagicMirror, openGym, Monitor e Energia) | Alta | OpenAI Codex | Nenhuma | Concluída |
 | AUR-027 | Apresentação geral do Aurora LAB em 8 slides, em PowerPoint e PDF, com as capturas da AUR-026 e as complementares | Média | OpenAI Codex | AUR-026 | Concluída |
 | AUR-028 | Refazer as capturas do README e da apresentação: agenda do MagicMirror preenchida, selo "Dados de demonstração" sem cobrir controles e Monitor sem falha aparente. Definir o destino do PPTX | Média | OpenAI Codex | AUR-026 e AUR-027 (concluídas) | Concluída |
+| AUR-029 | Release 5.5 · Retirar o Jarvis (Javis OS): serviços, gateway, atalhos, backup, testes e documentação, com os dados tratados conforme a decisão do usuário | Alta | OpenAI Codex | Arquivar os dados e preservar os originais, conforme decisão do usuário | Concluída |
+| AUR-030 | Release 5.5 · Cópia de backup criptografada fora do servidor, com retenção e teste de restauração mensal | Alta | OpenAI Codex | PC DEV via Tailscale, com chave sob guarda do usuário | Concluída |
+| AUR-031 | Release 5.6 · Testes automáticos no GitHub Actions a cada push na `rafael` e em PR para a `main` | Média | OpenAI Codex | Nenhuma | Em andamento |
+| AUR-032 | Release 5.6 · Script único de implantação com backup, checagem de saúde e retorno automático | Média | OpenAI Codex | AUR-030 | Pendente |
+| AUR-033 | Avisos no celular pelo ntfy para serviço fora do ar, disco cheio e falha de backup | Média | OpenAI Codex | ntfy autohospedado, conforme decisão do usuário | Pendente |
+| AUR-034 | Aposentar o Fitness legado (backend PHP, `fitness*.html` e `/fitness-api`) | Média | OpenAI Codex | AUR-029, autorização confirmada pelo usuário | Concluída |
+| AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
+| AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Pendente |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -313,3 +321,136 @@ Tags históricas `vNN.0.0`, documentos `RELEASE-NN.md` e títulos antigos do CHA
 - `git status` sem arquivos não rastreados em `docs/apresentacao/` depois da escolha do usuário.
 - O HANDOFF registra a nova conferência visual e a de privacidade de cada imagem.
 - Commit somente com autorização.
+
+## AUR-029 a AUR-036 — Retirada do Jarvis e melhorias do projeto
+
+**Origem** — Análise do Claude Code em 28/11/2026 sobre `rafael` em `5e8fe23`, também publicada no documento [Aurora LAB — Retirada do Jarvis e melhorias propostas](https://claude.ai/artifact/45FVCP8YfrsUgXHe4uJZPA). As regras comuns da Release 5.3 continuam valendo: registrar no TASKS e no HANDOFF antes de editar, não fazer commit, deploy ou exclusão de dados sem autorização e seguir a numeração do [VERSOES.md](VERSOES.md).
+
+### AUR-029 — Retirar o Jarvis
+
+**Escopo** — O Jarvis aparece em 57 arquivos. Os 8 serviços estão em `compose.javis.yaml`: `javis`, `javis-ai-egress`, `javis-web`, `javis-mcp`, `javis-fitness`, `javis-food`, `javis-print` e `javis-finance`.
+
+| Onde | O que sai |
+| --- | --- |
+| Compose | `compose.javis.yaml` e `docker/server/javis/` inteiros |
+| Login e gateway | `render_gateway.py` (porta 7777, `X-Aurora-Require-Javis`, `/auth/internal/javis`), `server.py` (regra de administrador e segredo do conector), `prepare.py` (`_javis_proxy_secret`, `_javis_connector_secret`) e a porta `127.0.0.1:7777` do `compose.auth.yaml`, se for exclusiva do Javis |
+| Portal | Ícone e link "Javis OS" no `site/aurora-layout.js` e a rota no `site/service-worker.js` |
+| MagicMirror | `javis` em `SHORTCUTS` (`settings.py`), o atalho no `MMM-Aurora.js` e no CSS, e a opção em `mirror-config.html`/`.js` |
+| Nginx e monitor | `/javis` em `docker/server/nginx.conf` e em `monitor.py` |
+| Backup e restauração | `javis-app/state` em `backup.py` e a conferência do Javis em `restore_check.py` |
+| Testes | Casos do Javis em `test_auth.py`, `test_settings.py`, `test_operations.py`, `check_calendar.mjs` e `check_settings.mjs` |
+| Documentação | Seção do README, `JAVIS.md` (mover para o histórico ou remover, com nota no CHANGELOG), ESTRUTURA e MAGICMIRROR. As `RELEASE-*.md` antigas ficam como estão |
+
+**Requisitos**
+1. **Dados.** Antes de qualquer alteração em produção, perguntar ao usuário qual opção vale para `data/javis/` (estado, cofre de notas `brains/auroralab`, `claude-auth` e `codex-auth`) e para `secrets/javis/`:
+   - (a) arquivar tudo num `.tar.gz` com SHA-256, fora do webroot, e depois apagar;
+   - (b) exportar só as notas em Markdown e apagar o resto;
+   - (c) apagar sem guardar.
+   Enquanto não houver resposta, a tarefa fica **Bloqueada** nessa etapa. O código pode ser preparado no DEV.
+2. **Preferências salvas.** Configurações do Mirror que já tenham o atalho `javis` continuam válidas: o atalho é descartado na leitura sem quebrar os outros, com teste de migração.
+3. **Produção**, nesta ordem:
+   - backup com restauração isolada;
+   - tirar `compose.javis.yaml` do `COMPOSE_FILE`;
+   - `docker compose config --quiet`;
+   - parar e remover só os containers do Javis, nunca `down -v`;
+   - recriar `auth-gateway`, `auth`, `magicmirror` e Nginx, se mudarem;
+   - tratar os dados conforme a opção escolhida;
+   - remover as imagens `auroralab-javis-*` só depois de confirmar que tudo está saudável.
+4. **Chave da Gemini.** Registrar no HANDOFF e no RELEASE que o usuário precisa revogar a chave no Google AI Studio. A tarefa não faz isso pelo usuário.
+5. **Sem referências ativas.** `grep -ri "javis\|jarvis"` deve mostrar apenas histórico: CHANGELOG, `RELEASE-*.md` antigas, HANDOFF e VERSOES.
+
+**Aceite** — Testes de autenticação, Mirror e operações passando sem os casos do Javis. Nenhum link ou atalho para `/javis`, que passa a responder 404. Backup e restauração isolada aprovados sem o Javis. Dados tratados conforme a opção do usuário e registrados no HANDOFF.
+
+### AUR-030 — Cópia de backup fora do servidor
+
+**Situação hoje** — `AURORASERVER.md` diz que o backup não tem criptografia, cópia externa nem retenção automática.
+
+**Requisitos**
+1. Perguntar ao usuário o destino e quem guarda a chave. Os destinos possíveis são o PC DEV pelo Tailscale ou um armazenamento em nuvem. A chave nunca fica só no servidor, e o procedimento de recuperação dela precisa estar escrito.
+2. Cópia diária criptografada (`restic` ou `age` + `rclone`), a partir do arquivo já verificado pelo `backup.py`, sem descriptografar fora do destino.
+3. Retenção de 7 diários, 4 semanais e 6 mensais, tanto local quanto no destino.
+4. Teste de restauração mensal a partir da cópia externa, com o mesmo `restore_check.py`.
+5. Estado da cópia externa (última cópia, tamanho e resultado) em `/api/fitness-backup.json` ou num endpoint próprio, exibido no card Backup do Monitor.
+6. Atualizar `AURORASERVER.md` e `ATUALIZACAO.md`.
+
+**Aceite** — Uma cópia criptografada no destino e uma restauração isolada feita a partir dela, registradas no HANDOFF. A retenção foi testada com datas simuladas. Nenhum segredo foi parar no Git.
+
+### AUR-031 — Testes automáticos no GitHub
+
+**Requisitos**
+- Criar `.github/workflows/ci.yml`, disparado em push na `rafael` e em PR para a `main`, com:
+  - os testes Python de `docker/server` e de `docker/server/auth`, `mirror` e `javis` (este só enquanto existir);
+  - `node --check` e as checagens `check_*.mjs`;
+  - `node --test` das métricas do openGym;
+  - `git apply --check` do `charts.patch` sobre o commit upstream fixado;
+  - Vitest da camada Aurora;
+  - `docker compose config --quiet` com variáveis de exemplo.
+- Nenhum segredo real. Use fixtures.
+- Selo de status no README.
+
+**Aceite** — Workflow verde na `rafael`. Uma falha proposital, que não chega a ser commitada, deixa o job vermelho. Tempo total documentado.
+
+### AUR-032 — Script único de implantação
+
+**Problema** — Na 5.3, o deploy voltou sozinho para a imagem 47.0.0 porque checou a porta errada.
+
+**Requisitos**
+- `scripts/deploy.sh <serviço…> <versão>` executa, nesta ordem:
+  - backup verificado;
+  - build;
+  - recriação só dos serviços informados;
+  - checagem de saúde pela porta que o próprio container declara;
+  - retorno automático para a imagem anterior se falhar;
+  - resumo pronto para colar no HANDOFF.
+- O script recusa rodar com alterações locais não commitadas ou com `COMPOSE_FILE` inválido.
+- Modo `--dry-run`.
+
+**Aceite** — Testes do script com Docker simulado: sucesso, falha de saúde com retorno e falha de build. Seção 8 do ATUALIZACAO atualizada para usar o script.
+
+### AUR-033 — Avisos no celular
+
+**Requisitos**
+1. Perguntar ao usuário se o ntfy fica autohospedado (novo serviço no Compose, atrás do login único) ou se usa o ntfy.sh com tópico secreto.
+2. O `alerts.py` envia aviso quando:
+   - um serviço fica offline por mais de 2 minutos;
+   - o disco passa de 90%;
+   - o backup falha ou atrasa mais de 36 h;
+   - o serviço volta.
+   Sem repetir o mesmo aviso em menos de 1 hora.
+3. O tópico e o token ficam em `secrets/` e nunca entram no Git.
+4. Botão "Enviar aviso de teste" no Monitor, só para o administrador.
+
+**Aceite** — Testes com envio simulado para cada caso, incluindo a regra de não repetir. Um aviso real recebido pelo usuário, registrado no HANDOFF.
+
+### AUR-034 — Aposentar o Fitness legado
+
+**Requisitos**
+1. Confirmar com o usuário que o Fitness original não é mais usado.
+2. Levantar no servidor o último acesso a `/fitness`, `/fitness-api` e `fitness*.html` pelos logs do Nginx.
+3. Arquivar os dados (`backend/` SQLite e `/api/fitness-backup.json`) como na opção (a) da AUR-029.
+4. Retirar o backend PHP, as três páginas, os scripts e CSS exclusivos, as rotas do Nginx, os itens do service worker e os testes, mantendo o portátil (`compose.yaml`) funcionando ou declarando a retirada dele.
+5. O estado do backup hoje vem de `/api/fitness-backup.json`. Ele precisa ser mantido ou renomeado sem quebrar o Monitor.
+
+**Aceite** — Portal e Monitor sem links para o Fitness, `/fitness` responde 404 ou redireciona para o openGym, testes passando, dados arquivados com SHA-256.
+
+### AUR-035 — Organizar a documentação
+
+**Requisitos**
+- Mover as 31 `docs/RELEASE-*.md` para `docs/releases/`, corrigindo todos os links internos (README, CHANGELOG, VERSOES, CONTEXT e HANDOFF).
+- Deixar no README só o que o projeto faz hoje e como começar, com o histórico apontando para o CHANGELOG.
+- Mover para `docs/handoff/2026-11.md` as entradas do `HANDOFF.md` anteriores à última release, deixando no principal só o estado atual e o link para o arquivo.
+- Atualizar o AGENTS.md, se ele citar caminhos.
+
+**Aceite** — Nenhum link relativo quebrado, verificado por script. README com no máximo cerca de metade do tamanho atual. HANDOFF principal com menos de 10 KB.
+
+### AUR-036 — Verificação mensal das dependências
+
+**Requisitos**
+- Uma tarefa recorrente (Renovate, Dependabot ou script com relatório) lista as versões novas e os avisos de segurança de:
+  - openGym (commit fixado em `2d70e026`);
+  - MagicMirror, Mealie e Actual;
+  - imagens base (`python`, `node`, `nginx`);
+  - `package-lock.json`.
+- O relatório vai para o usuário decidir. Nenhuma atualização é aplicada automaticamente.
+
+**Aceite** — Primeiro relatório gerado e registrado no HANDOFF, com a fonte de cada versão.

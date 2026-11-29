@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id),form=$('settingsForm'),labels={clock:'Data e hora',weather:'Clima local',reminders:'Lembretes',calendar:'Calendário',goals:'Metas de exercícios',history:'Histórico de exercícios',news:'Feed de notícias'},apps={opengym:'openGym',mealie:'Mealie',javis:'Jarvis',reminders:'Lembretes',calendar:'Calendário',manyfold:'Manyfold',actual:'Actual Budget',monitor:'Monitor de processos'};
+const $=id=>document.getElementById(id),form=$('settingsForm'),labels={clock:'Data e hora',weather:'Clima local',reminders:'Lembretes',calendar:'Calendário',goals:'Metas de exercícios',history:'Histórico de exercícios',news:'Feed de notícias'},apps={opengym:'openGym',mealie:'Mealie',reminders:'Lembretes',calendar:'Calendário',manyfold:'Manyfold',actual:'Actual Budget',monitor:'Monitor de processos'};
 let state,defaults,session,gallery,savedSettings;
 function message(text,kind=''){ $('status').textContent=text;$('status').className=kind;}
 async function api(value){const r=await fetch('/auth/mirror/settings',{cache:'no-store',credentials:'same-origin',...(value!==undefined?{method:'POST',headers:{'Content-Type':'application/json','X-Aurora-CSRF':session.csrf},body:JSON.stringify(value)}:{})});const v=await r.json();if(!r.ok)throw Error(v.error||'Não foi possível salvar as configurações.');return v;}

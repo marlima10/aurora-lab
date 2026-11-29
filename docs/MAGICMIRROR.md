@@ -35,11 +35,7 @@ Cada dia mostra até três itens, com compromissos e lembretes à frente de trei
 
 A agenda usa as contas openGym e Mealie vinculadas ao seu login AuroraLAB. Sem esse vínculo, a fonte aparece como **Acesso não configurado**. Se um aplicativo estiver fora do ar, a agenda avisa e continua mostrando o restante. Os dados são relidos a cada atualização da tela, com cache de até 60 segundos, e o botão de atualizar faz uma nova leitura.
 
-A agenda não envia notificações, não sincroniza com Google ou Outlook e não cria treinos ou refeições. Para atualizar ou voltar à versão anterior, consulte [RELEASE-50.md](RELEASE-50.md).
-
-## Jarvis no tablet
-
-A barra de aplicativos ajusta suas linhas ao espaço disponível. O Jarvis tem ícone de robô e texto **JARVIS**. Em **Atalhos de aplicativos**, mantenha Jarvis selecionado. O serviço continua reservado ao administrador; uma conta sem essa permissão não passa a ter acesso por causa da mudança visual. Reabra a tela para carregar a versão nova.
+A agenda não envia notificações, não sincroniza com Google ou Outlook e não cria treinos ou refeições. Para atualizar ou voltar à versão anterior, consulte [RELEASE-50.md](releases/RELEASE-50.md).
 
 ## Validação e recuperação
 

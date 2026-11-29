@@ -16,6 +16,21 @@
       if(d.status==='ok'){el.textContent='✓ Restauração isolada conferida · '+stamp(d.time)+' · '+d.files_verified+' arquivos · '+d.sqlite_verified+' bancos SQLite · '+d.json_verified+' JSON. Ambiente de produção preservado.';el.dataset.state='ok';}
       else{el.textContent='⚠ Falha no teste de restauração · '+stamp(d.time)+'. Confira o relatório privado.';el.dataset.state='error';}
     }catch(_){document.getElementById('restoreHealth').textContent='Teste de restauração ainda não disponível.';}
+    const offsite=document.getElementById('offsiteHealth');
+    if(offsite){
+      try{
+        const response=await fetch('/api/fitness-backup.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+        if(!response.ok)throw Error();
+        const data=(await response.json()).offsite;
+        if(data?.status!=='ok'){offsite.textContent='Aguardando confirmação da cópia externa.';offsite.dataset.state='unknown';}
+        else{
+          const stale=Date.now()-Date.parse(data.time)>36*60*60*1000;
+          const size=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(data.bytes/1048576);
+          offsite.textContent=(stale?'⚠ Cópia externa atrasada':'✓ Cópia externa conferida')+' · '+stamp(data.time)+' · '+size+' MiB';
+          offsite.dataset.state=stale?'warning':'ok';
+        }
+      }catch(_){offsite.textContent='Estado da cópia externa indisponível.';offsite.dataset.state='unknown';}
+    }
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();setInterval(refresh,30000);
 })();
