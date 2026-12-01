@@ -1,8 +1,11 @@
 import contextlib
+import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -18,6 +21,8 @@ class DockerSimulation(unittest.TestCase):
         (self.root / 'VERSION').write_text('5.5.0\n', encoding='utf-8')
         self.calls = []
         self.failure = None
+        self.package = None
+        self.recreated = False
         runner = patch.object(deploy, 'run', side_effect=self.run_command)
         self.addCleanup(runner.stop)
         runner.start()
@@ -28,6 +33,8 @@ class DockerSimulation(unittest.TestCase):
             self.enterContext(stream)
 
     def backup(self, root):
+        if self.package:
+            self.assertEqual(self.config.read_text(), 'previous config')
         self.calls.append(('verified-backup',))
         return 'auroralab-data-20261129-001536.tar.gz'
 
@@ -36,10 +43,25 @@ class DockerSimulation(unittest.TestCase):
         if command[:2] == ('git', 'status'):
             return ' M local' if self.failure == 'dirty' else ''
         if command[:3] == ('docker', 'compose', 'config'):
-            return json.dumps({'services': {'backup': {}, 'auth': {'build': '.', 'image': 'aurora-auth:stable'}}})
+            service = {'build': '.', 'image': 'aurora-auth:stable'}
+            if self.package:
+                service['volumes'] = [{'type': 'bind', 'source': str(self.data)}]
+            return json.dumps({'services': {'backup': {}, 'auth': service}})
         if command[:3] == ('docker', 'compose', 'ps'):
             return 'auth-container'
+        if self.package and command[:3] == ('docker', 'compose', 'up') and command[-1] == 'auth':
+            if not self.recreated:
+                self.assertEqual((self.root / 'VERSION').read_text().strip(), '5.5.0')
+                self.assertEqual(self.config.read_text(), 'candidate config')
+                self.database.write_text('migrated')
+                self.recreated = True
+        if self.package and command[0] in ('cp', 'diff'):
+            return subprocess.run(command, check=True)
         if command[:3] == ('docker', 'inspect', 'auth-container'):
+            if self.package and self.recreated and len(self.recreations()) == 1:
+                self.assertEqual((self.root / 'VERSION').read_text().strip(), '5.5.0')
+                if self.failure == 'package-health':
+                    return json.dumps([{'Config': {}, 'State': {}}])
             return json.dumps([{'Config': {'Healthcheck': {'Test': ['CMD', 'check']}}, 'Image': 'sha256:previous',
                                 'State': {'Health': {'Status': 'healthy'}}}])
         if command[:3] == ('docker', 'compose', 'build') and self.failure == 'build':
@@ -84,6 +106,136 @@ class DockerSimulation(unittest.TestCase):
             self.deploy()
         self.assertNotIn(('verified-backup',), self.calls)
         self.assertFalse(self.recreations())
+
+
+
+    def prepare_package(self):
+        self.package = self.root / 'package'
+        self.package.mkdir()
+        self.config = self.root / 'compose.auth.yaml'
+        self.config.write_text('previous config')
+        self.data = self.root / 'data' / 'auth'
+        self.data.mkdir(parents=True)
+        self.database = self.data / 'state'
+        self.database.write_text('previous data')
+        (self.package / 'VERSION').write_text('5.8.0\n')
+        (self.package / self.config.name).write_text('candidate config')
+        self.manifest = {
+            name: hashlib.sha256((self.package / name).read_bytes()).hexdigest()
+            for name in ('VERSION', self.config.name)
+        }
+
+    def package_command(self, *, checksum=None, version='5.8.0', extra=(), flags=None):
+        manifest = ''.join(f'{digest}  {name}\n' for name, digest in self.manifest.items()).encode()
+        (self.package / 'SHA256SUMS').write_bytes(manifest)
+        if checksum is None:
+            checksum = hashlib.sha256(manifest).hexdigest()
+        if flags is None:
+            flags = ['--package', str(self.package), '--manifest-sha256', checksum]
+        args = ['deploy.sh', *flags, *extra, 'auth', version]
+        cwd = Path.cwd()
+        try:
+            with (patch.object(sys, 'argv', args),
+                  patch.object(deploy, '__file__', str(self.root / 'scripts/deploy.py')),
+                  patch.object(deploy.signal, 'signal')):
+                deploy.main()
+        finally:
+            os.chdir(cwd)
+
+    def assert_original_files(self):
+        self.assertEqual((self.root / 'VERSION').read_text().strip(), '5.5.0')
+        self.assertEqual(self.config.read_text(), 'previous config')
+        self.assertEqual(self.database.read_text(), 'previous data')
+
+    def assert_no_operations(self):
+        mutations = {'build', 'stop', 'up', 'restart'}
+        self.assertFalse(any(command == ('verified-backup',) or command[0] in ('cp', 'diff')
+                             or command[:2] == ('docker', 'tag')
+                             or (command[:2] == ('docker', 'compose') and command[2] in mutations)
+                             for command in self.calls))
+        self.assert_original_files()
+
+    def test_package_success(self):
+        self.prepare_package()
+        self.package_command()
+        self.assertLess(self.calls.index(('verified-backup',)),
+                        self.calls.index(('docker', 'compose', 'build', 'auth')))
+        [recreated] = self.recreations()
+        self.assertIn('--no-deps', recreated)
+        timeout = recreated.index('--wait-timeout')
+        self.assertEqual(recreated[timeout + 2:], ('auth',))
+        self.assertEqual((self.root / 'VERSION').read_text().strip(), '5.8.0')
+        self.assertEqual(self.config.read_text(), 'candidate config')
+        self.assertEqual(self.database.read_text(), 'migrated')
+
+    def test_package_wrong_manifest_digest(self):
+        self.prepare_package()
+        with self.assertRaises(SystemExit) as error:
+            self.package_command(checksum='0' * 64)
+        self.assertEqual(error.exception.code, 1)
+        self.assert_no_operations()
+
+    def test_package_changed_file(self):
+        self.prepare_package()
+        (self.package / self.config.name).write_text('changed after verification')
+        with self.assertRaises(SystemExit) as error:
+            self.package_command()
+        self.assertEqual(error.exception.code, 1)
+        self.assert_no_operations()
+
+    def test_package_forbidden_paths(self):
+        self.prepare_package()
+        outside = self.root / 'outside.txt'
+        outside.write_text('outside')
+        (self.package / self.config.name).unlink()
+        (self.package / self.config.name).symlink_to(outside)
+        for name in ('docker/../outside.txt', outside.as_posix(), 'data/auth/state',
+                     'secrets/credentials', self.config.name):
+            with self.subTest(name=name):
+                original = self.manifest
+                self.manifest = {'VERSION': original['VERSION'], name: hashlib.sha256(outside.read_bytes()).hexdigest()}
+                try:
+                    with self.assertRaises(SystemExit) as error:
+                        self.package_command()
+                    self.assertEqual(error.exception.code, 1)
+                    self.assert_no_operations()
+                    self.assertEqual(outside.read_text(), 'outside')
+                finally:
+                    self.manifest = original
+
+    def test_package_failed_health_restores_files_data_and_images(self):
+        self.prepare_package()
+        self.failure = 'package-health'
+        with self.assertRaises(SystemExit) as error:
+            self.package_command()
+        self.assertEqual(error.exception.code, 1)
+        self.assert_original_files()
+        self.assertEqual([command[-1] for command in self.recreations()], ['auth', 'auth', 'backup'])
+        tags = [command for command in self.calls if command[:2] == ('docker', 'tag')]
+        [pin, restore] = tags
+        self.assertEqual(pin[2], 'sha256:previous')
+        self.assertEqual(restore[2:], (pin[3], 'aurora-auth:stable'))
+        self.assertLess(self.calls.index(restore), self.calls.index(self.recreations()[-1]))
+
+    def test_package_dry_run(self):
+        self.prepare_package()
+        self.package_command(extra=['--dry-run'])
+        self.assert_no_operations()
+
+    def test_package_arguments_required_together(self):
+        self.prepare_package()
+        for flags in (['--package', str(self.package)], ['--manifest-sha256', '0' * 64]):
+            with self.subTest(flags=flags), self.assertRaises(SystemExit) as error:
+                self.package_command(flags=flags)
+            self.assertEqual(error.exception.code, 2)
+        self.assert_no_operations()
+
+    def test_package_version_mismatch(self):
+        self.prepare_package()
+        with self.assertRaises(SystemExit) as error:
+            self.package_command(version='5.9.0')
+        self.assertEqual(error.exception.code, 1)
+        self.assert_no_operations()
 
 
 if __name__ == '__main__':

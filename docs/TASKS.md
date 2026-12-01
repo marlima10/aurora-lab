@@ -43,6 +43,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Concluída |
 | AUR-038 | Release 5.7 · Mealie e Actual atualizados e validados em produção | Alta | OpenAI Codex | — | Concluída |
 | AUR-039 | Release 5.8 · Atualizar o Actual para 26.12.0 e validar o deploy por pacote | Média | OpenAI Codex | AUR-032 | Concluída |
+| AUR-040 | Testes automáticos do modo por pacote do `deploy.sh` (`--package` e `--manifest-sha256`) na CI | Média | OpenAI Codex | AUR-039 (concluída) | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -548,3 +549,28 @@ O código continua no repositório, porque o modo portátil (`compose.yaml`) ain
 - Novo relatório de dependências comparado com o de 29/11.
 - Release 5.7 publicada.
 - O HANDOFF registra o uso do `deploy.sh`, com o resultado da checagem de saúde e se houve retorno.
+
+## AUR-040 — Testes automáticos do modo por pacote
+
+**Origem** — Revisão do Claude Code em 01/12/2026 sobre `rafael` em `d6822d8`. O modo por pacote (`package_files` e `deploy_package` em `scripts/deploy.py`) implantou a 5.8 em produção. Mesmo assim, `scripts/test_deploy.py` tem só os 4 testes do modo por checkout, e nenhum teste da CI exercita `--package`, `--manifest-sha256` ou o `SHA256SUMS`. A validação anterior foi uma simulação manual registrada no HANDOFF.
+
+### Requisitos
+
+1. Acrescentar testes ao `scripts/test_deploy.py`, ou a um `test_deploy_package.py` na mesma pasta, que a CI já descobre. Usar o mesmo Docker simulado dos testes atuais e só diretórios temporários.
+2. Cenários mínimos:
+   - **Sucesso** — Pacote válido com `VERSION` e arquivos: o backup verificado vem antes da cópia, só os serviços informados são recriados e o `VERSION` é gravado só depois das checagens de saúde.
+   - **Manifesto com hash errado** — Recusa antes de qualquer cópia, parada de serviço ou backup, sem nenhuma alteração no destino.
+   - **Arquivo diferente do manifesto** — O SHA-256 de um arquivo não confere: a recusa acontece antes de copiar.
+   - **Caminho proibido** — Entradas com `..`, caminho absoluto, link simbólico para fora do pacote, ou alvos como `data/` e `secrets/`, se o script os proibir: todas recusadas, sem tocar fora da raiz.
+   - **Falha de saúde** — Arquivos, configurações e imagens anteriores restaurados, `VERSION` inalterado e código de saída diferente de zero.
+   - **Simulação (`--dry-run`)** — Nada é copiado, parado ou recriado.
+   - **Argumentos** — `--package` sem `--manifest-sha256` (e o contrário) é recusado. `VERSION` do pacote diferente da versão informada também é recusado.
+3. Os testes rodam em Python 3.11 ou superior, a versão da CI. Registrar essa exigência no `docs/ATUALIZACAO.md`, porque `unittest` com `enterContext` falha no 3.10.
+4. Não mudar o comportamento do script, salvo um defeito que os testes revelem. Nesse caso, corrigir com teste próprio e registrar no HANDOFF.
+5. **`sudo` em produção** — Documentar no `docs/ATUALIZACAO.md` que os comandos administrativos do Aurora Server são executados pelo usuário e que os agentes só fazem conferências sem `sudo`. Registrar quais conferências ficam de fora por isso (estado dos containers, `docker compose ps` e imagens em uso) e como o usuário as faz depois de cada implantação.
+
+### Aceite
+
+- CI verde com os novos testes, e o número de testes do `deploy` registrado no HANDOFF.
+- Uma alteração proposital no `package_files`, como pular a verificação do hash, faz pelo menos um teste falhar. Testar só localmente, sem commit.
+- `docs/ATUALIZACAO.md` atualizado com a exigência de Python e a regra do `sudo`.

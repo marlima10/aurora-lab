@@ -144,3 +144,16 @@ sudo sh scripts/deploy.sh --package /caminho/do/pacote --manifest-sha256 "$SHA25
 Use o número da release do pacote no lugar de 5.8.0. A simulação confere o manifesto, os arquivos de destino e o estado dos serviços atuais. A execução valida o Compose do pacote, verifica um backup novo com restauração isolada e tira uma cópia dos diretórios de dados com os serviços parados. Só depois dos healthchecks o VERSION é gravado. Em caso de falha, o script restaura configurações, imagens e dados pré-migração.
 
 O modo por pacote atende serviços com build e healthcheck. Volumes graváveis devem ser diretórios próprios em data/. Mudanças de topologia ou de caminhos de dados exigem um procedimento de migração próprio. Os dados de retorno ficam no diretório privado informado durante a execução.
+
+### Testes do deploy e conferência em produção
+
+Os testes de implantação exigem Python 3.11 ou superior. A CI usa Python 3.12. Em Linux, rode `python -m unittest discover -s scripts -p test_deploy.py` na raiz do repositório.
+
+O operador executa os comandos administrativos ou autoriza explicitamente seu uso pela sessão SSH. Quando a sessão está sem sudo, os agentes verificam apenas o que está acessível sem privilégios. Nesse caso, o operador confere o estado, os healthchecks e as imagens no Aurora Server após a implantação:
+
+```sh
+cd /srv/auroralab
+cat VERSION
+sudo docker compose ps
+sudo docker compose images
+```
