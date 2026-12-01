@@ -138,7 +138,7 @@
 
       <article class="panel" id="alerts-card">
         <div class="panel-title"><h2>Alertas do servidor</h2><span id="serverAlertSummary" role="status">Consultando…</span></div>
-        <div id="serverAlerts" aria-live="polite"></div>
+        <div id="serverAlerts" aria-live="polite"></div><button type="button" id="ntfyTest" hidden>Enviar aviso de teste</button><p id="ntfyTestStatus" role="status"></p>
         <p class="power-note">Serviços indisponíveis, disco acima de 80% (crítico em 90%) e backup com falha ou atrasado. Ocorrências confirmadas por 30 segundos. Os avisos aparecem aqui enquanto o portal estiver aberto.</p>
         <details><summary>Histórico de alertas e recuperações</summary><div id="serverAlertHistory" class="operations-history"></div></details>
       </article>
@@ -200,7 +200,7 @@ function updateBackupHealth(){let el=document.getElementById('backupHealth');fet
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();loadHistory();loadNetwork()}});
 update();loadHistory();loadNetwork();setInterval(update,10000);setInterval(loadHistory,60000);setInterval(loadNetwork,120000);
 </script>
-<script src="/aurora-layout.js?v=20261128" defer></script><dialog class="power-dialog" id="powerDialog" aria-labelledby="powerDialogTitle" aria-describedby="powerDialogDescription">
+<script src="/aurora-layout.js?v=20261130-static" defer></script><dialog class="power-dialog" id="powerDialog" aria-labelledby="powerDialogTitle" aria-describedby="powerDialogDescription">
   <div class="panel-title"><div><p class="power-eyebrow">Energia do notebook</p><h2 id="powerDialogTitle">Escolha como economizar</h2></div><button class="power-close" id="powerClose" type="button" aria-label="Fechar configurações de energia">×</button></div>
   <p class="power-note" id="powerDialogDescription"><span id="powerModalBattery">Aguardando bateria</span>. Os perfis abaixo mantêm o servidor ligado.</p>
   <div class="power-battery-detail"><div>Saúde da bateria<b id="powerHealth">—</b>Capacidade / projeto</div><div>Autonomia estimada<b id="powerAutonomy">—</b>Na descarga atual</div><div>Ciclos de carga<b id="powerCycles">—</b>Informados pela bateria</div></div>
@@ -222,5 +222,5 @@ update();loadHistory();loadNetwork();setInterval(update,10000);setInterval(loadH
   </form>
 </dialog>
 <script src="/power.js?v=20261127-v52" defer></script>
-<script src="/operations.js?v=20261128-offsite" defer></script>
+<script src="/operations.js?v=20261130-ntfy" defer></script>
 </body></html>

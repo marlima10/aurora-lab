@@ -57,8 +57,7 @@ class NginxSecurityHeadersTest(unittest.TestCase):
 
 
 class ServiceWorkerVersionsTest(unittest.TestCase):
-    CHANGED = ('aurora-layout.css', 'aurora-layout.js', 'power.css', 'power.js', 'fitness.js',
-               'fitness-planos.js', 'fitness-guided.js', 'fitness-exercicios.js', 'fitness-plan-card.js')
+    CHANGED = ('aurora-layout.css', 'aurora-layout.js', 'power.css', 'power.js', 'operations.js')
 
     def test_pages_match_app_shell_versions(self):
         shell = (ROOT / 'site/service-worker.js').read_text(encoding='utf-8')

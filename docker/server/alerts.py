@@ -1,4 +1,4 @@
-"""Persistent, bounded portal alerts. No Docker socket, commands or external delivery."""
+"""Persistent portal alerts and optional ntfy delivery."""
 import datetime as dt
 import json
 from pathlib import Path
@@ -47,3 +47,84 @@ class AlertStore:
 
     def view(self, now):
         return {'generated':dt.datetime.fromtimestamp(now,dt.timezone.utc).isoformat(),'active':list(self.state['active'].values()),'events':list(reversed(self.state['events'])),'delivery':'portal','confirmation_seconds':30}
+
+
+class NtfyDelivery:
+    """Send confirmed monitor alerts and persist per-transition cooldowns."""
+
+    def __init__(self, path, sender):
+        self.path = Path(path)
+        self.sender = sender
+        try:
+            self.state = json.loads(self.path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            self.state = {}
+        self.retry_at = 0
+
+    def update(self, active, pending, now):
+        if now < self.retry_at:
+            return
+        desired = {}
+        for item in active:
+            key = item['id']
+            if key.startswith('service:') and now - pending.get(key, now) >= 120:
+                desired[key] = item['message']
+            elif key == 'backup' or (key == 'disk' and item['level'] == 'critical'):
+                desired[key] = item['message']
+        for key in sorted(self.state.keys() | desired.keys()):
+            record = self.state.setdefault(key, {})
+            if key.startswith('service:') and key in pending and key not in desired:
+                continue
+            if key not in desired and (not record.get('active') or not key.startswith('service:')):
+                if record.get('active') and not key.startswith('service:'):
+                    record['active'] = False
+                    self.save()
+                continue
+            if key in desired and record.get('active'):
+                continue
+            transition = 'alerted_at' if key in desired else 'recovered_at'
+            if transition in record and now - record[transition] < 3600:
+                continue
+            message = desired[key] if key in desired else f'Resolvido: {record["message"]}'
+            try:
+                self.sender(message)
+            except OSError:
+                self.retry_at = now + 60
+                return
+            record.update(active=key in desired, message=message)
+            record[transition] = now
+            self.save()
+
+    def save(self):
+        temporary = self.path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(self.state, ensure_ascii=False), encoding='utf-8')
+        temporary.replace(self.path)
+
+
+def ntfy_sender(address, topic, token):
+    import re
+    from urllib.parse import urlsplit
+    from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
+
+    url = urlsplit(address)
+    # Only the Compose service and host loopback can receive the publisher token.
+    if (url.scheme != 'http' or url.hostname not in ('127.0.0.1', 'ntfy') or not url.port
+            or url.netloc != f'{url.hostname}:{url.port}' or url.path not in ('', '/') or url.query or url.fragment
+            or not re.fullmatch(r'[a-zA-Z0-9_-]{8,64}', topic)
+            or not re.fullmatch(r'tk_[a-zA-Z0-9]+', token)):
+        raise ValueError('Configuração do publicador ntfy inválida.')
+
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    opener = build_opener(ProxyHandler({}), NoRedirect())
+
+    def send(message):
+        request = Request(f'{address.rstrip("/")}/{topic}', data=message.encode('utf-8'), method='POST',
+                          headers={'Authorization': f'Bearer {token}', 'Title': 'Aurora LAB',
+                                   'Content-Type': 'text/plain; charset=utf-8'})
+        with opener.open(request, timeout=4):
+            pass
+
+    return send

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml/badge.svg?branch=rafael)](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml)
 
-Portal de Home Lab com impressora 3D, monitoramento, backups e acesso a serviços independentes. O módulo de treinos atual é o **openGym**, com passkeys e importação opcional de atividades Garmin. O Fitness original e sua API PHP ficam disponíveis no perfil portátil.
+Portal de Home Lab com impressora 3D, monitoramento, backups e acesso a serviços independentes. O módulo de treinos atual é o **openGym**, com passkeys e importação opcional de atividades Garmin.
 
 Este README acompanha a versão registrada em [`VERSION`](VERSION). Os guias operacionais ficam em [`docs/`](docs/); os padrões de trabalho, em [`skills/`](skills/).
 
@@ -29,7 +29,7 @@ As capturas abaixo usam dados de demonstração. Veja também a [apresentação 
 
 | Ambiente | Configuração | Conteúdo |
 | --- | --- | --- |
-| Portátil | `compose.yaml` | Nginx, interface e API Fitness PHP/SQLite; sem os serviços do servidor |
+| Portátil | `compose.yaml` | Portal estático servido pelo Nginx |
 | Servidor Linux | `compose.server.yaml` | Portal, Samba, monitoramento e backup; Tailscale e proxy Cockpit dependem de preparação |
 | Módulos adicionais | Arquivos `compose.*.yaml` | openGym/Garmin, energia e dispositivo da impressora |
 
@@ -42,11 +42,11 @@ Com Git e Docker/Compose disponíveis:
 ```sh
 git clone https://github.com/marlima10/aurora-lab.git
 cd aurora-lab
-docker compose -f compose.yaml up -d --build
+docker compose -f compose.yaml up -d
 docker compose -f compose.yaml ps
 ```
 
-Abra [o portal](http://localhost:8088/). PHP e Composer são preparados na imagem. Esse modo não instala openGym, CasaOS ou monitoramento de hardware. Os antigos registros Fitness ficam em `data/fitness.sqlite3`; páginas legadas podem ser abertas diretamente em `/fitness.html`, `/fitness-planos.html` e `/fitness-exercicios.html`, embora tenham saído da navegação principal.
+Abra [o portal](http://localhost:8088/). O portátil exibe o portal estático. O openGym, o Monitor e as APIs de produção dependem do Aurora Server.
 
 Para o servidor Debian, siga a [instalação completa](docs/AURORASERVER.md), inclusive a escolha entre Tailscale no host e no contêiner. Não use o comando do portátil para atualizar uma instalação completa.
 
@@ -73,7 +73,6 @@ Cada módulo exige sua preparação. Portainer é apenas um destino de alguns at
 
 ```text
 aurora-lab/
-├── backend/       # API Fitness: Controllers, Requests, Services e Repositories
 ├── site/          # HTML, CSS, JavaScript, ícones e PWA
 ├── docker/        # Imagens, proxies e preparação dos serviços
 ├── docs/          # Instalação, operação, arquitetura e histórico
@@ -88,7 +87,7 @@ aurora-lab/
 └── README.md
 ```
 
-Dados e segredos não acompanham o clone. O servidor usa `data/fitness/fitness.sqlite3`; o portátil usa `data/fitness.sqlite3`. openGym usa arquivos próprios em `data/opengym/`. Preserve esses caminhos e os domínios usados pelas passkeys ao mover uma instalação.
+Dados e segredos não acompanham o clone. openGym usa arquivos próprios em `data/opengym/`. Preserve esses caminhos e os domínios usados pelas passkeys ao mover uma instalação.
 
 ## Operação e testes
 
@@ -98,16 +97,14 @@ No portátil, mantenha `-f compose.yaml` nos comandos. No servidor, registre a c
 docker compose -f compose.yaml logs --tail=100
 docker compose -f compose.yaml stop
 docker compose -f compose.yaml start
-docker compose -f compose.yaml run --rm --no-deps --entrypoint php php tests/run.php
 ```
 
-A suíte PHP cria bancos temporários. Testes do importador Garmin usam dados sintéticos:
 
 ```sh
 python3 -m unittest discover -s docker/server/garmin -p 'test_*.py' -v
 ```
 
-Alterações no backend exigem rebuild. Antes de atualizar serviços com dados, siga o procedimento de [backup e atualização](docs/ATUALIZACAO.md). A publicação de uma release não atualiza automaticamente o servidor.
+Antes de atualizar serviços com dados, siga o procedimento de [backup e atualização](docs/ATUALIZACAO.md). A publicação de uma release não atualiza automaticamente o servidor.
 
 ## Acesso
 

@@ -222,7 +222,6 @@ Depois de preparar todos os módulos selecionados:
 sudo docker compose config --quiet
 sudo docker compose ps -a
 sudo docker compose logs --tail=100
-sudo docker compose -f compose.yaml run --rm --no-deps --entrypoint php php tests/run.php
 sudo cat data/backup-status/fitness-backup.json
 ```
 
@@ -233,7 +232,6 @@ Confirme cada login, leitura de dados, rede/VPN, proxy, backup verificado e cóp
 | Recurso | Acesso configurado |
 | --- | --- |
 | Portal Nginx | HTTP 80 e 8088, conforme BIND_IP |
-| PHP-FPM | 9000 interna à rede Docker no perfil portátil |
 | Samba | TCP 445, compartilhamento Prints, usuário rafael |
 | Monitor | HTTP 9101 na rede host; preferir o proxy do portal |
 | CasaOS | HTTP 81 no Debian, após instalação |
@@ -262,11 +260,10 @@ Acrescente `compose.power.yaml` a `COMPOSE_FILE`, valide e inicie `sudo docker c
 
 ## Persistência e backup
 
-`data/fitness/`, `data/prints/`, `data/samba/`, `data/monitor/`, `data/power/`, `data/homeassistant/`, `data/opengym/` e `data/garmin/` guardam estados separados. `data/tailscale/` é a identidade do contêiner; não é o estado da VPN instalada no Debian.
+`data/prints/`, `data/samba/`, `data/monitor/`, `data/power/`, `data/homeassistant/`, `data/opengym/` e `data/garmin/` guardam estados separados. `data/tailscale/` é a identidade do contêiner; não é o estado da VPN instalada no Debian.
 
 O backup automático roda ao iniciar e a cada 24 horas, inclui os volumes/configurações montados, snapshots SQLite e a pasta `docs/`. Não há criptografia, cópia externa nem retenção automática. O estado Tailscale do host, `deploy-state/` e dados de novos aplicativos CasaOS em `/DATA/AppData` não são cobertos automaticamente. Confira o escopo antes de depender da cópia. Procedimento de verificação e restauração: [ATUALIZACAO.md](ATUALIZACAO.md).
 
-O portátil usa `data/fitness.sqlite3`. Para migrar esse banco ao servidor, faça cópia consistente com os escritores parados e restaure em `data/fitness/fitness.sqlite3`. Não há sincronização automática com outra máquina, nem migração automática de Fitness para openGym.
 
 ## Diagnóstico
 
@@ -281,3 +278,11 @@ O timer `aurora-offsite.timer` confere o backup local a cada 30 minutos. O servi
 A chave pública fica no servidor em `/opt/aurora-offsite/recipient.txt`. A chave privada fica na conta do titular no PC, em `%LOCALAPPDATA%\AuroraLAB\Backup\identity.agekey`. Guarde uma segunda cópia da identidade em mídia protegida fora do servidor. Para recuperar em outro computador, copie a identidade para um diretório privado, use-a com `age -d -i identity.agekey` e confira o SHA-256 do arquivo descriptografado. A chave pública sozinha só permite criptografar.
 
 A tarefa verifica o SHA-256 de cada nova cópia e executa `restore_check.py` no primeiro ciclo de cada mês UTC. A retenção mantém os arquivos mais recentes de 7 dias, 4 semanas ISO e 6 meses distintos. Um arquivo pode atender a mais de uma janela. No servidor, a retenção só é aplicada após confirmação da cópia atual. O card Backup mostra a hora e o tamanho da última cópia confirmada e sinaliza atraso após 36 horas.
+
+### Alertas no celular via ntfy
+
+O overlay `compose.ntfy.yaml` adiciona um ntfy privado, com a imagem fixada por digest. O publicador do Monitor lê `secrets/ntfy/publisher.json`. O provisionador `scripts/provision_ntfy.py` grava esse arquivo e a configuração do ntfy a partir de uma senha fornecida localmente pelo titular. O usuário do Monitor pode escrever no tópico. O usuário `aurora-reader` pode apenas ler. Guarde esses arquivos junto aos segredos do servidor.
+
+O aplicativo do celular usa HTTPS na rede privada do Tailscale e autenticação própria do ntfy. No celular conectado ao Tailscale, adicione o endereço HTTPS e o tópico informados na instalação, com o usuário `aurora-reader` e a senha escolhida. O botão **Enviar aviso de teste** do Monitor exige uma sessão Aurora LAB de administrador.
+
+Em Android, confira a opção de entrega instantânea do aplicativo se quiser receber com a tela bloqueada. Em iOS, a entrega imediata em segundo plano depende do encaminhamento upstream do ntfy. O perfil privado deve ser validado primeiro com o aplicativo aberto.
