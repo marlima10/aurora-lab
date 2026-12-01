@@ -41,7 +41,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Concluída |
-| AUR-038 | Release 5.7 · Pontos de conferência após a 5.6: versão registrada no Aurora Server e atualização de segurança do Mealie e do Actual pelo `deploy.sh` | Alta | OpenAI Codex | Autorização do usuário para implantar | Em andamento |
+| AUR-038 | Release 5.7 · Mealie e Actual atualizados e validados em produção | Alta | OpenAI Codex | — | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
