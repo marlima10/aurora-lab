@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 5.8.0
+
+Atualiza o Actual para 26.12.0 e adapta o login central ao novo bundle. [Notas da versão](releases/RELEASE-5.8.md).
+
 ## 5.7.0
 
 Atualiza Mealie para 3.31.0 e Actual para 26.11.0, com novos digests e adaptadores de login compatíveis. [Notas da versão](releases/RELEASE-5.7.md).
