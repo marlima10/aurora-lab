@@ -130,3 +130,17 @@ Não reutilize tags nem substitua releases publicadas para representar conteúdo
 O backup executa restore_check.py após gerar e verificar o arquivo. O resultado independente aparece em data/backup-status/restore-check.json e no portal. O teste extrai em diretório privado descartável, confere bytes/SQLite/JSON e nunca restaura sobre data/. Limite descompactado de 20 GiB, sem links ou caminhos inseguros. Garanta espaço para a cópia temporária.
 
 Para um ensaio manual, use uma imagem Python de confiança já instalada com `--network none`, monte somente o arquivo de backup e o verificador em leitura e forneça o SHA-256 do comprovante. Não monte volumes de produção como destino, dispositivos USB ou Docker socket. O resultado não substitui o ensaio completo de todos os aplicativos e hardware; preserve o domínio de passkeys em uma recuperação definitiva. Consulte [as notas da release 22](releases/RELEASE-22.md) e o relatório privado da implantação para o ensaio adicional da API.
+
+### Instalação por cópia de arquivos
+
+No Aurora Server, a implantação seletiva pode receber um diretório de release com VERSION, os arquivos a substituir e um SHA256SUMS no formato de sha256sum. Preserve os caminhos relativos à raiz e inclua no manifesto apenas arquivos já existentes em docker/, site/ ou Compose e o VERSION. Entregue o SHA-256 do manifesto ao operador por uma fonte confiável junto com a release.
+
+```sh
+cd /srv/auroralab
+sudo sh scripts/deploy.sh --dry-run --package /caminho/do/pacote --manifest-sha256 "$SHA256_DO_MANIFESTO" mealie actual 5.8.0
+sudo sh scripts/deploy.sh --package /caminho/do/pacote --manifest-sha256 "$SHA256_DO_MANIFESTO" mealie actual 5.8.0
+```
+
+Use o número da release do pacote no lugar de 5.8.0. A simulação confere o manifesto, os arquivos de destino e o estado dos serviços atuais. A execução valida o Compose do pacote, verifica um backup novo com restauração isolada e tira uma cópia dos diretórios de dados com os serviços parados. Só depois dos healthchecks o VERSION é gravado. Em caso de falha, o script restaura configurações, imagens e dados pré-migração.
+
+O modo por pacote atende serviços com build e healthcheck. Volumes graváveis devem ser diretórios próprios em data/. Mudanças de topologia ou de caminhos de dados exigem um procedimento de migração próprio. Os dados de retorno ficam no diretório privado informado durante a execução.

@@ -138,3 +138,5 @@
 - **Produção 5.7.0** — Rafael confirmou a execução do instalador. A conferência por SSH confirmou VERSION 5.7.0 e os nove SHA-256 do pacote implantado. O instalador só grava o VERSION após os healthchecks do Mealie e do Actual. Portal, Mealie e Actual responderam com redirecionamento para o login central. A sessão SSH segue sem sudo para uma segunda leitura do estado dos contêineres. Os testes de login e refeições com dados sintéticos foram feitos em DEV. [CI da 5.7](https://github.com/marlima10/aurora-lab/actions/runs/46560339684)
 
 - Rafael confirmou que a refeição do Mealie apareceu na agenda do MagicMirror em produção. A release aurora-5.7.0 foi publicada a partir da main. Rafael também confirmou o acesso ao Mealie e ao Actual após o login central em produção. AUR-038 concluída.
+
+- AUR-032 ganhou modo por pacote para a instalação do Aurora Server sem Git. A simulação com o pacote 5.7 e os contêineres reais passou. Em diretórios descartáveis, foram exercitados implantação e retorno de dados e configurações após falha de saúde. O manifesto com hash incorreto foi rejeitado.
