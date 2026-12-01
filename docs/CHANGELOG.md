@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 5.6.0 — 2026-11-30
+
+Adiciona avisos ntfy, retira o código PHP do Fitness, mantém o portal portátil estático e automatiza implantação seletiva, CI e relatório de dependências. [Notas da versão](releases/RELEASE-5.6.md).
+
 ## 5.5.0 — 2026-11-28
 
 Retira o Jarvis e desativa o Fitness legado no perfil servidor. Automatiza cópias criptografadas via Tailscale, retenção e testes mensais de restauração. [Notas da versão](releases/RELEASE-5.5.md).
