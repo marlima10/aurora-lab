@@ -42,6 +42,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Concluída |
 | AUR-038 | Release 5.7 · Mealie e Actual atualizados e validados em produção | Alta | OpenAI Codex | — | Concluída |
+| AUR-039 | Release 5.8 · Atualizar o Actual para 26.12.0 e validar o deploy por pacote | Média | OpenAI Codex | AUR-032 e autorização para implantar e publicar | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 

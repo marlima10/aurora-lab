@@ -81,7 +81,7 @@ services:
     build:
       context: ./docker/server/auth
       dockerfile: Dockerfile.actual
-    image: auroralab-actual-sso:5.7.0
+    image: auroralab-actual-sso:5.8.0
     ports: !reset []
     environment:
       ACTUAL_LOGIN_METHOD: header

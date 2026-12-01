@@ -140,3 +140,5 @@
 - Rafael confirmou que a refeição do Mealie apareceu na agenda do MagicMirror em produção. A release aurora-5.7.0 foi publicada a partir da main. Rafael também confirmou o acesso ao Mealie e ao Actual após o login central em produção. AUR-038 concluída.
 
 - AUR-032 ganhou modo por pacote para a instalação do Aurora Server sem Git. A simulação com o pacote 5.7 e os contêineres reais passou. Em diretórios descartáveis, foram exercitados implantação e retorno de dados e configurações após falha de saúde. O manifesto com hash incorreto foi rejeitado.
+
+- **AUR-039, candidata 5.8 em DEV.** Actual 26.12.0 com digest fixado e adaptador atualizado. Build, cinco verificações do adaptador, seis testes do lock, Compose completo e login na imagem isolada com dados sintéticos passaram. Implantação real, confirmação do login em produção e publicação estão abertas.
