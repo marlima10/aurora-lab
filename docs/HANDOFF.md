@@ -144,3 +144,12 @@
 - **AUR-039, candidata 5.8 em DEV.** Actual 26.12.0 com digest fixado e adaptador atualizado. Build, cinco verificações do adaptador, seis testes do lock, Compose completo e login na imagem isolada com dados sintéticos passaram. Implantação real, confirmação do login em produção e publicação estão abertas.
 
 - **AUR-039 concluída.** A 5.8.0 foi implantada por pacote após backup e restauração isolada. O Actual 26.12.0 passou no healthcheck e Rafael confirmou o acesso pelo portal em produção. [Release 5.8](https://github.com/marlima10/aurora-lab/releases/tag/aurora-5.8.0)
+
+## 01/12/2026 — Testes do modo por pacote
+
+- **Agente responsável** — Claude Code. Somente planejamento.
+- **Verificado** — Release `aurora-5.8.0` publicada e `rafael`/`main` em `d6822d8`. Os 4 testes do `deploy` passam em Python 3.13. Com o Python 3.10 da VM do DEV, eles falham por `enterContext`. Nenhum teste cobre `--package`.
+- **Tarefa** — AUR-040 registrada como **Pendente** para o OpenAI Codex: cenários de sucesso, hash errado, arquivo divergente, caminho proibido, falha de saúde com retorno, simulação e argumentos, mais a documentação da exigência de Python 3.11 e da regra do `sudo`.
+- **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
+
+- **Implementação da AUR-040** — O OpenAI Codex acrescentou oito testes do modo por pacote ao Docker simulado, totalizando 12 testes do deploy em Python 3.12. Uma mutação descartável que ignorava o hash do manifesto provocou a falha esperada. O guia registra Python 3.11 como mínimo e descreve as conferências quando a sessão SSH não tem sudo. O sudo por SSH está disponível quando autorizado. Nenhuma mudança no script de produção.
