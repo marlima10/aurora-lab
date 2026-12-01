@@ -118,3 +118,19 @@
 - Publicação conjunta autorizada pelo usuário. A AUR-037 permanece em andamento até a verificação do portal e do backup após a atualização dos arquivos no servidor.
 
 - Atualização final concluída em 30/11/2026. A CI 46555299133 passou e o código foi publicado na main. O usuário confirmou a conclusão do instalador, que exige novo backup e restauração isolada aprovados. A checagem SSH confirmou ferramentas instaladas e iguais ao pacote, portal e arquivos atualizados, página antiga ausente, ntfy saudável e timer externo ativo. AUR-037 concluída. O servidor registra 5.5.0.
+
+## 30/11/2026 — Pontos de conferência após a 5.6
+
+- **Agente responsável** — Claude Code. Somente planejamento.
+- **Verificado** — Release `aurora-5.6.0` publicada como Latest. `main` em `39f1c41` e `rafael` em `4e5d0e1`. AUR-001 a AUR-037 concluídas.
+- **Tarefa** — AUR-038 registrada como **Pendente** para o OpenAI Codex, com dois pontos:
+  - conferir por que o servidor registra 5.5.0 e alinhar à 5.6.0;
+  - atualizar o Mealie (v3.29.0 → v3.31.0) e o Actual (26.10.0 → 26.11.0) pelo `deploy.sh`, conforme o relatório de dependências de 29/11.
+- **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
+
+- OpenAI Codex assumiu a AUR-038. O VERSION lido por SSH já é 5.6.0. /srv/auroralab é uma instalação por cópia, sem checkout Git. A sessão remota sem senha não pode consultar imagens dos contêineres. Arquivos previstos: referências Compose, lock de imagens e adaptadores SSO.
+- Em DEV, as duas imagens SSO foram compiladas pelos digests revisados. O Actual aceitou login com cabeçalho após inicialização sintética. O Mealie devolveu sessão para identidade sintética e expôs a refeição recém-criada no endpoint que o Mirror usa. Os 10 testes da agenda, os 6 testes do lock e os 5 testes do adaptador Actual passaram. A composição foi validada com configuração de exemplo.
+- Mealie 3.30 importa os prompts antes configurados por OPENAI_CUSTOM_PROMPT_DIR e passa a rejeitar DB_ENGINE inválido. O Mealie 3.31 migra cookTime para performTime na API e apresenta ajustes de limite de upload, expiração de redefinição de senha e esquemas Apprise. O Actual 26.11 exige revisão da lista de permissão de pontes SimpleFIN privadas quando usadas. O endpoint de refeições usado pelo Mirror passou com os novos binários. [Mealie 3.30](https://github.com/mealie-recipes/mealie/releases/tag/v3.30.0) · [Mealie 3.31](https://github.com/mealie-recipes/mealie/releases/tag/v3.31.0) · [Actual 26.11](https://actualbudget.org/blog/release-26.11.0/)
+- O relatório de 30/11 compara os avisos com o de 29/11. Produção continua registrando 5.6.0. A sessão SSH automatizada não tem sudo e a instalação por cópia não atende ao requisito de checkout do deploy.sh. Como há migração de dados, um retorno em produção deve preservar e restaurar os dados pré-migração junto com as imagens. CI do candidato, backup de produção, implantação e publicação seguem abertos.
+
+- Preparado e conferido no Aurora Server o pacote de implantação para a instalação por cópia. O instalador reutiliza a verificação de backup e restauração do deploy.sh, preserva as imagens, para os dois aplicativos antes de copiar seus dados e grava VERSION só após os healthchecks. A simulação em diretórios descartáveis confirmou a restauração dos dados e das configurações após falha de inicialização. Execução real depende de sudo no servidor.
