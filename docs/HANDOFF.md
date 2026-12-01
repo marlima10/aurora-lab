@@ -142,3 +142,5 @@
 - AUR-032 ganhou modo por pacote para a instalação do Aurora Server sem Git. A simulação com o pacote 5.7 e os contêineres reais passou. Em diretórios descartáveis, foram exercitados implantação e retorno de dados e configurações após falha de saúde. O manifesto com hash incorreto foi rejeitado.
 
 - **AUR-039, candidata 5.8 em DEV.** Actual 26.12.0 com digest fixado e adaptador atualizado. Build, cinco verificações do adaptador, seis testes do lock, Compose completo e login na imagem isolada com dados sintéticos passaram. Implantação real, confirmação do login em produção e publicação estão abertas.
+
+- **AUR-039 concluída.** A 5.8.0 foi implantada por pacote após backup e restauração isolada. O Actual 26.12.0 passou no healthcheck e Rafael confirmou o acesso pelo portal em produção. [Release 5.8](https://github.com/marlima10/aurora-lab/releases/tag/aurora-5.8.0)
