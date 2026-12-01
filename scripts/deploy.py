@@ -5,9 +5,11 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from uuid import uuid4
 
@@ -55,7 +57,14 @@ def current(root, names, version):
         raise RuntimeError('O checkout tem alterações locais. Revise git status antes de implantar.')
     if (root / 'VERSION').read_text(encoding='utf-8').strip() != version:
         raise RuntimeError('A versão informada difere do arquivo VERSION do checkout.')
-    services = json.loads(run(*COMPOSE, 'config', '--format', 'json', capture=True))['services']
+    return running_images(compose_services(), names)
+
+
+def compose_services():
+    return json.loads(run(*COMPOSE, 'config', '--format', 'json', capture=True))['services']
+
+
+def running_images(services, names):
     if 'backup' not in services or 'backup' in names:
         raise RuntimeError('O backup deve estar configurado e ficar fora da seleção de implantação.')
     images = {}
@@ -115,11 +124,146 @@ def deploy(root, names, version, dry_run):
     print(f'- Imagens de retorno: {rollback}.')
 
 
+def package_files(root, package, checksum, version):
+    manifest = (package / 'SHA256SUMS').read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != checksum:
+        raise RuntimeError('SHA-256 do manifesto divergiu.')
+    files = {}
+    for line in manifest.decode('utf-8').splitlines():
+        match = re.fullmatch(r'([a-f0-9]{64})  ([a-zA-Z0-9_./-]+)', line)
+        if not match:
+            raise ValueError('Entrada inválida no manifesto.')
+        digest, name = match.groups()
+        path = Path(name)
+        allowed = (name == 'VERSION' or re.fullmatch(r'compose(?:\.[\w-]+)?\.yaml', name)
+                   or path.parts[0] in ('docker', 'site'))
+        if not allowed or path.as_posix() != name or any(part.startswith('.') for part in path.parts):
+            raise ValueError(f'Caminho não permitido no pacote: {name}')
+        source, target = package / path, root / path
+        if (path in files or source.resolve() != source or not source.is_file()
+                or target.resolve() != target or not target.is_file() or target.stat().st_nlink != 1):
+            raise ValueError(f'Arquivo duplicado, inseguro ou ausente na instalação: {name}')
+        content = source.read_bytes()
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise RuntimeError(f'SHA-256 divergente: {name}')
+        files[path] = content
+    if files.get(Path('VERSION'), b'').decode('utf-8').strip() != version:
+        raise RuntimeError('A versão do pacote difere da versão solicitada.')
+    return files
+
+
+def data_paths(root, services, names):
+    paths = set()
+    for name in names:
+        for volume in services[name].get('volumes', []):
+            if volume.get('read_only') or volume['type'] == 'tmpfs':
+                continue
+            source = Path(volume.get('source', ''))
+            if (volume['type'] != 'bind' or source.parent != root / 'data'
+                    or source.resolve() != source or not source.is_dir() or source.is_mount()):
+                raise RuntimeError(f'Volume gravável fora do formato de retorno: {name}')
+            paths.add(source)
+    for name, service in services.items():
+        if name in names:
+            continue
+        for volume in service.get('volumes', []):
+            if volume['type'] != 'bind' or (name == 'backup' and volume.get('read_only')):
+                continue
+            source = Path(volume['source']).resolve()
+            if any(source == path or source in path.parents or path in source.parents for path in paths):
+                raise RuntimeError(f'Outro serviço também monta os dados selecionados: {name}')
+    return sorted(paths)
+
+
+def recreate_services(*names):
+    run(*COMPOSE, 'up', '-d', '--no-deps', '--no-build', '--pull', 'never',
+        '--force-recreate', '--wait', '--wait-timeout', '240', *names)
+
+
+def deploy_package(root, names, version, dry_run, package, checksum):
+    files = package_files(root, package, checksum, version)
+    services = compose_services()
+    images = running_images(services, names)
+    paths = data_paths(root, services, names)
+    current_version = (root / 'VERSION').read_text(encoding='utf-8').strip()
+    if not re.fullmatch(r'\d+\.\d+\.\d+', current_version):
+        raise RuntimeError('O arquivo VERSION da instalação é inválido.')
+    if tuple(map(int, version.split('.'))) <= tuple(map(int, current_version.split('.'))):
+        if not dry_run or version != current_version:
+            raise RuntimeError('O pacote deve atualizar para uma versão superior.')
+    print(f'Pacote {version} | Instalação {current_version} | Serviços: {", ".join(names)}', flush=True)
+    if dry_run:
+        print('Manifesto, arquivos de destino, contêineres atuais e volumes conferidos.')
+        return
+
+    backup = prepare_backup(root)
+    saved = Path(tempfile.mkdtemp(prefix='.deploy-rollback-', dir=root / 'data'))
+    print(f'Backup verificado: {backup}. Cópia de retorno: {saved}', flush=True)
+    rollback = {}
+    for tag, image in images.items():
+        alias = f'aurora-deploy-rollback:{uuid4().hex}'
+        run('docker', 'tag', image, alias)
+        rollback[tag] = alias
+    (saved / 'images.json').write_text(json.dumps(rollback), encoding='utf-8')
+    for path in files:
+        target = saved / 'files' / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(root / path, target)
+
+    stopped = attempted = False
+    try:
+        for path, content in files.items():
+            if path != Path('VERSION'):
+                (root / path).write_bytes(content)
+        candidate = compose_services()
+        if {key: value for key, value in candidate.items() if key not in names} != {
+                key: value for key, value in services.items() if key not in names}:
+            raise RuntimeError('O pacote altera a configuração de serviços fora da seleção.')
+        if data_paths(root, candidate, names) != paths:
+            raise RuntimeError('O pacote alterou os caminhos de dados dos serviços selecionados.')
+        running_images(candidate, names)
+        run(*COMPOSE, 'build', *names)
+        stopped = True
+        run(*COMPOSE, 'stop', '-t', '60', *names)
+        for path in paths:
+            snapshot = saved / 'data' / path.name
+            snapshot.parent.mkdir(exist_ok=True)
+            run('cp', '-aT', str(path), str(snapshot))
+            run('diff', '-qr', '--no-dereference', str(path), str(snapshot))
+        attempted = True
+        recreate_services(*names)
+        running_images(candidate, names)
+        (root / 'VERSION').write_bytes(files[Path('VERSION')])
+    except (Exception, KeyboardInterrupt):
+        print('Implantação falhou. Restaurando a versão anterior.', file=sys.stderr, flush=True)
+        if attempted:
+            run(*COMPOSE, 'stop', '-t', '60', *names)
+            for path in paths:
+                restored = saved / f'{path.name}-restored'
+                run('cp', '-aT', str(saved / 'data' / path.name), str(restored))
+                path.rename(saved / f'{path.name}-migrated')
+                restored.rename(path)
+        for path in files:
+            (root / path).write_bytes((saved / 'files' / path).read_bytes())
+        for tag, alias in rollback.items():
+            run('docker', 'tag', alias, tag)
+        if stopped:
+            recreate_services(*names)
+        if attempted and paths:
+            recreate_services('backup')
+        print('Retorno concluído.', file=sys.stderr, flush=True)
+        raise
+    print(f'Versão {version} implantada. Serviços saudáveis: {", ".join(names)}.', flush=True)
+
+
+
 def main():
     import fcntl
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--package', type=Path, help='Diretório da release com SHA256SUMS')
+    parser.add_argument('--manifest-sha256', help='SHA-256 publicado para o manifesto do pacote')
     parser.add_argument('services', nargs='+')
     parser.add_argument('version')
     args = parser.parse_args()
@@ -127,17 +271,27 @@ def main():
         parser.error('Use uma versão no formato X.Y.Z.')
     if any(not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', name) for name in args.services):
         parser.error('Nome de serviço inválido.')
+    if bool(args.package) != bool(args.manifest_sha256):
+        parser.error('--package e --manifest-sha256 devem ser usados juntos.')
+    if args.manifest_sha256 and not re.fullmatch(r'[a-f0-9]{64}', args.manifest_sha256):
+        parser.error('SHA-256 do manifesto inválido.')
+    package = args.package.resolve() if args.package else None
     root = Path(__file__).resolve().parents[1]
     os.chdir(root)
     try:
-        lock_path = run('git', 'rev-parse', '--git-path', 'aurora-deploy.lock', capture=True)
+        lock_path = (root / 'data' / '.aurora-deploy.lock' if package else
+                     run('git', 'rev-parse', '--git-path', 'aurora-deploy.lock', capture=True))
         with open(lock_path, 'a', encoding='utf-8') as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as error:
                 raise RuntimeError('Outra implantação está em andamento.') from error
             signal.signal(signal.SIGTERM, signal.getsignal(signal.SIGINT))
-            deploy(root, tuple(dict.fromkeys(args.services)), args.version, args.dry_run)
+            names = tuple(dict.fromkeys(args.services))
+            if package:
+                deploy_package(root, names, args.version, args.dry_run, package, args.manifest_sha256)
+            else:
+                deploy(root, names, args.version, args.dry_run)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'Implantação interrompida: {error}\n')
 
