@@ -116,3 +116,5 @@
 - AUR-033 concluída em produção. O usuário confirmou por captura no iPhone, em 30/11/2026, o recebimento de avisos de teste no aplicativo ntfy. O usuário também confirmou o recebimento com o iPhone bloqueado. O código e o fechamento aguardam publicação no GitHub.
 
 - Publicação conjunta autorizada pelo usuário. A AUR-037 permanece em andamento até a verificação do portal e do backup após a atualização dos arquivos no servidor.
+
+- Atualização final concluída em 30/11/2026. A CI 46555299133 passou e o código foi publicado na main. O usuário confirmou a conclusão do instalador, que exige novo backup e restauração isolada aprovados. A checagem SSH confirmou ferramentas instaladas e iguais ao pacote, portal e arquivos atualizados, página antiga ausente, ntfy saudável e timer externo ativo. AUR-037 concluída. O servidor registra 5.5.0.

@@ -40,7 +40,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-034 | Aposentar o Fitness legado (backend PHP, `fitness*.html` e `/fitness-api`) | Média | OpenAI Codex | AUR-029, autorização confirmada pelo usuário | Concluída |
 | AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Concluída |
-| AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Em andamento |
+| AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
