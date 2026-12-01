@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
-export const REVIEWED_SHA256='9301191f73c12b47b8d7af6c83b05e8732072dc98f06694cdcfe1dceede26778';
+export const REVIEWED_SHA256='60ecd9ea85941366e9683be6cfa05c19cb42ecb562cff431e4b28f64a7193e88';
 export const ORIGINAL='availableLoginMethods.length === 1 ? availableLoginMethods[0].method : getLoginMethod()';
 export const REPLACEMENT='getLoginMethod() === "header" ? "header" : ('+ORIGINAL+')';
 export function patchActual(source, expected=REVIEWED_SHA256){

@@ -41,6 +41,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Concluída |
+| AUR-038 | Release 5.7 · Pontos de conferência após a 5.6: versão registrada no Aurora Server e atualização de segurança do Mealie e do Actual pelo `deploy.sh` | Alta | OpenAI Codex | Autorização do usuário para implantar | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -491,3 +492,58 @@ O código continua no repositório, porque o modo portátil (`compose.yaml`) ain
 - Workflow do GitHub verde.
 - Modo portátil retirado ou funcionando, conforme a escolha do usuário.
 - Nenhum dado arquivado foi apagado.
+
+## AUR-038 — Pontos de conferência após a 5.6
+
+**Origem** — Revisão do Claude Code em 30/11/2026 sobre `rafael` em `4e5d0e1`, depois da publicação da release `aurora-5.6.0`. Todas as tarefas anteriores estão concluídas, mas dois pontos ficaram sem dono.
+
+### 1. Versão registrada no Aurora Server
+
+**Situação** — A última entrada do HANDOFF da 5.6 diz que "o servidor registra 5.5.0", embora os arquivos da 5.6 (portal, ntfy, script de implantação e retirada do Fitness) já estejam em produção.
+
+**Requisitos**
+1. Conferir no servidor, sem alterar nada:
+   - o `VERSION` do checkout de produção;
+   - o commit em uso (`git rev-parse HEAD` e `git status --short`);
+   - as tags das imagens em execução (`docker compose ps` e `docker image ls 'auroralab-*'`);
+   - o que o Monitor e o portal exibem como versão.
+2. Comparar com `aurora-5.6.0` (`39f1c41`) e registrar no HANDOFF cada diferença encontrada.
+3. Se só o registro estiver atrasado, atualizar o checkout de produção para `aurora-5.6.0` pelo procedimento do ATUALIZACAO. Usar `git pull --ff-only` e nunca `reset --hard`. Se o checkout estiver sujo ou divergente, parar e perguntar ao usuário.
+4. Se algum serviço estiver numa imagem anterior à esperada, apontar qual e recriar só ele pelo `deploy.sh`, com autorização.
+
+**Aceite** — O servidor registra `5.6.0`, no checkout em `39f1c41` ou posterior, e o HANDOFF mostra a comparação de antes e depois.
+
+### 2. Atualização de segurança do Mealie e do Actual
+
+**Situação** — O [relatório de dependências de 29/11/2026](dependencias/2026-11-29.md) apontou:
+
+| Serviço | Versão atual | Avisos (Trivy) | Disponível |
+| --- | --- | --- | --- |
+| Mealie | `v3.29.0` | 685, sendo 148 altos ou críticos | [v3.31.0](https://github.com/mealie-recipes/mealie/releases/tag/v3.31.0) |
+| Actual | `26.10.0` | 191, sendo 44 altos ou críticos | [v26.11.0](https://github.com/actualbudget/actual/releases/tag/v26.11.0) |
+
+**Requisitos**
+1. Ler as notas de versão oficiais entre a versão atual e a nova de cada projeto. Registrar no HANDOFF:
+   - migrações de banco;
+   - mudanças de configuração ou de variáveis;
+   - mudanças que afetem o SSO (`auroralab-mealie-sso` e `auroralab-actual-sso`) e a leitura de refeições pela agenda do MagicMirror.
+2. Trocar a tag e o digest em `compose.mealie.yaml` e `compose.actual.yaml`, obtendo o digest da imagem oficial nova. Não usar tag móvel sem digest.
+3. Validar no DEV ou em staging, com dados sintéticos:
+   - login pelo SSO nos dois;
+   - refeições do Mealie na agenda do Mirror;
+   - `docker compose config --quiet`;
+   - CI verde.
+4. Gerar o relatório de dependências de novo e registrar a queda dos avisos. Os avisos que continuarem também ficam registrados, porque nem todos dependem do Aurora LAB.
+5. Produção, com autorização explícita do usuário:
+   - `deploy.sh` com os serviços `mealie` e `actual` e os serviços SSO que mudarem, com backup e restauração isolada antes;
+   - checagem de saúde de cada um;
+   - o retorno automático fica disponível.
+   É o primeiro uso real do script: registrar no HANDOFF qualquer ajuste que ele precisar.
+6. Release `aurora-5.7.0` com título "Aurora LAB 5.7 — …", `VERSION`, CHANGELOG e `docs/releases/RELEASE-5.7.md`, conforme o [VERSOES.md](VERSOES.md).
+
+**Aceite**
+- Mealie em v3.31.0 e Actual em 26.11.0 em produção, saudáveis.
+- Login pelo SSO e refeições na agenda funcionando.
+- Novo relatório de dependências comparado com o de 29/11.
+- Release 5.7 publicada.
+- O HANDOFF registra o uso do `deploy.sh`, com o resultado da checagem de saúde e se houve retorno.

@@ -5,7 +5,7 @@ import sys
 
 path = Path(sys.argv[1])
 raw = path.read_bytes()
-expected = '6480cfcf42008d4b1195e11e02931ce7e2f2700900a8417294e4a4c759dfdcc2'
+expected = '99ec5b9ef8ad97e13ec7a0a6ebb42a3bf5841ba0686663590629d84909997a2c'
 if hashlib.sha256(raw).hexdigest() != expected:
     raise SystemExit('Mealie entry point differs from reviewed revision')
 insertion = '\nfrom aurora_mealie import AuroraIdentityMiddleware\napp.add_middleware(AuroraIdentityMiddleware)\n\n'

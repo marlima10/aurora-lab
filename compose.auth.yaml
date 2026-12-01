@@ -70,7 +70,7 @@ services:
     build:
       context: ./docker/server/auth
       dockerfile: Dockerfile.mealie
-    image: auroralab-mealie-sso:25.0.0
+    image: auroralab-mealie-sso:5.7.0
     env_file: ./secrets/sso/mealie.env
     environment:
       REVERSE_PROXY_AUTH_ENABLED: 'true'
@@ -81,7 +81,7 @@ services:
     build:
       context: ./docker/server/auth
       dockerfile: Dockerfile.actual
-    image: auroralab-actual-sso:25.0.0
+    image: auroralab-actual-sso:5.7.0
     ports: !reset []
     environment:
       ACTUAL_LOGIN_METHOD: header

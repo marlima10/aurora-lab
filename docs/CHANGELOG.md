@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 5.7.0
+
+Atualiza Mealie para 3.31.0 e Actual para 26.11.0, com novos digests e adaptadores de login compatíveis. [Notas da versão](releases/RELEASE-5.7.md).
+
 ## 5.6.0 — 2026-11-30
 
 Adiciona avisos ntfy, retira o código PHP do Fitness, mantém o portal portátil estático e automatiza implantação seletiva, CI e relatório de dependências. [Notas da versão](releases/RELEASE-5.6.md).
