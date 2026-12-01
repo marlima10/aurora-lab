@@ -92,8 +92,6 @@ def run():
             expect(request(session=cookie, extra={'Host':'attacker.example.test'})[0] == 421, 'fixed host')
             expect(request(8088)[1]['Location'] == ORIGIN + '/', 'HTTP redirects to HTTPS')
             expect(request(3214, session=COOKIE+'='+person_token)[0] == 403, 'app grant required')
-            expect(request(path='/fitness-api',session=COOKIE+'='+person_token)[0] == 403, 'legacy shared Fitness restricted to admin')
-            expect('Authorization' not in json.loads(request(path='/fitness-api',session=cookie)[2]), 'power secret not sent to Fitness')
             expect(request(path='/api/power/set', method='POST', session=COOKIE+'='+person_token,
                            extra={'Origin':ORIGIN})[0] == 403, 'power requires admin')
             expect(request(path='/api/power/set', method='POST', session=cookie,

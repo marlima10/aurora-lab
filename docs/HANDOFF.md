@@ -75,6 +75,14 @@
 
 - AUR-030 em produção. O timer está ativo e habilitado. A tarefa Windows terminou com código 0, enviou comprovante e validou a restauração mensal de 536 arquivos e 6 bancos SQLite. O servidor processou o comprovante às 22h00, com código 0. O Monitor foi recriado saudável e o login respondeu HTTP 200. A conferência visual do card depende de uma sessão autenticada.
 
+## 28/11/2026 — Exclusão definitiva do Fitness legado
+
+- **Agente responsável** — Claude Code. Somente planejamento.
+- **Decisão do usuário** — O usuário confirmou que não usa mais o Fitness legado e autorizou excluir o código.
+- **Tarefa** — AUR-037 registrada como **Pendente** para o OpenAI Codex. Ela tira do repositório o `backend/` PHP, as páginas `site/fitness*`, o PHP do modo portátil e as referências restantes. Os redirecionamentos de produção e a leitura de backups antigos são preservados.
+- **Decisão que falta** — Retirar o modo portátil por completo (recomendado) ou mantê-lo só com o portal estático.
+- **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
+
 ## 28/11/2026 — Fechamento da CI
 
 - AUR-031 concluída pelo OpenAI Codex. A CI da branch rafael terminou verde em 28 segundos no commit f3a23bc (execução 46209304823). O README já contém o selo. A falha proposital descartável retornou código 1 com unittest discover, o runner usado pelo workflow. A falha anterior no GitHub (execução 46200043403) confirmou a sinalização vermelha. A falha proposital ficou apenas no teste local. Arquivos atualizados: TASKS.md e HANDOFF.md.
@@ -86,3 +94,25 @@
 - OpenAI Codex iniciou a AUR-036 no DEV. Arquivos previstos: gerador do relatório, workflow mensal e primeiro relatório com as fontes upstream.
 
 - Primeiro [relatório de dependências](dependencias/2026-11-29.md) gerado em 29/11/2026. Fontes: releases e avisos dos projetos no GitHub, digest dos canais do Docker Hub, locks npm upstream nos commits fixados e Trivy 0.76.2. A varredura produziu 12 relatórios de imagens Linux amd64 e 2 de locks npm. Mealie v3.31.0 e Actual v26.11.0 estão disponíveis. O workflow mensal foi publicado na main. A primeira execução no GitHub terminou com sucesso e publicou o artefato dependencies-report. Execução 46269987276. AUR-036 concluída.
+
+## 30/11/2026 — Avisos ntfy
+
+- OpenAI Codex iniciou a AUR-033. Arquivos previstos nesta etapa: overlay do ntfy, publicador do Monitor e testes de entrega.
+
+- O overlay ntfy foi preparado com imagem fixada por digest, acesso negado por padrão e publicador restrito ao loopback. O Monitor usa tópico e token do arquivo privado. Passaram 4 testes do ntfy e 9 testes de operações, além da validação do Compose. Faltam rota de assinatura no celular, botão de teste autenticado e validação em produção.
+
+- O Monitor ganhou botão de envio de teste. A rota da autenticação exige administrador, CSRF válido e origem exata. O teste HTTP específico confirmou as recusas e o retorno 503 quando o ntfy está ausente. A composição completa com o overlay foi validada. Falta configurar o acesso privado do aplicativo ntfy, os tokens de leitura e escrita e confirmar o recebimento no celular.
+
+- A imagem ntfy foi executada no DEV com dados sintéticos. A publicação por token e a leitura autenticada retornaram HTTP 200. A leitura anônima e a tentativa de escrita do leitor retornaram HTTP 403. O pacote de implantação foi enviado ao servidor, validado por SHA-256 e teve o patch testado contra os arquivos ativos. A ativação aguarda sudo e a senha do leitor no terminal. A confirmação no telefone ainda está pendente.
+
+## 30/11/2026 — Fitness legado
+
+- O usuário confirmou o portal portátil estático sem PHP. OpenAI Codex assumiu a retirada no DEV. Arquivos previstos: perfil portátil, backend, ativos do Fitness, cache PWA, preparação do servidor, testes e guias.
+
+- AUR-037 no DEV: PHP-FPM, backend e ativos exclusivos foram retirados. O portátil inicia apenas Nginx. Ensaio Docker descartável verificou HTTP 200 no portal e ativos e HTTP 404 nas duas rotas legadas testadas. Os redirecionamentos do perfil servidor, o endpoint de estado do backup e o verificador de backups históricos continuam disponíveis. Passaram as checagens PWA e 21 testes de operações, Nginx e ntfy, além de 38 testes de autenticação. Pendentes a CI do GitHub e a validação da versão em produção.
+
+- O ntfy foi instalado no Aurora Server. A publicação privada funcionou na instalação, o Tailscale Serve registrou 8446 para 127.0.0.1:9086, e a checagem HTTPS feita a partir do PC retornou 200. O login Aurora também retornou 200. Falta confirmar o recebimento real no celular para concluir a AUR-033.
+
+- AUR-033 concluída em produção. O usuário confirmou por captura no iPhone, em 30/11/2026, o recebimento de avisos de teste no aplicativo ntfy. O usuário também confirmou o recebimento com o iPhone bloqueado. O código e o fechamento aguardam publicação no GitHub.
+
+- Publicação conjunta autorizada pelo usuário. A AUR-037 permanece em andamento até a verificação do portal e do backup após a atualização dos arquivos no servidor.

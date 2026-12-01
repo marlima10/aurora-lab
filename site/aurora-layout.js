@@ -36,9 +36,6 @@
   }
   function currentId() {
     const path = location.pathname.replace(/\/$/, '') || '/';
-    if (path.endsWith('/fitness-exercicios.html')) return 'exercises';
-    if (path.endsWith('/fitness-planos.html')) return 'plans';
-    if (path.endsWith('/fitness.html')) return 'fitness';
     if (path.endsWith('/monitor-processos.html')) return 'monitor';
     if (path.endsWith('/network.html')) return 'network';
     if (path.endsWith('/energia.html')) return 'energy';

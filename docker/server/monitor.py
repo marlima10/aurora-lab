@@ -1,4 +1,4 @@
-from alerts import AlertStore
+from alerts import AlertStore, NtfyDelivery, ntfy_sender
 import datetime as dt
 import json
 import hmac
@@ -27,6 +27,13 @@ if MONITOR_SECRET_FILE and (not MONITOR_SECRET or len(MONITOR_SECRET) < 32):
 PROC = pathlib.Path('/host/proc')
 STATE = pathlib.Path('/state')
 alerts = AlertStore(STATE/'alerts.json')
+delivery = None
+if os.environ.get('AURORA_NTFY_CONFIG'):
+    try:
+        config = json.loads(pathlib.Path(os.environ['AURORA_NTFY_CONFIG']).read_text(encoding='utf-8'))
+        delivery = NtfyDelivery(STATE / 'ntfy-delivery.json', ntfy_sender(**config))
+    except (OSError, ValueError, TypeError):
+        print('Publicador ntfy indisponível. Revise a configuração privada.', flush=True)
 lock = threading.Lock()
 latest = {}
 history = []
@@ -135,12 +142,15 @@ def loop():
                 except ValueError: backup_state = {}
                 try: restore_state = json.loads(text('/backup-status/restore-check.json','{}'))
                 except ValueError: restore_state = {}
-                alerts.update(value, backup_state, time.time(), restore_state)
+                now = time.time()
+                alert_view = alerts.update(value, backup_state, now, restore_state)
                 if time.monotonic()-last_sample >= 60:
                     history.append(dict(time=value['generated'],cpu=value['cpu'],memory=value['memory'],swap=value['swap'],disk=value['disk'],temp=value['temperature'],load=value['load']))
                     history=history[-1440:]
                     atomic(STATE/'history.json', history)
                     last_sample = time.monotonic()
+            if delivery:
+                delivery.update(alert_view['active'], alerts.pending, now)
         except Exception as exc:
             print('Falha na coleta:', type(exc).__name__, flush=True)
         time.sleep(5)

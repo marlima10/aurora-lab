@@ -2,6 +2,27 @@
   'use strict';
   const list=document.getElementById('serverAlerts'),history=document.getElementById('serverAlertHistory'),summary=document.getElementById('serverAlertSummary');
   const stamp=t=>new Date(t).toLocaleString('pt-BR');
+  const testButton=document.getElementById('ntfyTest');
+  const testStatus=document.getElementById('ntfyTestStatus');
+  if(testButton){
+    fetch('/auth/session',{cache:'no-store'}).then(response=>response.json()).then(session=>{
+      if(!session.admin || !session.csrf)return;
+      testButton.hidden=false;
+      testButton.addEventListener('click',async()=>{
+        testButton.disabled=true;
+        testStatus.textContent='Enviando aviso…';
+        try{
+          const response=await fetch('/auth/admin/ntfy-test',{
+            method:'POST',headers:{'Content-Type':'application/json','X-Aurora-CSRF':session.csrf},
+            body:'{}',signal:AbortSignal.timeout(8000)
+          });
+          if(!response.ok)throw Error();
+          testStatus.textContent='Aviso enviado. Confira o celular.';
+        }catch(_){testStatus.textContent='Falha ao enviar o aviso de teste.';}
+        finally{testButton.disabled=false;}
+      });
+    }).catch(()=>{});
+  }
   async function refresh(){
     if(document.hidden)return;
     try{

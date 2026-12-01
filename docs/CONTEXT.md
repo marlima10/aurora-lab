@@ -19,8 +19,8 @@ A [convenção de versões](VERSOES.md) passa a usar tags com prefixo aurora- a 
 
 ## Arquitetura
 
-- Portal estático e PWA em `site/`, servidos por Nginx. O modo portátil usa `compose.yaml` com Nginx e PHP-FPM. O ambiente completo usa `compose.server.yaml` e arquivos Compose adicionais por módulo.
-- A API Fitness legada em `backend/` usa PHP e SQLite, com Controllers, Requests, Services e Repositories. openGym é o aplicativo atual de treinos, com persistência própria e importação opcional Garmin.
+- Portal estático e PWA em `site/`, servidos por Nginx. O modo portátil usa `compose.yaml` com Nginx e conteúdo estático. O ambiente completo usa `compose.server.yaml` e arquivos Compose adicionais por módulo.
+- O Fitness legado foi retirado. openGym é o aplicativo atual de treinos, com persistência própria e importação opcional Garmin.
 - `docker/server/` contém serviços e configurações do servidor, incluindo autenticação central, monitoramento, backup e MagicMirror. Mealie, Manyfold e Actual Budget são módulos independentes. O MagicMirror tem módulo e tema próprios em `docker/server/mirror/MMM-Aurora`.
 
 ## Release 50

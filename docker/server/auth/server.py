@@ -188,6 +188,23 @@ def handler(store, origin, assets=None, apps_config=None):
                 size = int(self.headers.get('Content-Length', '0'))
                 if path != '/auth/mirror/backgrounds/upload' and not 0 < size <= 8192:
                     return self.send(413, {'error': 'Conteúdo excede o limite.'})
+                if path == '/auth/admin/ntfy-test':
+                    self.connection.settimeout(5)
+                    self.rfile.read(size)
+                    self.current(csrf=True, admin=True)
+                    if self.headers.get('Origin') != origin:
+                        return self.send(403, {'error': 'Origem não autorizada.'})
+                    config_path = os.environ.get('AURORA_NTFY_CONFIG')
+                    if not config_path:
+                        return self.send(503, {'error': 'ntfy ainda não configurado.'})
+                    try:
+                        from alerts import ntfy_sender
+                        with open(config_path, encoding='utf-8') as config_file:
+                            config = json.load(config_file)
+                        ntfy_sender('http://ntfy:80', config['topic'], config['token'])('Aviso de teste do Aurora LAB.')
+                    except (OSError, ImportError, ValueError, KeyError, TypeError):
+                        return self.send(503, {'error': 'Não foi possível enviar o aviso de teste.'})
+                    return self.send(200, {'ok': True})
                 if path == '/auth/mirror/backgrounds/upload':
                     session=self.current(csrf=True,admin=True)
                     if self.headers.get('Origin')!=origin:return self.send(403,{'error':'Origem não autorizada.'})

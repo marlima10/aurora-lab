@@ -181,6 +181,19 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         connection.close()
         return record
 
+    def test_ntfy_test_requires_admin_csrf_and_exact_origin(self):
+        from unittest.mock import patch
+        path = '/auth/admin/ntfy-test'
+        token, csrf = self.login()
+        headers = {'Cookie': COOKIE + '=' + token, 'X-Aurora-CSRF': csrf}
+        self.assertEqual(self.request(path, {}, headers | {'X-Aurora-CSRF': 'wrong'})[0], 403)
+        self.assertEqual(self.request(path, {}, headers | {'Origin': 'https://other.example.test'})[0], 403)
+        key = self.store.issue(ADMIN_EMAIL, 'person@example.test')
+        token, csrf = self.login('person@example.test', key)
+        self.assertEqual(self.request(path, {}, {'Cookie': COOKIE + '=' + token, 'X-Aurora-CSRF': csrf})[0], 403)
+        with patch.dict('os.environ', {'AURORA_NTFY_CONFIG': ''}):
+            self.assertEqual(self.request(path, {}, headers)[0], 503)
+
     def test_mirror_configuration_sends_anonymous_visitors_to_login(self):
         connection=http.client.HTTPConnection(*self.http.server_address,timeout=5)
         connection.request('GET','/auth/mirror/configurar')

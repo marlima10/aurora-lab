@@ -67,23 +67,14 @@ Consulte os [padrões de desenvolvimento](../skills/aurora-development/SKILL.md)
 
 ```sh
 sudo docker compose config --quiet
-sudo docker compose -f compose.yaml build php
-sudo docker compose -f compose.yaml run --rm --no-deps --entrypoint php php tests/run.php
 python3 -m unittest discover -s docker/server/garmin -p 'test_*.py' -v
 ```
 
-Execute os testes pertinentes à mudança, não necessariamente todos os comandos em toda atualização. A suíte PHP usa bancos temporários e não executa o entrypoint de produção. Testes Garmin usam dados sintéticos/API simulada. Login Garmin real e impressão física exigem validação separada do titular/operador.
+Execute os testes pertinentes à mudança, não necessariamente todos os comandos em toda atualização. Testes Garmin usam dados sintéticos/API simulada. Login Garmin real e impressão física exigem validação separada do titular/operador.
 
 ## 5. Aplicar somente os serviços afetados
 
-No perfil portátil, para atualizar o backend PHP:
-
-```sh
-sudo docker compose -f compose.yaml up -d --no-deps php
-sudo docker compose -f compose.yaml logs --tail=100 php
-```
-
-Faça build/recriação dos outros serviços alterados quando necessário. `restart` não incorpora mudanças de ambiente/volumes; recrie o serviço para isso. Avalie dependências antes de usar `--no-deps`. Não execute o instalador de CasaOS como rotina de atualização: ele recusa instalação existente. Scripts com operações no host precisam de revisão própria antes da reexecução.
+Faça build/recriação dos serviços alterados quando necessário. `restart` não incorpora mudanças de ambiente/volumes; recrie o serviço para isso. Avalie dependências antes de usar `--no-deps`. Não execute o instalador de CasaOS como rotina de atualização: ele recusa instalação existente. Scripts com operações no host precisam de revisão própria antes da reexecução.
 
 Mantenha a mesma seleção de arquivos Compose para não criar órfãos nem reintroduzir o Tailscale concorrente. Não remova volumes ou dados como etapa de atualização. Não interrompa impressão, SSH/VPN ou backup sem planejar o efeito.
 

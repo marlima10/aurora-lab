@@ -36,10 +36,11 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-030 | Release 5.5 · Cópia de backup criptografada fora do servidor, com retenção e teste de restauração mensal | Alta | OpenAI Codex | PC DEV via Tailscale, com chave sob guarda do usuário | Concluída |
 | AUR-031 | Release 5.6 · Testes automáticos no GitHub Actions a cada push na `rafael` e em PR para a `main` | Média | OpenAI Codex | Nenhuma | Concluída |
 | AUR-032 | Release 5.6 · Script único de implantação com backup, checagem de saúde e retorno automático | Média | OpenAI Codex | AUR-030 | Concluída |
-| AUR-033 | Avisos no celular pelo ntfy para serviço fora do ar, disco cheio e falha de backup | Média | OpenAI Codex | ntfy autohospedado, conforme decisão do usuário | Pendente |
+| AUR-033 | Avisos no celular pelo ntfy para serviço fora do ar, disco cheio e falha de backup | Média | OpenAI Codex | ntfy autohospedado, conforme decisão do usuário | Concluída |
 | AUR-034 | Aposentar o Fitness legado (backend PHP, `fitness*.html` e `/fitness-api`) | Média | OpenAI Codex | AUR-029, autorização confirmada pelo usuário | Concluída |
 | AUR-035 | Organizar a documentação: `docs/releases/`, README só com o presente e arquivo mensal do HANDOFF | Baixa | OpenAI Codex | Nenhuma | Concluída |
 | AUR-036 | Verificação mensal das dependências fixadas (openGym, MagicMirror, Mealie, Actual e imagens base) | Baixa | OpenAI Codex | Nenhuma | Concluída |
+| AUR-037 | Excluir de vez o código do Fitness legado: `backend/` PHP, páginas `site/fitness*`, PHP-FPM do modo portátil e referências restantes | Média | OpenAI Codex | AUR-034 (concluída) e confirmação do usuário em 28/11/2026 de que não usa mais o legado | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -454,3 +455,39 @@ Tags históricas `vNN.0.0`, documentos `RELEASE-NN.md` e títulos antigos do CHA
 - O relatório vai para o usuário decidir. Nenhuma atualização é aplicada automaticamente.
 
 **Aceite** — Primeiro relatório gerado e registrado no HANDOFF, com a fonte de cada versão.
+
+## AUR-037 — Excluir de vez o código do Fitness legado
+
+**Origem** — Em 28/11/2026, o usuário confirmou que não usa mais o Fitness legado e autorizou a exclusão. A AUR-034 já fez a parte de produção no perfil servidor:
+- dados arquivados, com SQLite e SHA-256 conferidos;
+- `/fitness-api` responde 404;
+- as páginas antigas redirecionam para `/opengym`.
+
+O código continua no repositório, porque o modo portátil (`compose.yaml`) ainda usa o PHP.
+
+**O que sai**
+
+| Onde | Itens |
+| --- | --- |
+| Backend | Pasta `backend/` inteira (PHP, migrations, seeds, Repositories, testes) |
+| Portal | `site/fitness.html`, `fitness-planos.html` e `fitness-exercicios.html`, mais os `.js` e `.css` exclusivos (`fitness.js`, `fitness-guided.js`, `fitness-plan-card.js`, `fitness-planos.*`, `fitness-exercicios.*` e `fitness.css`, se nada mais o usar) e as entradas no APP_SHELL do `site/service-worker.js` |
+| Modo portátil | Serviço `php` do `compose.yaml`, `docker/php-entrypoint.sh`, o que for só do PHP no `docker/Dockerfile` e no `docker/nginx.conf`, e o volume `./data:/var/lib/fitness` |
+| Servidor | Referências restantes em `monitor.py`, `backup.py`, `restore_check.py`, `offsite_backup.py`, `prepare.sh`, `mirror/api.py`, `MMM-Aurora.js`, nas checagens do gateway e do service worker e nos testes |
+| Documentação | README (seção "Execução portátil" e menções ao Fitness), ESTRUTURA, ATUALIZACAO e AURORASERVER. CHANGELOG, `docs/releases/` e `docs/handoff/` ficam como histórico |
+
+**Requisitos**
+1. **Modo portátil.** Sem o Fitness, o `compose.yaml` fica só com o portal estático, que não tem dados de status fora do servidor. Em 30/11/2026 o usuário escolheu a opção (b):
+   - (a) retirar o modo portátil por completo (`compose.yaml`, `docker/Dockerfile`, `docker/nginx.conf` e a seção do README). É a recomendação do Claude Code;
+   - (b) manter um portátil só com o portal estático, sem PHP.
+2. **Separar o legado do openGym.** Nem todo "fitness" no código é o legado. Exemplos: o estado do backup em `/api/fitness-backup.json`, que o Monitor lê, e as métricas de treino do Mirror vindas do openGym/Garmin. Para cada referência, decidir entre remover, renomear ou manter. Se um endpoint for renomeado, manter o nome antigo como apelido até a release seguinte, para não quebrar o Monitor em produção.
+3. **Backups antigos.** O `restore_check.py` continua aceitando backups antigos que contêm o banco do Fitness, como já faz com o Jarvis. Backups novos não exigem nem coletam o Fitness.
+4. **Rotas.** O Nginx de produção mantém o redirecionamento de `/fitness*` para `/opengym` e o 404 em `/fitness-api` por pelo menos uma release, para links e PWAs antigos.
+5. **Limpeza local.** Apagar as pastas `__pycache__` não rastreadas no DEV, inclusive as de `docker/server/javis/`, que sobraram da AUR-029. Confirmar que estão no `.gitignore`.
+6. **Testes.** CI (AUR-031) verde, sem os testes PHP e sem os casos exclusivos do Fitness.
+
+**Aceite**
+- `grep -ri "fitness"` só encontra o histórico (CHANGELOG, `docs/releases/`, `docs/handoff/`), os redirecionamentos do item 4, a compatibilidade de backups antigos e os nomes mantidos de propósito pelo item 2, cada um explicado no HANDOFF.
+- Monitor e card de Backup funcionando em produção.
+- Workflow do GitHub verde.
+- Modo portátil retirado ou funcionando, conforme a escolha do usuário.
+- Nenhum dado arquivado foi apagado.

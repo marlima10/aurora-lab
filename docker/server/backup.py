@@ -28,7 +28,6 @@ def backup():
     stamp=dt.datetime.now(dt.timezone.utc)
     name='auroralab-data-'+stamp.strftime('%Y%m%d-%H%M%S')+'.tar.gz'
     target=pathlib.Path('/backups')/name
-    fitness_enabled = os.environ.get('BACKUP_FITNESS_ENABLED', '1') != '0'
     databases=[]
     json_files=[]
     with tempfile.TemporaryDirectory() as tmp:
@@ -49,14 +48,12 @@ def backup():
             value=source.read_bytes();json.loads(value)
             relative=source.relative_to('/source');dest=stage/relative
             dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(value);json_files.append(str(relative))
-        required = {'fitness/fitness.sqlite3'} if fitness_enabled else set()
         for app in ('manyfold','mealie','actual','auth'):
             if (pathlib.Path('/source')/app).exists() and not any(db.startswith(app+'/') for db in databases): raise RuntimeError('Banco de aplicativo adicional ausente')
-        if not required.issubset(databases): raise RuntimeError('Banco esperado ausente')
         partial=target.with_suffix(target.suffix+'.partial')
         with tarfile.open(partial,'w:gz') as archive:
             manifest = stage / BACKUP_MANIFEST
-            manifest.write_text(json.dumps({'fitness_enabled': fitness_enabled}), encoding='utf-8')
+            manifest.write_text(json.dumps({'fitness_enabled': False}), encoding='utf-8')
             archive.add(manifest, arcname=BACKUP_MANIFEST, recursive=False)
             for db in databases:archive.add(stage/db,arcname='sqlite-snapshots/'+db,recursive=False)
             for item in json_files:archive.add(stage/item,arcname=item,recursive=False)
@@ -78,7 +75,7 @@ def backup():
         partial.replace(target)
         digest=hashlib.file_digest(target.open('rb'),'sha256').hexdigest()
         target.with_suffix(target.suffix+'.sha256').write_text(digest+'  '+name+'\n')
-        scope = ('Fitness, ' if fitness_enabled else '') + 'Prints, Samba, Tailscale, openGym, Garmin, Manyfold, Mealie, Actual Budget, autenticacao central e codigo/configuracoes; copia local no mesmo SSD'
+        scope = 'Prints, Samba, Tailscale, openGym, Garmin, Manyfold, Mealie, Actual Budget, autenticacao central e codigo/configuracoes; copia local no mesmo SSD'
         status({'time':stamp.isoformat(),'status':'ok','verified':True,'file':name,'sha256':digest,'scope':scope})
     print('Backup verificado:',name,flush=True)
     # A restore failure has its own status: do not overwrite a valid backup result.

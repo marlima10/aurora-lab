@@ -1,8 +1,6 @@
 services:
   web:
     image: nginx:1.27-alpine
-    depends_on:
-      - php
     ports:
       - "8088:80"
     volumes:
@@ -14,10 +12,3 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-  php:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    volumes:
-      - ./data:/var/lib/fitness
-    restart: unless-stopped

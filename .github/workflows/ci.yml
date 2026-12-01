@@ -44,7 +44,7 @@ jobs:
         run: |
           docker compose --env-file .env.example -f compose.yaml config --no-env-resolution --quiet
           files=(-f compose.server.yaml)
-          for overlay in compose.{auth,actual,manyfold,mealie,mirror,opengym,power}.yaml; do
+          for overlay in compose.{auth,actual,manyfold,mealie,mirror,opengym,power,ntfy}.yaml; do
             if [ -f "$overlay" ]; then files+=(-f "$overlay"); fi
           done
           docker compose --env-file .env.example "${files[@]}" config --no-env-resolution --quiet

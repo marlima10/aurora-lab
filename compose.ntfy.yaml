@@ -1,0 +1,33 @@
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.3@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51
+    command: [serve]
+    environment:
+      NTFY_LISTEN_HTTP: ':80'
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_ENABLE_SIGNUP: 'false'
+    networks: [default, auth]
+    ports: ['127.0.0.1:9086:80']
+    volumes:
+      - ./data/ntfy:/var/lib/ntfy
+      - ./secrets/ntfy/server.yml:/etc/ntfy/server.yml:ro
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1/v1/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  monitor:
+    environment:
+      AURORA_NTFY_CONFIG: /run/secrets/aurora-ntfy.json
+    volumes:
+      - ./secrets/ntfy/publisher.json:/run/secrets/aurora-ntfy.json:ro
+
+  auth:
+    environment:
+      AURORA_NTFY_CONFIG: /run/secrets/aurora-ntfy.json
+    volumes:
+      - ./secrets/ntfy/publisher.json:/run/secrets/aurora-ntfy.json:ro
+      - ./docker/server/alerts.py:/app/alerts.py:ro

@@ -26,7 +26,7 @@ prepare_file_path() {
 [ "$(id -u)" -eq 0 ] || fail 'Execute com sudo sh docker/server/prepare.sh'
 umask 077
 [ ! -L secrets ] || fail 'O diretorio secrets e um link simbolico; revise antes de preparar.'
-mkdir -p data/fitness data/prints data/samba data/monitor data/backup-status data/tailscale secrets backups
+mkdir -p data/prints data/samba data/monitor data/backup-status data/tailscale secrets backups
 
 # Validar antes de alterar permissoes ou solicitar a senha.
 prepare_file_path .env
