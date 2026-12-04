@@ -44,7 +44,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-038 | Release 5.7 · Mealie e Actual atualizados e validados em produção | Alta | OpenAI Codex | — | Concluída |
 | AUR-039 | Release 5.8 · Atualizar o Actual para 26.12.0 e validar o deploy por pacote | Média | OpenAI Codex | AUR-032 | Concluída |
 | AUR-040 | Testes automáticos do modo por pacote do `deploy.sh` (`--package` e `--manifest-sha256`) na CI | Média | OpenAI Codex | AUR-039 (concluída) | Concluída |
-| AUR-041 | Release 5.9 · Regularizar e testar a restauração do backup externo no PC | Alta | OpenAI Codex | AUR-030 | Em andamento |
+| AUR-041 | Release 5.9 · Regularizar e testar a restauração do backup externo no PC | Alta | OpenAI Codex | AUR-030 | Concluída |
 | AUR-042 | Release 5.9 · Restringir as permissões da raiz de produção | Alta | OpenAI Codex | Inventário dos serviços que escrevem na raiz | Concluída |
 | AUR-043 | Release 5.9 · Atualizar os oito componentes do Aurora Server com versões disponíveis | Alta | OpenAI Codex | Backup local e recuperação externa verificados | Concluída |
 
