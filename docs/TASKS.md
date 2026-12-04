@@ -44,6 +44,9 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-038 | Release 5.7 · Mealie e Actual atualizados e validados em produção | Alta | OpenAI Codex | — | Concluída |
 | AUR-039 | Release 5.8 · Atualizar o Actual para 26.12.0 e validar o deploy por pacote | Média | OpenAI Codex | AUR-032 | Concluída |
 | AUR-040 | Testes automáticos do modo por pacote do `deploy.sh` (`--package` e `--manifest-sha256`) na CI | Média | OpenAI Codex | AUR-039 (concluída) | Concluída |
+| AUR-041 | Release 5.9 · Regularizar e testar a restauração do backup externo no PC | Alta | OpenAI Codex | AUR-030 | Em andamento |
+| AUR-042 | Release 5.9 · Restringir as permissões da raiz de produção | Alta | OpenAI Codex | Inventário dos serviços que escrevem na raiz | Concluída |
+| AUR-043 | Release 5.9 · Atualizar os oito componentes do Aurora Server com versões disponíveis | Alta | OpenAI Codex | Backup local e recuperação externa verificados | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -574,3 +577,9 @@ O código continua no repositório, porque o modo portátil (`compose.yaml`) ain
 - CI verde com os novos testes, e o número de testes do `deploy` registrado no HANDOFF.
 - Uma alteração proposital no `package_files`, como pular a verificação do hash, faz pelo menos um teste falhar. Testar só localmente, sem commit.
 - `docs/ATUALIZACAO.md` atualizado com a exigência de Python e a regra do `sudo`.
+
+## Release 5.9 — Escopo acordado em 04/12/2026
+
+1. **AUR-041.** Diagnosticar por que os backups locais mais novos não têm recibo de chegada ao PC. Validar o recebimento de um arquivo novo e restaurá-lo em ambiente isolado a partir da cópia do PC. Rafael mantém a chave privada.
+2. **AUR-042.** Identificar usuários e serviços que escrevem em /srv/auroralab. Remover a escrita ampla na raiz e verificar o acesso esperado dos serviços e do processo de implantação.
+3. **AUR-043.** Revisar e atualizar openGym 1.4.6, Mealie 3.32.0, Manyfold 0.154.4, Redis 7.4.12, Nginx estável 1.30.8, Tailscale 1.106.4, Portainer CE 2.45.4 LTS e Docker Engine 29.10.1. As versões refletem o levantamento de 04/12 e devem ser rechecadas na execução. Validar SSO e personalizações do openGym, refeições na agenda do MagicMirror, compatibilidade Manyfold/Redis e continuidade do acesso administrativo durante as mudanças de infraestrutura.

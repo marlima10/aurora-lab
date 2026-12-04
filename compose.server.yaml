@@ -4,7 +4,7 @@ x-logging: &logging
   options: {max-size: 10m, max-file: '3'}
 services:
   web:
-    image: nginx:stable-alpine
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     ports: ['${BIND_IP:-0.0.0.0}:80:80', '${BIND_IP:-0.0.0.0}:8088:80']
     volumes:
       - ./site:/usr/share/nginx/html:ro
@@ -48,7 +48,7 @@ services:
   backup:
     image: python:3.13-slim
     command: [python, /app/backup.py]
-    environment: {TZ: America/Sao_Paulo, BACKUP_INTERVAL: '86400'}
+    environment: {TZ: America/Sao_Paulo, BACKUP_INTERVAL: '86400', BACKUP_FITNESS_ENABLED: '0'}
     volumes:
       - ./docker/server/backup.py:/app/backup.py:ro
       - ./docker/server/restore_check.py:/app/restore_check.py:ro
@@ -76,7 +76,7 @@ services:
     restart: unless-stopped
     logging: *logging
   tailscale:
-    image: tailscale/tailscale:stable
+    image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
     entrypoint: [tailscaled]
     command: ['--state=/var/lib/tailscale/tailscaled.state', '--socket=/var/run/tailscale/tailscaled.sock']
     network_mode: host
@@ -92,7 +92,7 @@ services:
     restart: unless-stopped
     logging: *logging
   cockpit:
-    image: nginx:stable-alpine
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     ports: ['127.0.0.1:9090:9090', '${SERVER_IP:-192.168.0.71}:9090:9090']
     extra_hosts: ['host.docker.internal:host-gateway']
     volumes:

@@ -19,7 +19,7 @@ index a023ab3..c43d023 100644
  
    if (isMediaPath(url.pathname)) {
 diff --git a/frontend/src/components/LineChart.jsx b/frontend/src/components/LineChart.jsx
-index 8753a5c..25dbeb3 100644
+index b17d2e7..1686a7d 100644
 --- a/frontend/src/components/LineChart.jsx
 +++ b/frontend/src/components/LineChart.jsx
 @@ -1,4 +1,4 @@
@@ -28,15 +28,15 @@ index 8753a5c..25dbeb3 100644
  import { fmtNum, fmtDate, MONTHS, isoOf } from '../lib/format.js'
  import { t } from '../lib/i18n.js'
  
-@@ -19,6 +19,7 @@ const W = 340   // viewBox width; the svg stretches to its container, height com
- //   number). `points` then only anchors the hover — one per date, its `note` the tooltip — and
- //   the y axis spans every series.
- export default function LineChart({ points, h = 150, unit = '', color = 'var(--acc)', axes = true, goal = null, invert = false, series = null, yHint = null, tickPrefix = '' }) {
+@@ -23,6 +23,7 @@ const W = 340   // viewBox width; the svg stretches to its container, height com
+ //   pointer. Same prop name and same reading as StackBar, so the two chart kinds say themselves
+ //   the same way.
+ export default function LineChart({ points, h = 150, unit = '', color = 'var(--acc)', axes = true, goal = null, invert = false, series = null, yHint = null, tickPrefix = '', ariaLabel = null }) {
 +  const chartId = useId()
    const svgRef = useRef(null)
    const wrapRef = useRef(null)
    const tipRef = useRef(null)
-@@ -117,7 +118,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
+@@ -121,7 +122,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--a
  
    const poly = pts.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
    const last = pts[pts.length - 1]
@@ -46,7 +46,7 @@ index 8753a5c..25dbeb3 100644
    const hoverDates = hoverSource.map(p => p.d || isoOf(new Date(p.t)))
    const showYear = new Set(hoverDates.map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
 diff --git a/frontend/src/views/Home.jsx b/frontend/src/views/Home.jsx
-index df7030e..6ae9683 100644
+index 6d7a287..43e54ce 100644
 --- a/frontend/src/views/Home.jsx
 +++ b/frontend/src/views/Home.jsx
 @@ -1,3 +1,8 @@
@@ -56,9 +56,17 @@ index df7030e..6ae9683 100644
 +import WeeklyGoals from '../components/WeeklyGoals.jsx'
 +import GarminSummary from '../components/GarminSummary.jsx'
  import TrainerNotice from '../components/TrainerNotice.jsx'
- import { useMemo, useState } from 'react'
- import { useNavigate } from 'react-router-dom'
-@@ -142,7 +147,16 @@ export default function Home() {
+ import { lookOnStart } from '../components/WhatsNew.jsx'
+ import { useEffect, useMemo, useState } from 'react'
+@@ -38,7 +43,6 @@ import RecoveryHint from '../components/RecoveryHint.jsx'
+ import { FastingLine } from '../components/SisterApps.jsx'
+ import { ChallengesCard } from '../components/Challenges.jsx'
+ import { isOn } from '../lib/modules.js'
+-import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+ 
+ // Home = what to do now + a quick glance. Deep charts & history live in Stats.
+ export default function Home() {
+@@ -160,7 +164,16 @@ export default function Home() {
      </div>
      <TrainerNotice />
  
@@ -76,14 +84,11 @@ index df7030e..6ae9683 100644
        {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
        {progChip && <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
        {/* A coach week runs by order, not by weekday, so its progress row stands in for the
-@@ -218,48 +232,23 @@ export default function Home() {
+@@ -245,48 +258,24 @@ export default function Home() {
          </Button>
        </div>}
        <SeasonDeco spot="home-hero" />
 -    </div>
--
--    {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
--    <RecapHomeCard S={S} />
 -
 -    {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
 -    <SeasonDeco spot="home-advent" />
@@ -91,27 +96,14 @@ index df7030e..6ae9683 100644
 -    {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
 -    {on('motivation') && <WrappedHomeCard S={S} />}
 -
--    {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}
--    {on('health') && <RecoveryHint S={S} />}
--
--    {/* A deload week now or next, or a lighter week suggested (lib/deload-cycle.js). */}
--    <DeloadCard S={S} />
--
--    {/* This month's three challenges and how far you are (lib/challenges.js). */}
--    <ChallengesCard S={S} />
--
--    {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
--        arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
--    {on('checkin') && (
-+    </div>) },
-+      { id: 'checkin', title: 'Check-in', content: (on('checkin') && (
-       <div className="card tap-host checkin-card">
-         <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
-           action={<Icon name="chevronRight" className="chev" />} />
-       </div>
--    )}
--
 -    {!S.routines.length && !S.active && (
++    </div>) },
++      { id: 'advent', title: 'Calendário', content: <SeasonDeco spot="home-advent" /> },
++      { id: 'checkin', title: 'Check-in', content: (on('checkin') && (
++      <div className="card tap-host checkin-card">
++        <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
++          action={<Icon name="chevronRight" className="chev" />} />
++      </div>
 +    )) },
 +      { id: 'welcome', title: 'Boas-vindas', content: (!S.routines.length && !S.active && (
        <div className="card">
@@ -125,7 +117,28 @@ index df7030e..6ae9683 100644
 -        (components/StreakRule.jsx). */}
 -    {on('motivation') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
 -
--    {on('body') && S.showWeightCard !== false && <div className="card">
+-    {/* The streak opens its calendar from its text (CardHead open); the weekly-sets line and the
+-        party banner are buttons of their own beside it, not inside a card that is a button. */}
+-    {/* The cards below the plan are yours to arrange: Customize at the end of the page
+-        (components/PageLayout.jsx). Each keeps its own rule for when it has something to say. */}
+-    <Arranged page="home" S={S} items={[
+-      // Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home.
+-      { id: 'recap', node: <RecapHomeCard S={S} /> },
+-      // What has rested and what is still recovering, kindly (lib/recovery-hint.js).
+-      { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
+-      // A deload week now or next, or a lighter week suggested (lib/deload-cycle.js).
+-      { id: 'deload', node: <DeloadCard S={S} /> },
+-      // This month's three challenges and how far you are (lib/challenges.js).
+-      { id: 'challenges', node: <ChallengesCard S={S} /> },
+-      // Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
+-      // arrival at the gym; folds away per user via the "Gym check-in" switch in Settings.
+-      { id: 'checkin', node: on('checkin') && (
+-        <div className="card tap-host checkin-card">
+-          <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
+-            action={<Icon name="chevronRight" className="chev" />} />
+-        </div>
+-      ) },
+-      { id: 'bodyweight', node: on('body') && <div className="card">
 +    )) },
 +      { id: 'progress', title: 'Progresso por exercício', content: <ExerciseProgress /> },
 +      { id: 'metrics', title: 'Tempo e calorias', content: <TrainingMetrics S={S} combined /> },
@@ -133,36 +146,34 @@ index df7030e..6ae9683 100644
        {/* one trailing action, Log; the goal lives with the goal line and the weigh-ins below (P2) */}
        <CardHead icon="scale" tint="var(--teal)" title={t('Body weight')} className="bw-head"
          action={<Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>} />
-@@ -295,11 +284,8 @@ export default function Home() {
+@@ -322,8 +311,8 @@ export default function Home() {
            : t("No weigh-ins yet. Log your weight to start the curve (we also ask before every workout).")}</div>
          <Button size="sm" variant="ghost" icon="target" className="bw-goal" style={{ marginTop: 6, ...(S.targetW ? { color: 'var(--gold-ink)' } : {}) }} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
        </>}
--    </div>}
--
--    {/* The streak opens its calendar from its text (CardHead open); the weekly-sets line and the
--        party banner are buttons of their own beside it, not inside a card that is a button. */}
--    {on('motivation') ? <div className="card tap-host streak-card">
+-    </div> },
+-      { id: 'streak', node: on('motivation') ? <div className="card tap-host streak-card">
 +    </div>) },
 +      { id: 'streak', title: 'Sequência de treinos', content: (on('motivation') ? <div className="card tap-host streak-card">
        <SeasonDeco spot="home-streak" />
        {/* in season, a Santa hat on the flame (components/Seasonal.jsx) */}
        <CardHead className="streak-head" glyph={<span className="streak-flame-wrap"><StreakFlame lit={streak.current > 0} /><SeasonDeco spot="streak-flame" /></span>}
-@@ -314,6 +300,12 @@ export default function Home() {
+@@ -338,8 +327,12 @@ export default function Home() {
        {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} />}
      </div>
        // Motivation off: no streak card, but the weekly sets line it carried keeps a card of its own.
--      : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div>}
+-      : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div> },
 +      : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div>) },
 +      { id: 'recap', title: 'Resumo da semana e mês', content: (<RecapHomeCard S={S} />) },
 +      { id: 'wrapped', title: 'Resumo do ano', content: (on('motivation') && <WrappedHomeCard S={S} />) },
 +      { id: 'recovery', title: 'Recuperação', content: (on('health') && <RecoveryHint S={S} />) },
 +      { id: 'deload', title: 'Semana de recuperação', content: (<DeloadCard S={S} />) },
 +      { id: 'challenges', title: 'Desafios', content: (<ChallengesCard S={S} />) }
-+    ]} />
+     ]} />
+-    <CustomizeLink page="home" />
    </div>
  }
 diff --git a/frontend/src/views/Stats.jsx b/frontend/src/views/Stats.jsx
-index 2be11d4..764794b 100644
+index ccf7c66..bc83351 100644
 --- a/frontend/src/views/Stats.jsx
 +++ b/frontend/src/views/Stats.jsx
 @@ -1,3 +1,5 @@
@@ -171,7 +182,7 @@ index 2be11d4..764794b 100644
  import { useEffect, useMemo, useRef, useState } from 'react'
  import { scrollToTop } from '../lib/scroll-top.js'
  import { useNavigate } from 'react-router-dom'
-@@ -576,10 +578,13 @@ export function StatsIndex({ sections }) {
+@@ -585,7 +587,9 @@ export function StatsIndex({ sections }) {
    </nav>
  }
  
@@ -181,15 +192,10 @@ index 2be11d4..764794b 100644
 +export default function Stats({ progressOnly = false }) {
    const nav = useNavigate()
    // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
--  const S = countedS(useStore(s => s.S))
-+  const rawS = useStore(s => s.S)
-+  const S = countedS(rawS)
-   const photoUser = useStore(s => s.user)
-   const photoConfig = useStore(s => s.config)
-   const [range, setRange] = useState(90)
-@@ -909,6 +914,74 @@ export default function Stats() {
+   // What only says you trained that day, the Activity heatmap by time and Recent workouts, reads
+@@ -934,6 +938,74 @@ export default function Stats() {
      <div className="sect-b stats-links" data-stats-links>{linkRows}</div>
-   </>
+   </div>
  
 +  const progressCard = (<div className="card" data-tour="stats-records">
 +      <SeasonDeco spot="stats-peek" />
@@ -262,20 +268,20 @@ index 2be11d4..764794b 100644
    return <>
      <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
        <div className="row" style={{ gap: 8 }}>
-@@ -965,6 +1038,8 @@ export default function Stats() {
-       <div className="list">{recent.map(w => <WorkoutRow key={w.id} w={w} onClick={() => workoutDetailSheet(w)} />)}</div>
-     </>}
+@@ -991,6 +1063,8 @@ export default function Stats() {
+     </div> },
+     ]} />
  
-+    <div className="aurora-stats-summary"><WeeklyGoals S={rawS} /><TrainingMetrics S={rawS} /></div>
-+    <p className="small muted"><a href="https://github.com/marlima10/aurora-lab/tree/v53.0.0/docker/server/opengym" target="_blank" rel="noopener noreferrer">Código desta versão</a></p>
-     </section>
++    <div className="aurora-stats-summary"><WeeklyGoals S={logS} /><TrainingMetrics S={logS} /></div>
++    <p className="small muted"><a href="https://github.com/marlima10/aurora-lab/tree/aurora-5.9.0/docker/server/opengym" target="_blank" rel="noopener noreferrer">Código desta versão</a></p>
+     </section>}
  
-     {bodyOn && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
-@@ -993,72 +1068,7 @@ export default function Stats() {
- 
+     {bodyOn && !gone('body') && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
+@@ -1020,72 +1094,7 @@ export default function Stats() {
      <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
        <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
--    <div className="card" data-tour="stats-records">
+     <Arranged page="stats" S={S} items={[
+-      { id: 'progress', node: <div className="card" data-tour="stats-records">
 -      <SeasonDeco spot="stats-peek" />
 -      <h2>{t('Exercise progress')}</h2>
 -      {exHist.length ? <>
@@ -296,14 +302,14 @@ index 2be11d4..764794b 100644
 -          {rangeTooShort
 -            ? <div className="empty small">{t('Fewer than two workouts in this period. Pick a longer one.')}</div>
 -            : onSets
--            ? <LineChart points={perSetChart.anchors} series={perSetChart.series} h={150} unit={perSet.metric === 'reps' ? t('reps') : XS.unit} />
+-            ? <LineChart points={perSetChart.anchors} series={perSetChart.series} h={150} unit={perSet.metric === 'reps' ? t('reps') : XS.unit} ariaLabel={exChartName} />
 -            : onRel
--            ? <LineChart points={relChartPts} h={150} unit="% BW" />
+-            ? <LineChart points={relChartPts} h={150} unit="% BW" ariaLabel={exChartName} />
 -            : onMax
--            ? <LineChart points={maxChartPts} h={150} unit={t('reps')} />
+-            ? <LineChart points={maxChartPts} h={150} unit={t('reps')} ariaLabel={exChartName} />
 -            : onEff
--            ? <LineChart points={effPts} h={150} unit={hd} color="var(--gold-ink)" invert={kind === 'rir'} yHint={{ hi: t('Harder') }} tickPrefix={hd + ' '} />
--            : <LineChart points={chartPts} h={150} unit={exUnit} />}
+-            ? <LineChart points={effPts} h={150} unit={hd} color="var(--gold-ink)" invert={kind === 'rir'} yHint={{ hi: t('Harder') }} tickPrefix={hd + ' '} ariaLabel={exChartName} />
+-            : <LineChart points={chartPts} h={150} unit={exUnit} ariaLabel={exChartName} />}
 -        </div>
 -        {exLegend && <ChartLegend className="ex-legend" items={perSetChart.ns.map(n => ({ key: n, mark: 'dot', color: SET_COLORS[n - 1], label: t('Set {0}', n) }))} />}
 -        <div className="small ex-cap">
@@ -340,8 +346,8 @@ index 2be11d4..764794b 100644
 -          </div>
 -        })}</div>
 -      </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
--    </div>
-+    {progressCard}
-     {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} />}
-     {/* Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in. */}
-     {workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} />}
+-    </div> },
++      { id: 'progress', node: progressCard },
+       { id: 'muscles', node: (workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} /> },
+       // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
+       { id: 'strength', node: workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} /> },

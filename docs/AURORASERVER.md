@@ -273,7 +273,7 @@ Desde a 39.0.0, OctoPrint e câmera foram retirados; não configure seus disposi
 
 ### Cópia externa criptografada via Tailscale
 
-O timer `aurora-offsite.timer` confere o backup local a cada 30 minutos. O serviço publica uma cópia age depois que o backup e a restauração local apontam para o mesmo arquivo verificado. A tarefa **AuroraLAB Offsite Backup** recebe a cópia no Windows às 07h30 e 22h30 e ao entrar na conta. O PC precisa estar ligado, com uma sessão Windows ativa e acesso ao Aurora Server via Tailscale.
+O timer `aurora-offsite.timer` confere o backup local a cada 30 minutos. O serviço publica uma cópia age depois que o backup e a restauração local apontam para o mesmo arquivo verificado. A tarefa **AuroraLAB Offsite Backup** recebe a cópia no Windows às 07h30 e 22h30 e ao entrar na conta. O PC precisa estar ligado, com uma sessão Windows ativa e acesso ao Aurora Server via Tailscale. A tarefa usa Python 3.13 instalado na conta Windows. A transferência via SFTP conserva arquivos .age.partial para retomar uma cópia interrompida. O recibo só é atualizado depois da verificação de integridade.
 
 A chave pública fica no servidor em `/opt/aurora-offsite/recipient.txt`. A chave privada fica na conta do titular no PC, em `%LOCALAPPDATA%\AuroraLAB\Backup\identity.agekey`. Guarde uma segunda cópia da identidade em mídia protegida fora do servidor. Para recuperar em outro computador, copie a identidade para um diretório privado, use-a com `age -d -i identity.agekey` e confira o SHA-256 do arquivo descriptografado. A chave pública sozinha só permite criptografar.
 

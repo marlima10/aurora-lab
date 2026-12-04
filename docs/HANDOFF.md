@@ -153,3 +153,11 @@
 - **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
 
 - **Implementação da AUR-040** — O OpenAI Codex acrescentou oito testes do modo por pacote ao Docker simulado, totalizando 12 testes do deploy em Python 3.12. Uma mutação descartável que ignorava o hash do manifesto provocou a falha esperada. O guia registra Python 3.11 como mínimo e descreve as conferências quando a sessão SSH não tem sudo. O sudo por SSH está disponível quando autorizado. Nenhuma mudança no script de produção.
+
+- **04/12/2026 — Escopo da 5.9.** Rafael incluiu a recuperação do backup externo, o ajuste das permissões na raiz de produção e a atualização dos oito componentes inventariados. AUR-041 a AUR-043 registradas como pendentes.
+
+- **AUR-041 a AUR-043 em execução.** A raiz de produção passou de modo 777 para 755, sem mudança recursiva. Os volumes graváveis declarados pelos contêineres estão em subdiretórios distintos. Compose validado e serviços mantidos ativos. No PC, o Python do agendamento foi substituído por Python 3.13.17 independente do Codex. A recepção ganhou transferência retomável e a restauração da cópia mais recente está em validação.
+
+- **5.9 em preparação.** Os digests foram conferidos. O patch do openGym foi reaplicado sobre 1.4.6 preservando os painéis Aurora e as mudanças de acessibilidade e estatísticas do upstream. Build do frontend e da API, testes Vitest no build isolado, verificação do Compose e login e refeições do Mealie 3.32.0 passaram. O Docker Engine 29.10.1 está disponível no APT, com os pacotes baixados. A produção ainda está na 5.8.0 enquanto o backup externo completo está em transferência.
+
+- **Implantação 5.9.** A cópia externa de 30/11 foi recuperada no PC e seis bancos SQLite passaram na verificação isolada. A transferência nova usa SFTP retomável e o script do agendamento usa o Python 3.13.17 instalado no PC. Os oito componentes foram atualizados após um backup local novo com restauração isolada. Portainer, Docker e Tailscale tiveram cópias de retorno dedicadas. A conexão SSH voltou após a troca de Tailscale e o reinício do Docker. AUR-041 segue aberta até conferir o recibo e a restauração da cópia nova.
