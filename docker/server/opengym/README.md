@@ -1,7 +1,7 @@
 # openGym AuroraLAB — gráficos de treino
 
-Personalização do frontend openGym 1.4.5, upstream AGPL-3.0-or-later:
-https://github.com/DuarteSantos8/openGym/tree/2d70e026effc6602f513555166a97443520f0572
+Personalização do frontend openGym 1.4.6, upstream AGPL-3.0-or-later:
+https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb
 
 `Dockerfile` obtém exatamente esse commit em checkout esparso, aplica `charts.patch` e acrescenta os arquivos legíveis em `frontend/`. Instala pelo package-lock upstream, sem scripts de pós-instalação. A imagem final herda o frontend oficial fixado por digest, incluindo suas mídias licenciadas, proxy e usuário sem privilégios; troca somente o bundle compilado. O backend parte da API oficial da mesma versão; o overlay de autenticação acrescenta o SSO AuroraLAB com verificação exata do arquivo server.js. Não há dados pessoais no contexto.
 

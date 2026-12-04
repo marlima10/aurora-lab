@@ -100,7 +100,9 @@ def publish(args):
 
 def receive(args):
     destination = args.root
-    ssh = ['ssh', '-F', str(args.ssh_config), '-o', 'BatchMode=yes', 'AuroraServer']
+    transport = ['-F', str(args.ssh_config), '-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=15',
+                 '-o', 'ServerAliveCountMax=3']
+    ssh = ['ssh', *transport, 'AuroraServer']
     metadata = json.loads(subprocess.check_output([*ssh, 'cat', '/var/lib/aurora-offsite/latest.json']))
     validate(metadata)
     name = metadata['archive']
@@ -122,8 +124,7 @@ def receive(args):
                     if any(character in local for character in '"\r\n'):
                         raise ValueError('Caminho de destino inválido para SFTP')
                     command = f'get -a /var/lib/aurora-offsite/{encrypted.name} "{local}"\n'
-                    subprocess.run(['sftp', '-F', str(args.ssh_config), '-o', 'BatchMode=yes',
-                                    '-b', '-', 'AuroraServer'], input=command, text=True,
+                    subprocess.run(['sftp', *transport, '-b', '-', 'AuroraServer'], input=command, text=True,
                                    check=True, timeout=7200)
                 if candidate.stat().st_size != metadata['bytes']:
                     raise ValueError('Cópia criptografada incompleta')
