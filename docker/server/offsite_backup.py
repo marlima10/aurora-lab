@@ -112,18 +112,30 @@ def receive(args):
     if receipt.get('archive') != name or not encrypted.exists() or encrypted.stat().st_size != metadata['bytes'] or receipt.get('tested_month') != month:
         with tempfile.TemporaryDirectory(prefix='verify-', dir=destination) as directory:
             temporary = Path(directory)
-            candidate = temporary / encrypted.name
-            if not encrypted.exists() or encrypted.stat().st_size != metadata['bytes'] or receipt.get('archive') != name:
-                with candidate.open('wb') as output:
-                    subprocess.run([*ssh, 'cat', '/var/lib/aurora-offsite/' + encrypted.name], stdout=output, check=True, timeout=600)
+            candidate = encrypted
+            if not encrypted.exists() or encrypted.stat().st_size != metadata['bytes']:
+                candidate = encrypted.with_suffix('.age.partial')
+                if candidate.exists() and candidate.stat().st_size > metadata['bytes']:
+                    candidate.unlink()
+                if not candidate.exists() or candidate.stat().st_size != metadata['bytes']:
+                    local = candidate.as_posix()
+                    if any(character in local for character in '"\r\n'):
+                        raise ValueError('Caminho de destino inválido para SFTP')
+                    command = f'get -a /var/lib/aurora-offsite/{encrypted.name} "{local}"\n'
+                    subprocess.run(['sftp', '-F', str(args.ssh_config), '-o', 'BatchMode=yes',
+                                    '-b', '-', 'AuroraServer'], input=command, text=True,
+                                   check=True, timeout=7200)
                 if candidate.stat().st_size != metadata['bytes']:
                     raise ValueError('Cópia criptografada incompleta')
-            else:
-                candidate = encrypted
             plaintext = temporary / name
-            subprocess.run([args.age, '-d', '-i', args.key, '-o', plaintext, candidate], check=True)
-            if digest(plaintext) != metadata['sha256']:
-                raise ValueError('SHA-256 da cópia descriptografada divergiu')
+            try:
+                subprocess.run([args.age, '-d', '-i', args.key, '-o', plaintext, candidate], check=True)
+                if digest(plaintext) != metadata['sha256']:
+                    raise ValueError('SHA-256 da cópia descriptografada divergiu')
+            except (subprocess.CalledProcessError, ValueError):
+                if candidate != encrypted:
+                    candidate.unlink(missing_ok=True)
+                raise
             tested_month = receipt.get('tested_month')
             if tested_month != month:
                 subprocess.run([sys.executable, args.restore, plaintext, metadata['sha256'], '--report',

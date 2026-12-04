@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 5.9.0
+
+Atualiza o openGym, o Mealie, o Manyfold e a infraestrutura do Aurora Server. Adiciona retomada do backup externo no PC e restringe as permissões da raiz de produção. [Notas da versão](releases/RELEASE-5.9.md).
+
 ## 5.8.0
 
 Atualiza o Actual para 26.12.0 e adapta o login central ao novo bundle. [Notas da versão](releases/RELEASE-5.8.md).

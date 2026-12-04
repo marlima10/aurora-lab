@@ -28,7 +28,7 @@ services:
     logging: {driver: json-file, options: {max-size: 5m, max-file: '3'}}
   auth-gateway:
     build: ./docker/server/auth/gateway
-    image: auroralab-auth-gateway:25.0.0
+    image: auroralab-auth-gateway:5.9.0
     ports:
       - '0.0.0.0:80:8088'
       - '0.0.0.0:8088:8088'
@@ -70,7 +70,7 @@ services:
     build:
       context: ./docker/server/auth
       dockerfile: Dockerfile.mealie
-    image: auroralab-mealie-sso:5.7.0
+    image: auroralab-mealie-sso:5.9.0
     env_file: ./secrets/sso/mealie.env
     environment:
       REVERSE_PROXY_AUTH_ENABLED: 'true'
@@ -93,7 +93,7 @@ services:
     build:
       context: ./docker/server/auth
       dockerfile: Dockerfile.opengym
-    image: auroralab-opengym-api-sso:47.0.0
+    image: auroralab-opengym-api-sso:5.9.0
     env_file: ./secrets/sso/opengym.env
     environment: {AURORA_SSO_ENABLED: '1'}
   opengym-garmin:

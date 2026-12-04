@@ -1,6 +1,6 @@
 services:
   manyfold:
-    image: ghcr.io/manyfold3d/manyfold:0.153.0@sha256:f69029a8f21b76de0b1558f175de19009324f96e4ecd80143997e97174c08fa4
+    image: ghcr.io/manyfold3d/manyfold:0.154.4@sha256:f5fd40e90e21cbc91d5b0fe18f1e0d856edcbf06e14b328327806ebb854da0c2
     env_file: ./secrets/manyfold.env
     environment:
       DATABASE_ADAPTER: sqlite3
@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
     logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
   manyfold-redis:
-    image: redis:7.4-alpine@sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     user: '1000:1000'
     command: [redis-server, --save, '60', '1', --appendonly, 'no', --maxmemory, 128mb, --maxmemory-policy, noeviction]
     volumes: ['./data/manyfold-redis:/data']
