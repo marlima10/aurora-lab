@@ -121,7 +121,7 @@ POST em `/api/power` e `/fitness-api` tem limite por IP (`aurora_power_post`: 6/
 
 `data/auth/auth.sqlite3` guarda hashes de chaves e sessões, cadastros, permissões e auditoria; `secrets/sso/` guarda inventário, segredos de comunicação e chave inicial. Nenhum desses caminhos entra no Git. O preparador não altera a seleção Compose nem os bancos nativos e deixa as integrações bloqueadas até validação. Backup/restore incluem autenticação quando o overlay está ativo.
 
-`/auth/` serve a entrada e a conta; somente o administrador `aurora@server.local` acessa cadastro/geração/revogação. A chave tem 151 caracteres; o cookie central é HTTPS/HttpOnly e não chega aos aplicativos nativos. O gateway protege as nove interfaces (portal e oito apps), vincula identidades existentes e reserva o Fitness legado compartilhado ao administrador. SSH/SMB/clientes de máquina continuam independentes.
+O login central em /auth/ usa usuário e senha. O administrador aurora cadastra contas, define senhas e ajusta permissões. O cookie central continua HTTPS e HttpOnly. As identidades internas dos aplicativos e os proprietários de dados existentes são preservados durante a migração.
 
 O modo anterior, sem o overlay SSO, conserva seus acessos. A rede/portas descritas na seção anterior referem-se a esse modo base. Consulte [LOGIN-UNICO.md](LOGIN-UNICO.md) para migração e retorno e [REVISAO-24.md](REVISAO-24.md) para evidências e limites de homologação.
 
@@ -140,7 +140,7 @@ Na 26, `BoundedHTTPServer` mantém no máximo 24 trabalhadores, mas espera uma v
 
 Na release 27, `Store` aplica a migração versionada 1 em `schema_migrations`, acrescentando `users.deleted` sem trocar hashes ou sessões existentes. `/auth/delete` exige administrador, CSRF e origem válida; a exclusão marca o cadastro, desativa sua chave, encerra sessões e preserva vínculos para recuperação. A listagem omite excluídos; emitir outra chave para o mesmo e-mail restaura o cadastro. O administrador inicial não pode ser excluído.
 
-A interface usa diálogos acessíveis para confirmação e exibição da chave. As chaves emitidas nesta página ficam apenas em um `Map` em memória, permitindo “Ver chave gerada” até sair/recarregar. Nunca são salvas em localStorage, banco ou logs. `checks/admin_ui_check.js` usa jsdom 30.1.3 com respostas fictícias e simulação apenas da camada de diálogo, não implementada nessa biblioteca.
+A interface confirma revogações e exclusões em diálogos. A API de cadastro não devolve a senha, e a listagem mostra apenas o usuário e o estado da conta. checks/admin_ui_check.js testa o cadastro, o login, a restrição do Cockpit e a ausência da tela de geração.
 
 Na 28, a interface posiciona `#admin` antes de `#account` depois de confirmar a sessão administrativa. `#users`, `#user-count`, `#users-state` e `#refresh-users` apresentam listagem, contagem e atualização no topo. Uma falha mantém os últimos dados disponíveis e mostra erro/retry na própria seção. O formulário preserva seu ID e contrato em `details#registration`. A captura de `invalid` apresenta uma indicação para campos obrigatórios, sem enviar cadastro incompleto. Não há mudança de esquema ou backend nesta versão.
 
@@ -225,3 +225,13 @@ As preferências `backgroundMode`, `backgroundImages` e `backgroundSeconds` este
 POST `/auth/mirror/agenda` exige sessão, CSRF e origem exata. A fachada `docker/server/auth/mirror.py` envia `identity` e `mealieIdentity` dos grants da sessão e ignora qualquer identidade enviada pelo cliente. O tempo limite da consulta à agenda é de 35 s; as demais consultas mantêm 20 s. Cada fonte tem cache de 60 s, separado por fonte, identidade, período e dia corrente. Uma fonte sem grant aparece como `unauthorized` e uma fonte com falha aparece como `unavailable`, sem descartar as demais.
 
 `mirror-api` passa a usar também a rede `mealie`, de modo que `compose.mirror.yaml` só é válido junto com `compose.mealie.yaml` e `compose.opengym.yaml`. `docker/server/mirror/prepare.py` grava `mealieSecret` em `secrets/mirror.json`. Se `secrets/sso/apps.json` não tiver a entrada `mealie`, o segredo fica vazio e a agenda trata a fonte como sem acesso, sem consultá-la. No MMM-Aurora, `dayRows` põe compromissos e lembretes à frente das fontes importadas, e `fitCalendar` move para **＋N** os itens que ficariam cortados no layout de altura fixa. Testes: `docker/server/mirror/test_agenda.py` e os casos de agenda em `docker/server/auth/test_auth.py`.
+
+### Perfis Família e Individual
+
+O portal central serve /auth/familia para consulta no tablet e /auth/individual para cada familiar configurar o compartilhamento. O auth monta a lista a partir da configuração privada e consulta os vínculos nativos vigentes. O mirror-api guarda preferências no SQLite existente e entrega ao painel apenas uma projeção reduzida de eventos, treinos e refeições.
+
+A ativação usa o objeto _family em secrets/sso/apps.json. Configure tablet com o nome de usuário de uma conta central dedicada que tenha apenas o Portal, members com um mapa de nomes de usuário das contas centrais para os nomes exibidos no painel e mealAccount com o nome de usuário de um dos membros vinculado ao cardápio comum do Mealie. O administrador principal não pode ser usado como tablet. A conta do tablet deve ser criada em Acessos antes do primeiro login.
+
+O familiar escolhe em Perfil individual quais compromissos ficam privados, aparecem como Ocupado, mostram título e horário ou integram a agenda da casa. Os treinos planejados e a indicação de conclusão são opções separadas. A troca da identidade nativa do openGym exige que o compartilhamento de treinos seja ativado de novo. O painel atualiza a cada 30 segundos enquanto a sessão estiver válida.
+
+Antes de trocar o contêiner auth de produção, defina a senha de aurora de forma interativa no terminal do servidor usando server.py --set-admin-password com o banco da instalação. Em instalações novas, use server.py --initialize. Cadastre senhas para os demais usuários pelo painel. A migração deriva apelidos dos cadastros existentes, resolve coincidências com sufixos e mantém o vínculo interno de cada conta. Nunca passe a senha por argumento de linha de comando.

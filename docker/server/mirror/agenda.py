@@ -108,7 +108,9 @@ def collect(data, cfg, value, fetch):
         def load():
             if source=='meals':return meals(fetch,cfg[secret_key],identity,start,end)
             native=json.loads(fetch('http://opengym-api:3000/api/data',{'X-Aurora-Identity':identity,'X-Aurora-Proxy-Secret':cfg[secret_key]}))
-            if not isinstance(native.get('state'),dict):raise ValueError('Resposta inválida.')
+            if isinstance(native,dict) and 'state' in native and native['state'] is None and native.get('rev') == 0:
+                return []
+            if not isinstance(native,dict) or not isinstance(native.get('state'),dict):raise ValueError('Resposta inválida.')
             return workouts(native['state'],start,end,today)
         try:
             records=data.cached(('agenda',source,identity,start.isoformat(),end.isoformat(),today),60,load)

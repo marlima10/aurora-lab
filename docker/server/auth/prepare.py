@@ -4,6 +4,7 @@ The root operator supplies an explicit native-identity mapping. This is a prepar
 step, not an installer: native adapters must pass their probes before publication.
 """
 import argparse
+import getpass
 import json
 import os
 from pathlib import Path
@@ -58,7 +59,7 @@ def prepare(root, mapping_file):
     data.chmod(0o700)
     config_path = private / 'apps.json'
     existing = json.loads(config_path.read_text()) if config_path.exists() else {}
-    result = {}
+    result = {key: value for key, value in existing.items() if key.startswith('_')}
     initial = json.loads((root / 'secrets/apps23-initial.json').read_text())
     for app, inventory in native.items():
         prior = existing.get(app, {})
@@ -94,20 +95,19 @@ def prepare(root, mapping_file):
     nginx = nginx.replace('server {\n', 'server {\n    proxy_set_header X-Aurora-Monitor-Secret "' + monitor_key + '";\n', 1)
     write_private(private / 'portal-nginx.conf', nginx)
     store = Store(data / 'auth.sqlite3')
-    key_path = private / 'admin-initial.key'
     with store.db() as db:
         initialized = bool(db.execute('SELECT 1 FROM users LIMIT 1').fetchone())
     if not initialized:
-        if key_path.exists():
-            raise ValueError('Chave inicial existente sem banco; revise antes de recuperar.')
-        key = store.initialize()
+        if not os.isatty(0):
+            raise ValueError('Execute em um terminal interativo para definir a senha inicial.')
+        password = getpass.getpass('Senha para aurora: ')
+        if password != getpass.getpass('Confirme a senha: '):
+            raise ValueError('As senhas não coincidem.')
+        store.initialize(password)
         with store.db() as db:
             for app, identity in grants.items():
                 db.execute('INSERT INTO grants VALUES(?,?,?)', (ADMIN_EMAIL, app, identity))
             store.audit(db, 'local-bootstrap', 'map-native-identities', ADMIN_EMAIL)
-        write_private(key_path, ADMIN_EMAIL + '\n' + key + '\n')
-    elif not key_path.exists():
-        raise ValueError('Banco já existe sem registro inicial; não rotacionar automaticamente.')
     if hasattr(os, 'chown'):
         os.chown(data, 65534, 65534)
         os.chown(data / 'auth.sqlite3', 65534, 65534)
@@ -115,7 +115,7 @@ def prepare(root, mapping_file):
     write_private(private / 'cockpit/cockpit.conf', config)
     for path in (Path(__file__).parent / 'host').iterdir():
         write_private(private / 'host' / path.name, path.read_text().replace('@LOCAL_USER@', local))
-    return {'prepared': True, 'native_identities_mapped': len(native), 'admin_email': ADMIN_EMAIL, 'key_file': str(key_path),
+    return {'prepared': True, 'native_identities_mapped': len(native), 'admin_username': 'aurora',
             'apps_validated': sorted(app for app in native if result[app]['ready']), 'production_configuration_changed': False,
             'notice': 'Não ativa SSO; valide adaptadores e siga o plano de migração/retorno.'}
 

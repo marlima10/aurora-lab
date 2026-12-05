@@ -197,7 +197,7 @@
   fetch('/auth/session', { cache: 'no-store', credentials: 'same-origin' }).then(async response => {
     if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) return;
     const session = await response.json();
-    if (typeof session.admin !== 'boolean' || !session.email) return;
+    if (typeof session.admin !== 'boolean' || !session.username) return;
     centralSession = session; adminKey = session.admin ? 'central-session' : '';
     const label = $('powerAdminKey').closest('label');
     label.hidden = true;

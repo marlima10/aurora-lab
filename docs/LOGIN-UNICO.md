@@ -4,27 +4,33 @@
 
 Implementação introduzida na release 24 e migrada/validada no AuroraServer na release 25. Em outras instalações, não é ativada ao atualizar o portal. É necessário validar cada integração antes de trocar os acessos ativos. `ready: false` bloqueia o aplicativo; não use `true` como atalho para pular testes.
 
-O usuário entra com e-mail e chave de 151 caracteres no HTTPS principal. A mesma sessão autoriza aplicativos no mesmo hostname, em portas diferentes. A sessão dura até 12 horas. O administrador tem o atalho 👥 Gestão de usuários na página principal; usuários comuns não veem esse atalho e não acessam a API administrativa. Não há envio automático de e-mails: o administrador copia a nova chave e a distribui ao titular.
+O usuário entra com nome de usuário e senha no HTTPS principal. A sessão autoriza os aplicativos permitidos no mesmo hostname e dura até 12 horas. O administrador tem o atalho Gestão de usuários.
 
-Somente `aurora@server.local` cadastra, gera/renova, copia no momento da geração e revoga chaves. O banco guarda hashes. Renovar a chave encerra sessões existentes daquele cadastro. O botão “Sair de todos os aplicativos” encerra a sessão central do navegador atual; não encerra sessões de outros aparelhos.
+Os administradores cadastram usuários, definem senhas e revogam acessos. A conta inicial `aurora` gerencia as demais contas administrativas e a permissão do Cockpit. O banco guarda hashes scrypt com salt individual. A troca de senha invalida as sessões da conta. Sair encerra a sessão central do navegador atual.
+
+## Perfis Individual e Tablet
+
+No arquivo privado `secrets/sso/apps.json`, `_administrators` lista os nomes de usuário dos administradores adicionais. Dentro de `_family`, `members` associa os nomes de usuário aos nomes que aparecem no painel, `tablets` lista as contas que só acessam `/auth/familia`, e `mealAccounts` lista os membros cujos vínculos ativos com o Mealie podem fornecer refeições. Quando duas contas do Mealie consultam o mesmo cardápio, o painel exibe cada refeição uma vez. As configurações antigas `tablet` e `mealAccount` também são aceitas.
+
+No Perfil individual, cada pessoa escolhe quais compromissos e treinos compartilha. No painel Família, o seletor **Pessoa** mostra os treinos compartilhados de uma pessoa ou o somatório de todos para **Hoje** ou **Semana**. O cardápio da casa continua visível ao filtrar por pessoa.
 
 ## Preparação sem ativação
 
 1. Faça backup verificado, registre a configuração Compose/Tailscale e mantenha o SSH por chave funcionando. Não remova volumes nem substitua `.env`, `secrets/` ou `data/`.
-2. Requer Compose com suporte a `!reset`/`!override` (2.24.4 ou posterior), HTTPS privado existente, as contas nativas e a imagem HomeBoard fixada já construída.
+2. Requer Compose com suporte a `!reset`/`!override` (2.24.4 ou posterior), HTTPS privado existente e as contas nativas dos aplicativos.
 3. Crie como root um inventário privado fora do Git, com `apps` e `admin_grants`. O inventário contém os cinco aplicativos: `manyfold`, `mealie`, `actual`, `opengym`, `cockpit`.
 4. Para cada aplicativo, `identities` é um objeto de identificadores existentes; `labels` contém nomes legíveis. Manyfold/Mealie usam e-mail existente; openGym usa IDs internos; Actual usa um identificador de acesso à instância compartilhada. Cockpit usa a conta Debian existente, sem mapear `root`.
-5. Para HA, os valores de `identities` são aliases únicos do bloco `198.18.0.0/24`, por exemplo `198.18.0.10`; nos demais aplicativos os valores podem repetir o identificador. `admin_grants` escolhe uma identidade existente em cada aplicativo. Conferir essas escolhas significa autorizar acesso àqueles dados.
+5. Em `identities`, os valores podem repetir o identificador. `admin_grants` escolhe uma identidade existente em cada aplicativo. Conferir essas escolhas significa autorizar acesso àqueles dados.
 
-Exemplo estrutural parcial (o inventário real deve incluir os oito aplicativos):
+Exemplo estrutural parcial (o inventário real deve incluir os cinco aplicativos):
 
 ```json
 {
   "apps": {
     "opengym": {"identities": {"ID_EXISTENTE": "ID_EXISTENTE"}, "labels": {"ID_EXISTENTE": "Meu perfil"}},
-    "homeassistant": {"identities": {"UUID_EXISTENTE": "198.18.0.10"}}
+    "mealie": {"identities": {"CONTA_INTERNA": "CONTA_INTERNA"}}
   },
-  "admin_grants": {"opengym": "ID_EXISTENTE", "homeassistant": "UUID_EXISTENTE"}
+  "admin_grants": {"opengym": "ID_EXISTENTE", "mealie": "CONTA_INTERNA"}
 }
 ```
 
@@ -34,7 +40,7 @@ Execute na raiz real da instalação:
 sudo python3 docker/server/auth/prepare.py --root "$PWD" --mappings /CAMINHO/PRIVADO/inventario.json
 ```
 
-O resultado informa o caminho privado da chave, sem imprimi-la. A preparação é idempotente e não renova automaticamente o administrador existente. Copie a chave inicial por canal privado. Nunca inclua o arquivo em uma issue, PR, release ou imagem Docker.
+Em uma instalação nova, informe a senha inicial no terminal interativo quando solicitado. Para migrar uma instalação existente, use o novo server.py com --set-admin-password no banco da instalação antes de trocar o serviço ativo. Faça isso com a conta que executa auth e com um backup verificado. Depois, defina senhas das demais contas no painel.
 
 A senha atual do Actual deve corresponder à credencial privada usada na preparação. Se ela foi alterada desde a instalação, revise a origem privada antes de preparar; não redefina a senha nem o orçamento para fazer o teste passar.
 
@@ -100,7 +106,7 @@ O cache PWA 25 verifica a sessão antes da instalação: usuários comuns não t
 
 A [release 25](releases/RELEASE-25.md) registra a aceitação real e os limites da migração, sem publicar dados ou credenciais.
 
-## Gestão de usuários — release 27
+## Histórico — Gestão de usuários na release 27
 
 Depois de cadastrar ou renovar, uma janela abre com a chave completa, e-mail destinatário, campo selecionável e botão Copiar chave. Fechar limpa o campo; a lista oferece Ver chave gerada enquanto essa página continua aberta. Recarregar, sair ou navegar limpa a memória da página. Chaves antigas não podem ser recuperadas do hash; use Gerar nova chave para substituí-las. O botão de renovação na lista mantém as permissões atuais e encerra a chave/sessões antigas. A confirmação na própria página permite cancelar antes de qualquer alteração.
 

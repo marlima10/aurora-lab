@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Família · Aurora LAB</title>
+
+  <link rel="stylesheet" href="/auth/family.css">
+  <script src="/auth/family.js" defer></script>
+</head>
+<body>
+<main>
+  <header><nav id="links" aria-label="Perfis"></nav><h1 id="title">Aurora LAB</h1></header>
+  <p id="status" role="status"></p>
+  <section id="family" hidden aria-label="Agenda da família">
+    <div class="toolbar">
+      <button type="button" id="today" aria-pressed="true">Hoje</button>
+      <button type="button" id="week" aria-pressed="false">Semana</button>
+      <label>Pessoa <select id="person"></select></label>
+    </div>
+    <p id="training-total" aria-live="polite"></p>
+    <div id="agenda"></div>
+  </section>
+  <section id="individual" hidden>
+    <h2>Compartilhamento com a família</h2>
+    <form id="training">
+      <label><input type="checkbox" name="planned"> Mostrar nomes dos treinos planejados</label>
+      <label><input type="checkbox" name="completed"> Mostrar que concluí um treino</label>
+      <button type="submit">Salvar preferências</button>
+    </form>
+    <h2>Compromissos</h2>
+    <div id="events"></div>
+  </section>
+</main>
+</body>
+</html>

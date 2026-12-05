@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 5.9.1
+
+Atualiza o login central para usuário e senha. Adiciona os perfis Individual e Tablet, com cardápio compartilhado do Mealie e seleção de treinos do OpenGym por pessoa ou pelo total da família. [Notas da versão](releases/RELEASE-5.9.1.md).
+
 ## 5.9.0
 
 Atualiza o openGym, o Mealie, o Manyfold e a infraestrutura do Aurora Server. Adiciona retomada do backup externo no PC e restringe as permissões da raiz de produção. [Notas da versão](releases/RELEASE-5.9.md).

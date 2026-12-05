@@ -47,6 +47,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-041 | Release 5.9 · Regularizar e testar a restauração do backup externo no PC | Alta | OpenAI Codex | AUR-030 | Concluída |
 | AUR-042 | Release 5.9 · Restringir as permissões da raiz de produção | Alta | OpenAI Codex | Inventário dos serviços que escrevem na raiz | Concluída |
 | AUR-043 | Release 5.9 · Atualizar os oito componentes do Aurora Server com versões disponíveis | Alta | OpenAI Codex | Backup local e recuperação externa verificados | Concluída |
+| AUR-044 | Perfis Família e Individual com agenda e compartilhamento de treinos | Alta | OpenAI Codex | Conferência no tablet físico confirmada por Rafael | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 

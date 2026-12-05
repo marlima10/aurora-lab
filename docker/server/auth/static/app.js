@@ -5,16 +5,7 @@
   let session = null;
   let registrationReady = false;
   let adminOnlyApps = new Set(['cockpit']);
-  const issuedKeys = new Map();
   function status(text, error=false) { $('status').textContent=text; $('status').classList.toggle('error',error); }
-  function hideKey() { $('new-key').value=''; $('key-feedback').textContent=''; if($('generated').open)$('generated').close(); }
-  function showKey(email, key) {
-    if(typeof key!=='string'||!/^[A-Za-z0-9_-]{151}$/.test(key))throw Error('O servidor não devolveu uma chave válida. Tente renovar a chave.');
-    issuedKeys.set(email.toLowerCase(),key);
-    $('key-email').textContent=email;$('new-key').value=key;$('key-feedback').textContent='';
-    if(!$('generated').open)$('generated').showModal();
-    $('new-key').focus();$('new-key').select();
-  }
   let confirmPending = null;
   function confirmAction(message) {
     $('confirm-message').textContent=message;
@@ -31,12 +22,12 @@
     status(message,error);
   }
   function syncRegistrationPermissions() {
-    const target=$('issue-form').elements.email.value.trim().toLowerCase();
+    const target=$('issue-form').elements.username.value.trim().toLowerCase();
     for(const check of $('permissions').querySelectorAll('input[type=checkbox]')) {
       const row=check.closest('.permission'),select=row.querySelector('select'),note=row.querySelector('.permission-note');
-      const reserved=adminOnlyApps.has(check.dataset.app)&&target!=='aurora@server.local';
+      const reserved=adminOnlyApps.has(check.dataset.app)&&target!=='aurora';
       const available=check.dataset.available==='true';
-      check.disabled=!registrationReady||!available||reserved;
+      check.disabled=!registrationReady||!available||reserved||!$('issue-form').elements.setGrants.checked;
       if(check.disabled)check.checked=false;
       select.disabled=check.disabled||!check.checked;select.required=!select.disabled;
       note.textContent=reserved?'Reservado ao administrador principal.':!available?'Nenhuma identidade disponível.':'';
@@ -64,14 +55,12 @@
     $('users-state').textContent=data.users.length===1?'1 usuário cadastrado.':data.users.length+' usuários cadastrados.';
     for (const user of data.users) {
       const row=document.createElement('div');row.className='user';
-      const name=document.createElement('span');name.textContent=user.email+(user.email==='aurora@server.local'?' · Administrador principal':'')+(user.enabled?' · Ativo':' · Revogado');row.append(name);
-      if (user.email!=='aurora@server.local') {
+      const name=document.createElement('span');name.textContent=user.username+(user.username==='aurora'?' · Administrador principal':'')+(user.enabled?(user.password_set?' · Ativo':' · Falta definir a senha'):' · Revogado');row.append(name);
+      if (user.username!=='aurora') {
         const actions=document.createElement('div');actions.className='user-actions';
         function action(label, run, danger=false){const button=document.createElement('button');button.type='button';button.className='secondary'+(danger?' danger':'');button.textContent=label;button.addEventListener('click',async()=>{button.disabled=true;try{await run()}catch(e){status(e.message,true)}finally{button.disabled=false}});actions.append(button);}
-        if(issuedKeys.has(user.email))action('Ver chave gerada',()=>showKey(user.email,issuedKeys.get(user.email)));
-        action('Gerar nova chave',async()=>{if(!await confirmAction('Gerar uma nova chave para '+user.email+'? A chave e as sessões anteriores serão encerradas. As permissões serão mantidas.'))return;const result=await request('issue',{email:user.email});showKey(user.email,result.key);status('Nova chave gerada. Copie na janela aberta.');await users();});
-        if(user.enabled)action('Revogar acesso',async()=>{if(!await confirmAction('Revogar as sessões e a chave de '+user.email+'?'))return;await request('revoke',{email:user.email});issuedKeys.delete(user.email);await users();status('Acesso revogado para novas requisições.');});
-        action('Excluir usuário',async()=>{if(!await confirmAction('Excluir o cadastro de '+user.email+'? O acesso será encerrado. Os dados dos aplicativos serão preservados.'))return;await request('delete',{email:user.email});issuedKeys.delete(user.email);await users();status('Usuário excluído da lista e acesso encerrado.');},true);
+        if(user.enabled)action('Revogar acesso',async()=>{if(!await confirmAction('Revogar as sessões de '+user.username+'?'))return;await request('revoke',{username:user.username});await users();status('Acesso revogado para novas requisições.');});
+        action('Excluir usuário',async()=>{if(!await confirmAction('Excluir o cadastro de '+user.username+'? O acesso será encerrado. Os dados dos aplicativos serão preservados.'))return;await request('delete',{username:user.username});await users();status('Usuário excluído da lista e acesso encerrado.');},true);
         row.append(actions);
       }
       $('users').append(row);
@@ -86,7 +75,11 @@
     catch { session=null; }
     $('login').hidden=Boolean(session);$('account').hidden=!session;$('admin').hidden=!session?.admin;
     if (!session) return;
-    $('identity').textContent=session.email;$('applications').replaceChildren();
+    if (session.tablet) { location.replace('/auth/familia'); return; }
+    $('identity').textContent=session.username;$('applications').replaceChildren();
+    if (session.familyMember) {
+      const link=document.createElement('a');link.href='/auth/individual';link.textContent='Perfil individual';$('applications').append(link);
+    }
     for (const app of Object.keys(session.grants)) {
       if (!apps[app]) continue;
       const link=document.createElement('a');link.href='/'+app;link.textContent=apps[app]+' ↗';$('applications').append(link);
@@ -115,52 +108,62 @@
     const note=document.createElement('small');note.className='permission-note';note.hidden=true;
     row.append(label,identityLabel,note);$('permissions').append(row);
   }
-  $('issue-form').elements.email.addEventListener('input',syncRegistrationPermissions);
-  $('issue-form').elements.email.addEventListener('change',syncRegistrationPermissions);
-  $('refresh-users').addEventListener('click',users);
-  $('issue-form').addEventListener('invalid',()=>registrationStatus('Confira o e-mail cadastrado e os campos obrigatórios.',true),true);
-  $('login-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type=submit]');button.disabled=true;status('Verificando acesso…');try{await request('login',{email:form.elements.email.value,key:form.elements.key.value});form.reset();await refresh();status('Sessão iniciada. Seus aplicativos autorizados estão disponíveis.')}catch(e){status(e.message,true)}finally{button.disabled=false}});
-  $('issue-form').addEventListener('submit',async event=>{
-    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button');
-    if(button.disabled||!registrationReady)return;
-    syncRegistrationPermissions();
-    const email=form.elements.email.value.trim().toLowerCase(),grants={};
-    for(const check of $('permissions').querySelectorAll('input[type=checkbox]:checked')){
-      if(!check.disabled)grants[check.dataset.app]=check.closest('.permission').querySelector('select').value;
-    }
-    button.disabled=true;registrationStatus('Confirme o cadastro na janela aberta.');
-    try {
-      if(!await confirmAction('Gerar uma chave para '+email+'? Se já existir, a chave e as sessões anteriores serão revogadas.')){
-        registrationStatus('Cadastro cancelado.');return;
-      }
-      registrationStatus('Salvando cadastro e gerando a chave…');hideKey();
-      const result=await request('issue',{email,grants});
-      showKey(email,result.key);
-      if(email===session.email)registrationStatus('Sua chave foi renovada. Copie agora; entre novamente com a nova chave.');
-      else {await users();registrationStatus('Cadastro concluído. A chave está na janela aberta; copie antes de sair.');}
-    } catch(error) { registrationStatus(error.message,true); }
-    finally {button.disabled=false;}
-  });
-  $('copy-key').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('new-key').value);$('key-feedback').textContent='Chave copiada.';status('Chave copiada.')}catch{$('new-key').focus();$('new-key').select();$('key-feedback').textContent='Use Ctrl+C ou a opção Copiar do aparelho.';status('Use Ctrl+C ou a opção Copiar do aparelho.')}});
-  $('clear-key').addEventListener('click',hideKey);
-  $('logout').addEventListener('click',async()=>{try{await request('logout',{});hideKey();issuedKeys.clear();session=null;await refresh();status('Sessão central encerrada.')}catch(e){status(e.message,true)}});
-  $('generated').addEventListener('cancel',event=>{event.preventDefault();hideKey();});
-  window.addEventListener('pagehide',()=>{hideKey();issuedKeys.clear();});
-  refresh().catch(e=>{registrationStatus(e.message,true);});
-})();
+  const form = $('issue-form');
+  form.elements.username.addEventListener('input', syncRegistrationPermissions);
+  form.elements.setGrants.addEventListener('change', syncRegistrationPermissions);
+  $('refresh-users').addEventListener('click', users);
 
-{
-  const key = document.querySelector('#login-form [name="key"]');
-  const count = document.getElementById('login-key-count');
-  const toggle = document.getElementById('toggle-login-key');
-  const updateCount = () => { count.textContent = `${key.value.length}/151`; };
-  key.addEventListener('input', updateCount);
-  document.getElementById('login-form').addEventListener('reset', () => { if (key.type === 'text') toggle.click(); queueMicrotask(updateCount); });
-  toggle.addEventListener('click', () => {
-    const visible = key.type === 'password';
-    key.type = visible ? 'text' : 'password';
-    toggle.setAttribute('aria-pressed', String(visible));
-    toggle.textContent = visible ? 'Ocultar chave' : 'Mostrar chave';
+  $('login-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const login = event.currentTarget, button = login.querySelector('button');
+    button.disabled = true;
+    try {
+      await request('login', {username: login.elements.username.value, password: login.elements.password.value});
+      login.reset();
+      await refresh();
+      status('Sessão iniciada.');
+    } catch (error) { status(error.message, true); }
+    finally { button.disabled = false; }
   });
-  updateCount();
-}
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    if (button.disabled || !registrationReady) return;
+    const username = form.elements.username.value.trim().toLowerCase();
+    const password = form.elements.password.value;
+    const payload = {username};
+    if (password) payload.password = password;
+    if (form.elements.setGrants.checked) {
+      payload.grants = {};
+      for (const check of $('permissions').querySelectorAll('input:checked:not(:disabled)')) {
+        payload.grants[check.dataset.app] = check.closest('.permission').querySelector('select').value;
+      }
+    }
+    if (!password && !payload.grants) {
+      registrationStatus('Preencha a senha ou selecione a atualização de permissões.', true);
+      return;
+    }
+    button.disabled = true;
+    try {
+      await request('issue', payload);
+      form.reset();
+      syncRegistrationPermissions();
+      if (username === session.username) {
+        session = null;
+        await refresh();
+        status('Conta atualizada. Entre novamente.');
+      } else {
+        await users();
+        registrationStatus('Usuário salvo.');
+      }
+    } catch (error) { registrationStatus(error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  $('logout').addEventListener('click', async () => {
+    try { await request('logout', {}); session = null; await refresh(); status('Sessão encerrada.'); }
+    catch (error) { status(error.message, true); }
+  });
+  refresh().catch(error => registrationStatus(error.message, true));
+})();

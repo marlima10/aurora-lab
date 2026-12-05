@@ -1,5 +1,6 @@
 """Private authentication service behind a validating reverse proxy; no public TCP listener."""
 import argparse
+import getpass
 import json
 import os
 import secrets
@@ -9,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from store import Store, AccessError, SESSION_SECONDS, ADMIN_EMAIL
+from store import Store, AccessError, SESSION_SECONDS, username
 from mirror import query as mirror_query, upload as mirror_upload, image as mirror_image, MAX_IMAGE_BYTES
 
 COOKIE = '__Host-aurora_session'
@@ -48,6 +49,25 @@ def handler(store, origin, assets=None, apps_config=None):
         raise ValueError('Configure a origem HTTPS exata, sem caminho.')
     assets = assets or Path(__file__).parent / 'static'
     apps_config = apps_config or {}
+
+    family = apps_config.get('_family', {})
+    configured_tablets = family.get('tablets', [])
+    if not isinstance(configured_tablets, list):
+        raise ValueError('Configure os tablets como uma lista de usuários.')
+    tablets = {username(account) for account in configured_tablets}
+    if family.get('tablet'):
+        tablets.add(username(family['tablet']))
+    members = {username(account): label for account, label in family.get('members', {}).items()}
+    if (tablets & ({'aurora'} | store.administrators | members.keys()) or len(members) > 12
+            or any(not isinstance(label, str) or not 1 <= len(label) <= 40 for label in members.values())):
+        raise ValueError('Configuração de família inválida.')
+
+    meal_accounts = family.get('mealAccounts', [])
+    if not isinstance(meal_accounts, list):
+        raise ValueError('Configure as contas Mealie como uma lista de usuários.')
+    meal_accounts = {username(account) for account in meal_accounts}
+    if family.get('mealAccount'):
+        meal_accounts.add(username(family['mealAccount']))
 
     upload_slots=threading.BoundedSemaphore(1)
 
@@ -90,9 +110,18 @@ def handler(store, origin, assets=None, apps_config=None):
             session = store.session(self.token())
             if csrf and not secrets.compare_digest(session['csrf'].encode(), self.headers.get('X-Aurora-CSRF', '').encode()):
                 raise AccessError('Confirmação de sessão inválida. Recarregue a página.')
+            path = urlsplit(self.path).path
+            if session['username'] in tablets:
+                if path not in ('/auth/session', '/auth/logout', '/auth/familia', '/auth/family/agenda'):
+                    raise AccessError('A conta do tablet tem acesso apenas ao painel Família.')
+                session = session | {'grants': {'portal': session['email']}, 'tablet': True}
             if admin and not session['admin']:
                 raise AccessError('Somente o administrador pode gerenciar acessos.')
             return session
+
+        def family_member(self, session):
+            if session['username'] not in members or 'portal' not in session['grants']:
+                raise AccessError('Perfil individual da família não autorizado.')
 
         def do_GET(self):
             path = urlsplit(self.path).path
@@ -106,6 +135,24 @@ def handler(store, origin, assets=None, apps_config=None):
                 for name, mime in (('app.js', 'text/javascript; charset=utf-8'), ('app.css', 'text/css; charset=utf-8')):
                     if path == '/auth/' + name:
                         return self.send(200, (assets / name).read_bytes(), content_type=mime)
+                if path in ('/auth/familia', '/auth/individual'):
+                    try:
+                        session = self.current()
+                    except AccessError:
+                        return self.send(302, b'', {'Location': '/auth/'})
+                    if path == '/auth/individual':
+                        self.family_member(session)
+                    elif session['username'] not in tablets:
+                        self.family_member(session)
+                    return self.send(200, (assets/'family.html').read_bytes(), content_type='text/html; charset=utf-8')
+                for name, mime in (('family.js', 'text/javascript'), ('family.css', 'text/css')):
+                    if path == '/auth/' + name:
+                        return self.send(200, (assets/name).read_bytes(), content_type=mime + '; charset=utf-8')
+                if path == '/auth/family/preferences':
+                    session = self.current()
+                    self.family_member(session)
+                    status, result = mirror_query(session, apps_config, 'family-prefs')
+                    return self.send(status, result)
                 if path == '/auth/mirror/configurar':
                     try:session=self.current()
                     except AccessError:return self.send(302,b'',{'Location':'/auth/'})
@@ -127,7 +174,10 @@ def handler(store, origin, assets=None, apps_config=None):
                     status,raw=mirror_image(self.current(),apps_config,parts[4],len(parts)==6)
                     return self.send(status,raw,content_type='image/jpeg')
                 if path == '/auth/session':
-                    return self.send(200, self.current())
+                    session = self.current()
+                    session['familyMember'] = session['username'] in members
+                    session['grants'] = {app: True for app in session['grants']}
+                    return self.send(200, {key: value for key, value in session.items() if key != 'email'})
                 if path in ('/auth/mirror/state','/auth/mirror/news'):
                     status,result=mirror_query(self.current(),apps_config,path.rsplit('/',1)[1])
                     return self.send(status,result)
@@ -225,9 +275,28 @@ def handler(store, origin, assets=None, apps_config=None):
                     raise ValueError('Corpo JSON inválido.')
                 if path == '/auth/login':
                     # Trusted gateway replaces this header; the auth container is never published.
-                    token, csrf = store.authenticate(data.get('email'), data.get('key'), self.headers.get('X-Aurora-Client-IP', self.client_address[0]))
+                    token, csrf = store.authenticate(data.get('username'), data.get('password'), self.headers.get('X-Aurora-Client-IP', self.client_address[0]))
                     return self.send(200, {'ok': True, 'csrf': csrf}, {'Set-Cookie': COOKIE + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=' + str(SESSION_SECONDS)})
                 session = self.current(csrf=True)
+                if path == '/auth/family/preferences':
+                    self.family_member(session)
+                    status, result = mirror_query(session, apps_config, 'family-share', data)
+                    return self.send(status, result)
+                if path == '/auth/family/agenda':
+                    if session['username'] not in tablets:
+                        self.family_member(session)
+                    roster = [{'owner': account, 'label': label,
+                               'identity': store.active_app_identity(account, 'opengym')}
+                              for member, label in members.items()
+                              if (account := store.principal(member)) and store.active_app_identity(account, 'portal')]
+                    meal_identities = sorted({
+                        identity for account in meal_accounts & members.keys()
+                        if (identity := store.active_app_identity(store.principal(account), 'mealie'))
+                    })
+                    status, result = mirror_query(session, apps_config, 'family-agenda', {
+                        'start': data.get('start'), 'end': data.get('end'), 'members': roster,
+                        'mealIdentities': meal_identities})
+                    return self.send(status, result)
                 if path == '/auth/mirror/locations':
                     status,result=mirror_query(self.current(csrf=True,admin=True),apps_config,'locations',data)
                     return self.send(status,result)
@@ -250,13 +319,13 @@ def handler(store, origin, assets=None, apps_config=None):
                         for app, identity in grants.items():
                             if app != 'portal' and identity not in apps_config.get(app, {}).get('identities', {}):
                                 raise ValueError('Escolha uma identidade nativa conhecida.')
-                    key = store.issue(session['email'], data.get('email'), data.get('grants'))
-                    return self.send(200, {'ok': True, 'key': key, 'length': len(key)})
+                    store.issue(session['email'], data.get('username'), data.get('password') or None, grants)
+                    return self.send(200, {'ok': True})
                 if path == '/auth/delete':
-                    store.delete(session['email'], data.get('email'))
+                    store.disable(session['email'], data.get('username'), delete=True)
                     return self.send(200, {'ok': True})
                 if path == '/auth/revoke':
-                    store.revoke(session['email'], data.get('email'))
+                    store.disable(session['email'], data.get('username'))
                     return self.send(200, {'ok': True})
                 return self.send(404, {'error': 'Operação não encontrada.'})
             except AccessError as error:
@@ -270,26 +339,27 @@ def handler(store, origin, assets=None, apps_config=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--initialize', action='store_true')
-    parser.add_argument('--key-output', type=Path)
+    parser.add_argument('--set-admin-password', action='store_true')
     parser.add_argument('--data', type=Path, default=Path(os.environ.get('AUTH_DATA', '/data')))
     args = parser.parse_args()
     os.umask(0o077)
-    if args.initialize:
-        if not args.key_output:
-            raise SystemExit('--key-output privado é obrigatório; a chave não é impressa.')
-        # Reserve the output first so an existing credential is never overwritten.
-        with args.key_output.open('x', encoding='utf-8') as output:
-            try:
-                key = Store(args.data / 'auth.sqlite3').initialize()
-            except BaseException:
-                output.close()
-                args.key_output.unlink()
-                raise
-            output.write('aurora@server.local\n' + key + '\n')
-        args.key_output.chmod(0o600)
-        print('Administrador inicial criado; chave gravada no arquivo privado indicado.')
+    if args.initialize or args.set_admin_password:
+        if not os.isatty(0):
+            raise SystemExit('Use um terminal interativo para definir a senha.')
+        password = getpass.getpass('Senha para aurora: ')
+        if password != getpass.getpass('Confirme a senha: '):
+            raise SystemExit('As senhas não coincidem.')
+        store = Store(args.data / 'auth.sqlite3')
+        if args.initialize:
+            store.initialize(password)
+        else:
+            store.set_admin_password(password)
+        print('Senha do administrador configurada.')
     else:
         origin = os.environ['AUTH_ORIGIN'].rstrip('/')
-        store = Store(args.data / 'auth.sqlite3')
         apps_config = json.loads(Path(os.environ['AUTH_APP_CONFIG']).read_text())
+        administrators = apps_config.get('_administrators', [])
+        if not isinstance(administrators, list):
+            raise ValueError('Configure os administradores como uma lista de usuários.')
+        store = Store(args.data / 'auth.sqlite3', administrators=administrators)
         BoundedHTTPServer(('0.0.0.0', 7777), handler(store, origin, apps_config=apps_config)).serve_forever()
