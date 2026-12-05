@@ -1,6 +1,8 @@
 """Read-only agenda projection. Native apps remain the owners of their records."""
 import datetime as dt
+import hashlib
 import json
+import re
 import urllib.parse
 from zoneinfo import ZoneInfo
 
@@ -93,6 +95,79 @@ def meals(fetch, secret, identity, start, end):
     raise ValueError('Muitas refeições no período. Escolha uma semana.')
 
 
+def homeassistant_events(fetch, token, entity, start, end):
+    if not re.fullmatch(r'calendar\.[a-z0-9_]+', entity):
+        raise ValueError('Calendário do Home Assistant inválido.')
+    window = urllib.parse.urlencode({
+        'start': dt.datetime.combine(start, dt.time.min, tzinfo=ZONE).isoformat(),
+        'end': dt.datetime.combine(end + dt.timedelta(days=1), dt.time.min, tzinfo=ZONE).isoformat(),
+    })
+    events = json.loads(fetch('http://homeassistant:8123/api/calendars/' + entity + '?' + window,
+                              {'Authorization': 'Bearer ' + token}))
+    if not isinstance(events, list):
+        raise ValueError('Resposta de calendário inválida.')
+    rows = []
+    for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get('start'), dict) or not isinstance(event.get('end'), dict):
+            continue
+        summary = event.get('summary')
+        if not isinstance(summary, str):
+            continue
+        if 'date' in event['start']:
+            first_day = dt.date.fromisoformat(event['start']['date'])
+            end_day = dt.date.fromisoformat(event['end']['date'])
+            last_day = max(first_day, end_day - dt.timedelta(days=1))
+            began_at = ''
+        else:
+            began = dt.datetime.fromisoformat(event['start']['dateTime']).astimezone(ZONE)
+            ended = dt.datetime.fromisoformat(event['end']['dateTime']).astimezone(ZONE)
+            first_day = began.date()
+            last_day = max(first_day, (ended - dt.timedelta(microseconds=1)).date())
+            began_at = began.strftime('%H:%M')
+        day = max(first_day, start)
+        key = hashlib.sha256(json.dumps([entity, event.get('uid'), event['start'], summary],
+                                        ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        while day <= min(last_day, end):
+            rows.append(item('homeassistant', key + ':' + day.isoformat(), day.isoformat(), summary,
+                             time=began_at if day == first_day else ''))
+            day += dt.timedelta(days=1)
+    return rows
+
+
+def calendar_feed(items):
+    def escape(value):
+        return value.replace('\\', '\\\\').replace('\r\n', '\n').replace('\r', '\n').replace('\n', '\\n').replace(';', '\\;').replace(',', '\\,')
+
+    def fold(line):
+        parts, current, used = [], [], 0
+        for char in line:
+            size = len(char.encode())
+            if used + size > 75:
+                parts.append(''.join(current))
+                current, used = [' '], 1
+            current.append(char)
+            used += size
+        parts.append(''.join(current))
+        return parts
+
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Aurora LAB//Agenda Aurora//PT', 'CALSCALE:GREGORIAN']
+    for row in items:
+        if row['source'] not in ('personal', 'reminders', 'training', 'meals'):
+            continue
+        day = dt.date.fromisoformat(row['day'])
+        if row['time']:
+            clock = dt.datetime.combine(day, dt.time.fromisoformat(row['time']), ZONE)
+            start = 'DTSTART:' + clock.astimezone(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        else:
+            start = 'DTSTART;VALUE=DATE:' + day.strftime('%Y%m%d')
+        key = hashlib.sha256(row['id'].encode()).hexdigest()
+        lines.extend(['BEGIN:VEVENT', 'UID:' + key + '@auroralab', 'DTSTAMP:' + stamp, start,
+                      'SUMMARY:' + escape(row['title']), 'END:VEVENT'])
+    lines.append('END:VCALENDAR')
+    return ('\r\n'.join(part for line in lines for part in fold(line)) + '\r\n').encode()
+
+
 def collect(data, cfg, value, fetch):
     start,end=date_range(value.get('value')); state=data.state(value['owner']); rows=[]; sources=[]
     for entry in state['entries']:
@@ -116,5 +191,18 @@ def collect(data, cfg, value, fetch):
             records=data.cached(('agenda',source,identity,start.isoformat(),end.isoformat(),today),60,load)
             rows.extend(records);sources.append({'source':source,'status':'ok','count':len(records)})
         except Exception:sources.append({'source':source,'status':'unavailable','message':'Fonte indisponível; tente atualizar.'})
+    calendars = cfg.get('homeassistantCalendars', {}).get(value['owner'], [])
+    if calendars:
+        records = []
+        missing = False
+        for entity in dict.fromkeys(calendars):
+            try:
+                records.extend(data.cached(('ha-calendar', entity, start.isoformat(), end.isoformat()), 60,
+                                           lambda: homeassistant_events(fetch, cfg['homeassistantToken'], entity, start, end)))
+            except (OSError, ValueError, TypeError, KeyError):
+                missing = True
+        rows.extend(records)
+        sources.append({'source': 'homeassistant', 'status': 'unavailable' if missing else 'ok',
+                        'count': len(records)})
     rows.sort(key=lambda row:(row['day'],row['time'] or '00:00',row['source'],row['id']))
     return {'start':start.isoformat(),'end':end.isoformat(),'timezone':str(ZONE),'items':rows,'sources':sources,'updatedAt':dt.datetime.now(dt.timezone.utc).isoformat()}

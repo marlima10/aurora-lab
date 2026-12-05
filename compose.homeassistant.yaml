@@ -1,0 +1,30 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6
+    environment:
+      TZ: America/Sao_Paulo
+    ports: ['127.0.0.1:8123:8123']
+    volumes:
+      - ./data/homeassistant:/config
+    networks: [homeassistant, ha-ntfy]
+    mem_limit: 1536m
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8123/manifest.json', timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 90s
+    logging: {driver: json-file, options: {max-size: 5m, max-file: '3'}}
+
+networks:
+  ha-ntfy:
+    name: auroralab-ha-ntfy
+    external: true
+  homeassistant:
+    ipam:
+      config:
+        - subnet: ${AURORA_HA_SUBNET:-172.31.251.0/29}
+          gateway: ${AURORA_HA_GATEWAY:-172.31.251.1}

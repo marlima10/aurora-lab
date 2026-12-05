@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-APPS = ('portal', 'manyfold', 'mealie', 'actual', 'opengym', 'cockpit')
+APPS = ('portal', 'mealie', 'actual', 'opengym', 'homeassistant', 'cockpit')
 ADMIN_EMAIL = 'aurora@server.local'
 SESSION_SECONDS = 12 * 3600
 
@@ -91,6 +91,9 @@ class Store:
                         suffix += 1
                     db.execute('UPDATE users SET username=? WHERE email=?', (alias, row['email']))
                 db.execute('INSERT INTO schema_migrations VALUES(4,?)', (int(self.clock()),))
+            if not db.execute('SELECT 1 FROM schema_migrations WHERE version=5').fetchone():
+                db.execute("DELETE FROM grants WHERE app='manyfold'")
+                db.execute('INSERT INTO schema_migrations VALUES(5,?)', (int(self.clock()),))
         self.path.chmod(0o600)
 
     @contextmanager

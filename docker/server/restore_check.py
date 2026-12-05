@@ -79,7 +79,7 @@ def check_archive(source, expected_sha256, probe=None):
             if fitness_enabled and not (root / 'fitness/fitness.sqlite3').is_file():
                 raise ValueError('Banco do Fitness ausente no backup')
             apps = {}
-            for app in ('manyfold','mealie','actual','auth'):
+            for app in ('manyfold','mealie','actual','auth','homeassistant'):
                 if (root/'config'/('compose.'+app+'.yaml')).exists():
                     candidates=list((root/app).rglob('*'))
                     db_count=0
@@ -88,11 +88,28 @@ def check_archive(source, expected_sha256, probe=None):
                             with file.open('rb') as handle:
                                 if handle.read(16)==b'SQLite format 3\x00': db_count+=1
                     if db_count==0: raise ValueError('Banco adicional ausente na restauracao')
+                    if app == 'homeassistant' and not (root/'homeassistant/configuration.yaml').is_file():
+                        raise ValueError('Configuração do Home Assistant ausente na restauração')
                     apps[app]={'sqlite_verified':db_count}
             if (root/'config/compose.javis.yaml').exists():
                 for item in ('javis-app/state/settings.json','javis-app/state/mcp_servers.json','javis-brains/auroralab/README.md'):
                     if not (root/item).is_file(): raise ValueError('Estado Javis ausente na restauracao')
                 apps['javis']={'state_verified':True,'notes_verified':True}
+            snapshot = root / 'opencloud-snapshot/opencloud.tar.gz'
+            if snapshot.parent.is_dir():
+                if not snapshot.is_file():
+                    raise ValueError('Snapshot do OpenCloud ausente')
+                with tarfile.open(snapshot, 'r:gz') as cloud:
+                    files = set()
+                    for member in cloud:
+                        path = PurePosixPath(member.name)
+                        if not path.parts or path.is_absolute() or '..' in path.parts or path.parts[0] not in ('config', 'data'):
+                            raise ValueError('Caminho inseguro no snapshot do OpenCloud')
+                        if member.isfile():
+                            files.add(path)
+                    if PurePosixPath('config/opencloud.yaml') not in files or not any(p.parts[0] == 'data' for p in files):
+                        raise ValueError('Configuração ou dados ausentes no snapshot do OpenCloud')
+                apps['opencloud'] = {'snapshot_verified': True}
             probe_result=probe(root) if probe else None
         return {'time':dt.datetime.now(dt.timezone.utc).isoformat(),'status':'ok','archive':source.name,'sha256':digest,'files_verified':count,'bytes_restored':total,'sqlite_verified':databases,'json_verified':jsons,'jsonl_verified':jsonlines,'opengym_json_verified':profiles,'isolated':True,'production_modified':False,'apps_verified':apps,'application_probe':probe_result,'scope':'Restauracao descartavel dos arquivos, SQLite e JSON; nao testa hardware, VPN ou todos os servicos.'}
 

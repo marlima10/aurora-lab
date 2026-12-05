@@ -3,6 +3,7 @@ import argparse
 import getpass
 import json
 import os
+import re
 import secrets
 import threading
 from http.cookies import SimpleCookie, CookieError
@@ -14,7 +15,7 @@ from store import Store, AccessError, SESSION_SECONDS, username
 from mirror import query as mirror_query, upload as mirror_upload, image as mirror_image, MAX_IMAGE_BYTES
 
 COOKIE = '__Host-aurora_session'
-APP_PORTS = {'manyfold':3214,'mealie':9925,'actual':5006,'opengym':8081,'cockpit':9090}
+APP_PORTS = {'mealie':9925,'actual':5006,'opengym':8081,'homeassistant':8124,'cockpit':9090}
 
 
 class BoundedHTTPServer(ThreadingHTTPServer):
@@ -128,6 +129,19 @@ def handler(store, origin, assets=None, apps_config=None):
             try:
                 if path == '/health':
                     return self.send(200, {'status': 'ok'})
+                if path == '/auth/internal/ha-feed-identity':
+                    secret = apps_config.get('_mirror_secret', '')
+                    account = self.headers.get('X-Aurora-Feed-Account', '')
+                    supplied = self.headers.get('Authorization', '')
+                    if (len(secret) < 32 or not secrets.compare_digest(supplied.encode(), ('Bearer ' + secret).encode())
+                            or account not in apps_config.get('_ha_export_users', [])):
+                        return self.send(404)
+                    owner = store.principal(account)
+                    if not owner or not store.active_app_identity(owner, 'portal'):
+                        return self.send(404)
+                    return self.send(200, {'owner': owner,
+                                           'identity': store.active_app_identity(owner, 'opengym'),
+                                           'mealieIdentity': store.active_app_identity(owner, 'mealie')})
                 if path in ('/auth/', '/auth/admin'):
                     if path == '/auth/admin':
                         self.current(admin=True)
@@ -223,6 +237,11 @@ def handler(store, origin, assets=None, apps_config=None):
                             if len(secret) < 32 or '\r' in secret or '\n' in secret:
                                 return self.send(503, {'error': 'Configure o segredo privado do adaptador.'})
                             extra['X-Aurora-App-Secret'] = secret
+                        if app == 'homeassistant':
+                            alias = config['identities'][identity]
+                            if not re.fullmatch(r'198\.18\.0\.(?:[1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-4])', alias):
+                                return self.send(503, {'error': 'Configure o endereço de identidade do Home Assistant.'})
+                            extra['X-Aurora-HA-IP'] = alias
                     return self.send(200, {}, extra | {'X-Aurora-Email': session['email'], 'X-Aurora-Identity': session['grants'][app],
                                               'X-Aurora-Admin': '1' if session['admin'] else '0'})
                 return self.send(404, {'error': 'Página não encontrada.'})

@@ -82,6 +82,21 @@ class OperationsTests(unittest.TestCase):
             for m,data in rows:t.addfile(m,io.BytesIO(data))
             m=tarfile.TarInfo(name);m.size=len(value);t.addfile(m,io.BytesIO(value))
         return p,hashlib.sha256(p.read_bytes()).hexdigest()
+
+    def test_restore_checks_opencloud_snapshot_layout(self):
+        with self.subTest('valid snapshot'):
+            inner = io.BytesIO()
+            with tarfile.open(fileobj=inner, mode='w:gz') as archive:
+                for name in ('config/opencloud.yaml', 'data/example.txt'):
+                    entry = tarfile.TarInfo(name)
+                    entry.size = 1
+                    archive.addfile(entry, io.BytesIO(b'x'))
+            path, digest = self.jsonl_archive('opencloud-snapshot/opencloud.tar.gz', inner.getvalue())
+            self.assertTrue(check_archive(path, digest)['apps_verified']['opencloud']['snapshot_verified'])
+        with self.subTest('missing snapshot'):
+            path, digest = self.jsonl_archive('opencloud-snapshot/other.txt', b'x')
+            with self.assertRaisesRegex(ValueError, 'Snapshot do OpenCloud ausente'):
+                check_archive(path, digest)
     def test_restore_validates_native_claude_jsonl_without_skipping_lines(self):
         name='javis-claude-auth/telemetry/1p_failed_events.abc-123.def-456.json'
         p,h=self.jsonl_archive(name,b'{"event":"fixture-one"}\n{"event":"fixture-two"}\n')

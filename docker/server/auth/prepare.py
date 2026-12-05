@@ -38,7 +38,7 @@ def prepare(root, mapping_file):
         raise ValueError('Configure a origem HTTPS privada existente do openGym.')
     origin = 'https://' + parsed.hostname
     native = mapping['apps']
-    if set(native) != set(APPS) - {'portal'}:
+    if set(native) != set(APPS) - {'portal', 'homeassistant'}:
         raise ValueError('Forneça o inventário explícito dos aplicativos ativos.')
     grants = mapping['admin_grants']
     if set(grants) != set(native):
@@ -60,6 +60,8 @@ def prepare(root, mapping_file):
     config_path = private / 'apps.json'
     existing = json.loads(config_path.read_text()) if config_path.exists() else {}
     result = {key: value for key, value in existing.items() if key.startswith('_')}
+    if 'homeassistant' in existing:
+        result['homeassistant'] = existing['homeassistant']
     initial = json.loads((root / 'secrets/apps23-initial.json').read_text())
     for app, inventory in native.items():
         prior = existing.get(app, {})

@@ -92,4 +92,37 @@ class AgendaTests(unittest.TestCase):
         rows=agenda.workouts(state,dt.date(2026,11,16),dt.date(2026,11,30),'2026-11-24')
         self.assertEqual([(r['day'],r['status']) for r in rows],[('2026-11-23','Realizado'),('2026-11-30','Planejado')])
 
+    def test_homeassistant_events_respect_the_profile_and_local_dates(self):
+        def fetch(url, headers):
+            self.assertIn('/api/calendars/calendar.casa?', url)
+            self.assertEqual(headers, {'Authorization': 'Bearer fixture'})
+            return json.dumps([
+                {'summary': 'Dia inteiro', 'start': {'date': '2026-11-24'}, 'end': {'date': '2026-11-25'}},
+                {'summary': 'Fim de tarde', 'start': {'dateTime': '2026-11-25T01:00:00Z'},
+                 'end': {'dateTime': '2026-11-25T02:00:00Z'}},
+            ]).encode()
+
+        cfg = {'homeassistantToken': 'fixture', 'homeassistantCalendars': {'authorized': ['calendar.casa']}}
+        scoped = {'owner': 'authorized', 'value': self.range}
+        items = agenda.collect(self.data, cfg, scoped, fetch)['items']
+        self.assertEqual([(row['day'], row['time']) for row in items], [('2026-11-24', ''), ('2026-11-24', '22:00')])
+        blocked = agenda.collect(self.data, cfg, scoped | {'owner': 'other'}, fetch)
+        self.assertFalse(any(row['source'] == 'homeassistant' for row in blocked['items']))
+        def fail(*args):
+            raise TimeoutError
+        unavailable = agenda.collect(self.data, cfg, scoped | {'value': {'start': '2026-11-26', 'end': '2026-11-27'}}, fail)
+        self.assertEqual(unavailable['sources'][-1]['status'], 'unavailable')
+
+    def test_ical_feed_excludes_homeassistant_and_escapes_titles(self):
+        date = '2026-11-24'
+        rows = [agenda.item('personal', 'one', date, 'Reunião, almoço; e café\nDepois', time='10:00'),
+                agenda.item('homeassistant', 'upstream', date, 'Não reexportar'),
+                agenda.item('meals', 'three', date, 'Preparação ' + 'á' * 50)]
+        result = agenda.calendar_feed(rows)
+        self.assertNotIn('Não reexportar'.encode(), result)
+        self.assertIn(b'DTSTART:20261124T130000Z', result)
+        self.assertIn('Reunião\\, almoço\\; e café\\nDepois'.encode(), result)
+        self.assertTrue(all(len(line) <= 75 for line in result.split(b'\r\n')))
+        self.assertEqual(result.count(b'BEGIN:VEVENT'), 2)
+
 if __name__=='__main__':unittest.main()

@@ -30,7 +30,7 @@ As capturas abaixo usam dados de demonstração. Veja também a [apresentação 
 | Ambiente | Configuração | Conteúdo |
 | --- | --- | --- |
 | Portátil | `compose.yaml` | Portal estático servido pelo Nginx |
-| Servidor Linux | `compose.server.yaml` | Portal, Samba, monitoramento e backup; Tailscale e proxy Cockpit dependem de preparação |
+| Servidor Linux | `compose.server.yaml` | Portal, monitoramento e backup. Tailscale e proxy Cockpit dependem de preparação |
 | Módulos adicionais | Arquivos `compose.*.yaml` | openGym/Garmin, energia e dispositivo da impressora |
 
 Os dois ambientes usam a porta 8088. Escolha um por instalação. O servidor completo usa recursos do Linux amd64 e scripts destinados ao Debian; o portátil pode rodar no Docker Desktop com contêineres Linux.
@@ -54,11 +54,11 @@ Novidades desta versão: [release 29](docs/releases/RELEASE-29.md); a migração
 
 ## Serviços e recursos
 
-- Manyfold (modelos 3D), Mealie (receitas/refeições) e Actual Budget (finanças), em módulos Docker separados: [guia](docs/APPS.md).
+- Mealie (receitas e refeições) e Actual Budget (finanças) em módulos Docker separados. [Guia dos aplicativos](docs/APPS.md)
 
 - Portal responsivo, temas, atalhos e cache PWA.
 - Métricas do host, rede, armazenamento e status de backup.
-- Samba autenticado para arquivos de impressão.
+- OpenCloud para arquivos, incluindo o acervo de impressão migrado do Samba. [Guia do OpenCloud](docs/OPENCLOUD.md)
 - Home Assistant, HomeBoard e CasaOS removidos da instalação atual.
 - Cockpit com sessão local Debian pelo gateway SSO privado, preservando sudo/polkit e SSH somente por chave.
 - openGym e seus conectores em serviços separados.

@@ -4,12 +4,12 @@ import os
 from pathlib import Path
 import subprocess
 
-PORTS=(3214,9925,5006)
+PORTS=(9925,5006)
 
 def publish(root):
     root=Path(root).resolve()
     initialized=json.loads((root/'deploy-state/apps23-initialized.json').read_text())
-    if not all(initialized.get(app) for app in ('manyfold','mealie','actual')):raise ValueError('Inicialize as contas antes de publicar')
+    if not all(initialized.get(app) for app in ('mealie','actual')):raise ValueError('Inicialize as contas antes de publicar')
     prefix=['docker','compose','exec','-T','tailscale','tailscale']
     before=json.loads(subprocess.check_output(prefix+['serve','status','--json'],cwd=root))
     snapshot=root/'deploy-state/apps23-serve-before.json'

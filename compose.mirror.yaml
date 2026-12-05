@@ -2,7 +2,7 @@
 services:
   magicmirror:
     build: {context: ./docker/server/mirror}
-    image: auroralab-magicmirror:52.0.0
+    image: auroralab-magicmirror:6.0-calendar
     user: '1000:1000'
     read_only: true
     tmpfs: ['/tmp:size=32m,mode=1777']
@@ -21,10 +21,10 @@ services:
     logging: {driver: json-file, options: {max-size: 3m, max-file: '2'}}
   mirror-api:
     build: {context: ./docker/server/mirror, dockerfile: Dockerfile.api}
-    image: auroralab-mirror-api:50.0.0
+    image: auroralab-mirror-api:6.0-feed
     user: '65534:65534'
-    volumes: ['./data/mirror:/data', './secrets/mirror.json:/run/secrets/mirror.json:ro']
-    networks: [auth, opengym, mealie, mirror-outbound]
+    volumes: ['./data/mirror:/data', './secrets/mirror.json:/run/secrets/mirror.json:ro', './secrets/ha-calendar-token:/run/secrets/ha-calendar-token:ro']
+    networks: [auth, opengym, mealie, mirror-outbound, homeassistant-calendar]
     read_only: true
     tmpfs: ['/tmp:size=16m,mode=1777']
     cap_drop: [ALL]
@@ -46,3 +46,6 @@ services:
       - ./compose.mirror.yaml:/source/config/compose.mirror.yaml:ro
 networks:
   mirror-outbound: {}
+  homeassistant-calendar:
+    name: auroralab-homeassistant_homeassistant
+    external: true

@@ -23,6 +23,22 @@
 - **Referência** — [Aurora LAB — Retirada do Jarvis e melhorias propostas](https://claude.ai/artifact/45FVCP8YfrsUgXHe4uJZPA).
 - **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
 
+### Execução da 6.0
+
+- OpenAI Codex assumiu a AUR-045 após o pedido para executar o plano completo. Serão usadas as opções recomendadas D1(a) a D4(a). Os arquivos previstos para a primeira etapa são os registros de operação, a configuração Compose do OpenCloud e seu guia de implantação.
+- A linha de base por SSH confirmou 5.9.1, 198 MiB em `data/prints`, 4 KiB alocados na biblioteca do Manyfold, nenhuma sessão no compartilhamento Samba durante a consulta e nenhuma imagem local com tag `6.0.0`. As portas 8123 e 9200 estavam livres. O Tailscale ainda publicava 3214 e 7777.
+- OpenCloud 9.1.1 e Home Assistant Container 2026.12.0 foram ensaiados sem rede, fixados por digest e ativados por pacote depois de backups com restauração isolada. Ambos estão saudáveis no Tailscale (9200 e 8123). O Home Assistant aguarda criação da conta de proprietário antes de conectar o SSO, o ntfy e o calendário.
+- A migração por WebDAV copiou e verificou **109 arquivos** de `Prints`, totalizando 207.127.084 bytes. Foi criada a pasta de destino do Manyfold. A biblioteca original tinha zero arquivos. O Samba aguarda conferência do usuário antes da retirada.
+- Foram verificados os arquivos de retorno do Manyfold e do Samba com `tar --compare` e SHA-256. Os dois serviços antigos seguem disponíveis. O Home Assistant 2026.12.0 havia revertido a configuração de proxy não promovida após cinco minutos. A configuração estável foi corrigida com confiança apenas no gateway local e o acesso Tailscale ao assistente inicial retornou HTTP 200.
+- O implantador agora aceita `--bootstrap-overlay` para um serviço novo em projeto isolado. Passaram 13 testes do implantador, incluindo o retorno após falha, e ambos os pacotes de instalação passaram na checagem de saúde.
+- O login web do OpenCloud retornava uma sessão que o contêiner não conseguia validar, pois a rede Docker não alcançava a rota Serve para consultar o emissor. O encaminhamento TCP ficou restrito à interface da rede Docker dedicada e preserva a validação TLS do host canônico. De dentro do contêiner, a descoberta OIDC e a leitura das chaves de assinatura passaram. A conferência do login e da pasta pelo usuário continua pendente.
+- Rafael confirmou que o acesso ao OpenCloud funcionou. A segunda conferência WebDAV confirmou os 109 arquivos, e o Samba foi desligado e retirado do Compose ativo. O backup do OpenCloud passou na restauração isolada com atributos estendidos e ACLs, e o agendamento diário do snapshot está ativo. Os dados originais e o arquivo de retorno foram preservados.
+- Manyfold e seu Redis foram desligados após o arquivo final conferido por SHA-256. O Compose, o monitor, o gateway e o backup ativos foram atualizados. A URL antiga retorna HTTP 410, os grants antigos foram removidos e o arquivo de retorno foi preservado. As rotas Tailscale 3214 e 7777 foram desativadas.
+- O Home Assistant tem proprietário nativo e calendário local **Agenda Aurora**. Seu SQLite voltou no backup restaurado junto ao snapshot do OpenCloud. A integração ntfy usa tópico e credencial próprios em uma rede interna dedicada. O envio de teste retornou sucesso; a confirmação no celular continua pendente.
+- Rafael confirmou que abriu a **Agenda Aurora** no Home Assistant. A fonte Home Assistant no MagicMirror foi validada para os dois perfis individuais selecionados e rejeitada para um perfil de fora da lista. O Home Assistant também importou o feed privado do perfil de Rafael. O feed consulta as permissões centrais a cada acesso e exclui eventos vindos do Home Assistant para evitar que retornem ao calendário de origem.
+- Rafael confirmou no celular o recebimento da notificação de teste do Home Assistant no tópico ntfy dedicado. Os contêineres antigos do Samba, Manyfold e Redis e as redes vazias do Manyfold foram removidos. Os volumes, arquivos de retorno e imagens legadas foram mantidos.
+- O navegador pode usar o login único do Aurora pela porta 8124, e a porta 8123 segue para o login nativo e o Companion. O teste confirmou que uma sessão Aurora válida abre o Home Assistant sem uma segunda senha e obtém acesso autenticado ao calendário. Sem sessão Aurora, o gateway exige login.
+
 ## 28/11/2026 — Automação dos testes
 
 - OpenAI Codex assumiu a AUR-031. Arquivos previstos: workflow de CI, README e registros de tarefa.
@@ -173,3 +189,15 @@
 - **05/12/2026 — Login por usuário e senha.** Rafael pediu retirar e-mail e gerador de chaves. O login e o cadastro usam nomes de usuário; o scrypt protege as senhas e a migração mantém os IDs internos. A configuração Família usa nomes de usuário. A ativação depende de definir a senha inicial de aurora em terminal interativo e configurar os usuários reais.
 
 - **05/12/2026 — AUR-044 concluída na 5.9.1.** O login usa nome de usuário e senha. Os perfis individuais têm contas separadas no OpenGym e consultam o mesmo cardápio do Mealie. As contas de tablet só acessam o painel Família. As consultas autenticadas em produção confirmaram o isolamento e o acesso ao painel. Passaram 39 testes de autenticação, 42 do Mirror e o teste da interface administrativa. A seleção por pessoa e o somatório foram testados com treinos sintéticos. Rafael confirmou a conferência no tablet físico, incluindo Hoje, Semana e Todos (somatório).
+
+## 05/12/2026 — Planejamento da Release 6.0
+
+- **Agente responsável** — Claude Code. Somente planejamento.
+- **Pedido do usuário** — Remover o Manyfold e o Samba, migrar os backups do Samba para uma pasta no OpenCloud, instalar o Home Assistant com integração de calendário e instalar o OpenCloud como gerenciador de arquivos.
+- **Tarefas** — AUR-045 a AUR-051 registradas como **Pendente** para o OpenAI Codex, com requisitos e aceite no TASKS.md. É a versão seguinte à 5.9.1: `aurora-6.0.0`.
+- **Pesquisa (05/12/2026)**
+  - OpenCloud: Production 9.1.x, com a v9.1.1 de 17/11/2026 como mais recente. Autentica só por OIDC (IdP interno ou externo). Armazenamento PosixFS.
+  - Home Assistant: série 2026.12. API REST de calendários, Remote Calendar (.ics) e integração oficial ntfy.
+  - Fontes no TASKS.md.
+- **Decisões pendentes do usuário** — D1 (login do OpenCloud), D2 (o que vai para o OpenCloud; os backups do sistema contêm segredos), D3 (app Companion do HA) e D4 (modelos do Manyfold). As recomendações estão no TASKS.md.
+- **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.

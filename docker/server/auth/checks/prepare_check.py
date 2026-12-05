@@ -19,7 +19,7 @@ class PreparationTests(unittest.TestCase):
         (self.root/'.env').write_text('COMPOSE_FILE=compose.server.yaml\nOPENGYM_ORIGIN=https://fixture.example.ts.net:8081\n')
         (self.root/'docker/server').mkdir(parents=True)
         (self.root/'docker/server/nginx.conf').write_text('server {\nlocation / { proxy_pass http://monitor; }\n}\n')
-        identities = {'manyfold':'user@example.test','mealie':'user@example.test','actual':'shared',
+        identities = {'mealie':'user@example.test','actual':'shared',
                       'opengym':'existing','cockpit':'fixture'}
         self.inventory = {'apps':{a:{'identities':{i:i}} for a,i in identities.items()},
                           'admin_grants':identities}

@@ -22,7 +22,10 @@
     ['backup', '☁', 'Backup', '/monitor-processos.html#backup-card'],
     ['diagnostics', '✥', 'Diagnóstico', '/diagnostics.html'],
     ['opengym', '💪', 'openGym', '/opengym'],
-    ['manyfold', '🧊', 'Manyfold', '/manyfold'],
+    ...(location.hostname.endsWith('.ts.net') ? [
+      ['opencloud', '▤', 'Arquivos', `https://${location.hostname}:9200/`],
+      ['homeassistant', '⌂', 'Home Assistant', '/homeassistant']
+    ] : []),
     ['mealie', '🍽️', 'Mealie', '/mealie'],
     ['actual', '💰', 'Actual Budget', '/actual']
   ].map(([id, icon, label, href]) => ({ id, icon, label, href }));
@@ -58,7 +61,8 @@
     backup:'M6 18a4 4 0 1 1 1-8 5 5 0 0 1 10-1 5 5 0 0 1 1 9 M12 12v9 M9 18l3 3 3-3',
     diagnostics:'M9 3h6 M10 3v6l-5 9q-1 3 2 3h10q3 0 2-3l-5-9V3 M8 15h8',
     opengym:'M3 9v6 M6 7v10 M18 7v10 M21 9v6 M6 12h12',
-    manyfold:'M12 3 3 8v8l9 5 9-5V8z M3 8l9 5 9-5 M12 13v8',
+    opencloud:'M3 6h7l2 2h9v11H3z',
+    homeassistant:'M3 11 12 3l9 8v10H3z M9 21v-7h6v7',
     mealie:'M3 3v6a3 3 0 0 0 6 0V3 M6 3v18 M16 3q-3 4-3 10h5 M18 3v18',
     actual:'M3 6h17v13H3z M3 6l14-3v3 M21 10h-6v5h6z',
     energy:'M13 2 4 14h7l-1 8 10-13h-7z',
