@@ -19,15 +19,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-  samba:
-    build: {context: ./docker/server/samba}
-    ports: ['${BIND_IP:-0.0.0.0}:445:445']
-    volumes:
-      - ./data/prints:/shares/prints
-      - ./data/samba:/var/lib/samba
-      - ./secrets/samba-users.txt:/run/secrets/samba-users.txt:ro
-    restart: unless-stopped
-    logging: *logging
   monitor:
     build: {context: ./docker/server/monitor}
     network_mode: host
@@ -59,8 +50,9 @@ services:
       - /etc/systemd/system/cockpit.socket.d:/source/cockpit-socket:ro
       - /etc/systemd/logind.conf.d:/source/logind-config:ro
       - /home/rafael/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml:/source/xfce-power.xml:ro
-      - ./data/prints:/source/prints:ro
-      - ./data/samba:/source/samba:ro
+      - ./data/opencloud-snapshot:/source/opencloud-snapshot:ro
+      - ./data/homeassistant:/source/homeassistant:ro
+      - ./compose.homeassistant.yaml:/source/config/compose.homeassistant.yaml:ro
       - ./data/tailscale:/source/tailscale:ro
       - ./secrets:/source/secrets:ro
       - ./compose.server.yaml:/source/config/compose.server.yaml:ro

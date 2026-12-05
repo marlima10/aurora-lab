@@ -124,7 +124,7 @@ def deploy(root, names, version, dry_run):
     print(f'- Imagens de retorno: {rollback}.')
 
 
-def package_files(root, package, checksum, version):
+def package_files(root, package, checksum, version, new_file=None):
     manifest = (package / 'SHA256SUMS').read_bytes()
     if hashlib.sha256(manifest).hexdigest() != checksum:
         raise RuntimeError('SHA-256 do manifesto divergiu.')
@@ -140,8 +140,10 @@ def package_files(root, package, checksum, version):
         if not allowed or path.as_posix() != name or any(part.startswith('.') for part in path.parts):
             raise ValueError(f'Caminho não permitido no pacote: {name}')
         source, target = package / path, root / path
+        valid_target = (not target.exists() if path == new_file
+                        else target.is_file() and target.stat().st_nlink == 1)
         if (path in files or source.resolve() != source or not source.is_file()
-                or target.resolve() != target or not target.is_file() or target.stat().st_nlink != 1):
+                or target.resolve() != target or not valid_target):
             raise ValueError(f'Arquivo duplicado, inseguro ou ausente na instalação: {name}')
         content = source.read_bytes()
         if hashlib.sha256(content).hexdigest() != digest:
@@ -178,6 +180,50 @@ def data_paths(root, services, names):
 def recreate_services(*names):
     run(*COMPOSE, 'up', '-d', '--no-deps', '--no-build', '--pull', 'never',
         '--force-recreate', '--wait', '--wait-timeout', '240', *names)
+
+
+def bootstrap_overlay(root, name, version, dry_run, package, checksum):
+    overlay = Path(f'compose.{name}.yaml')
+    files = package_files(root, package, checksum, version, new_file=overlay)
+    if files.keys() != {overlay, Path('VERSION')}:
+        raise ValueError('O pacote inicial deve conter a versão e um único overlay novo.')
+    if (root / 'VERSION').read_text(encoding='utf-8').strip() != version:
+        raise ValueError('A etapa inicial usa a versão em execução.')
+    target = root / overlay
+    args = (*COMPOSE, '--project-directory', str(root), '-p', f'auroralab-{name}', '-f')
+    with tempfile.TemporaryDirectory(prefix='aurora-overlay-') as staging:
+        staged = Path(staging) / overlay
+        staged.write_bytes(files[overlay])
+        candidate = json.loads(run(*args, str(staged), 'config', '--format', 'json', capture=True))
+    if set(candidate['services']) != {name}:
+        raise ValueError('O overlay inicial deve declarar apenas o serviço solicitado.')
+    service = candidate['services'][name]
+    if (not re.search(r':[\w.-]+@sha256:[a-f0-9]{64}$', service.get('image', ''))
+            or not service.get('healthcheck') or not service.get('mem_limit')
+            or service.get('network_mode') or service.get('privileged') or service.get('build')
+            or service.get('container_name') or not service.get('ports')
+            or any(port.get('host_ip') != '127.0.0.1' for port in service['ports'])):
+        raise ValueError('O serviço precisa de imagem fixada, healthcheck, memória limitada e portas locais.')
+    data_root = root / 'data' / name
+    for volume in service.get('volumes', ()):
+        source = Path(volume.get('source', ''))
+        if (volume['type'] != 'bind' or source.resolve() != source or not source.is_dir()
+                or not source.is_relative_to(data_root)):
+            raise ValueError('O overlay deve usar somente diretórios preparados na pasta de dados do serviço.')
+    command = (*args, str(target))
+    print(f'Overlay {overlay} validado para {version}.', flush=True)
+    if dry_run:
+        return
+    print(f'Backup verificado: {prepare_backup(root)}', flush=True)
+    with target.open('xb') as output:
+        output.write(files[overlay])
+    try:
+        run(*command, 'up', '-d', '--pull', 'never', '--wait', '--wait-timeout', '240', name)
+    except (Exception, KeyboardInterrupt):
+        run(*command, 'down')
+        target.unlink()
+        raise
+    print(f'Serviço {name} saudável.', flush=True)
 
 
 def deploy_package(root, names, version, dry_run, package, checksum):
@@ -264,6 +310,7 @@ def main():
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--package', type=Path, help='Diretório da release com SHA256SUMS')
     parser.add_argument('--manifest-sha256', help='SHA-256 publicado para o manifesto do pacote')
+    parser.add_argument('--bootstrap-overlay', action='store_true', help='Ativa um novo serviço isolado sem alterar VERSION')
     parser.add_argument('services', nargs='+')
     parser.add_argument('version')
     args = parser.parse_args()
@@ -273,6 +320,8 @@ def main():
         parser.error('Nome de serviço inválido.')
     if bool(args.package) != bool(args.manifest_sha256):
         parser.error('--package e --manifest-sha256 devem ser usados juntos.')
+    if args.bootstrap_overlay and (not args.package or len(args.services) != 1):
+        parser.error('--bootstrap-overlay exige um pacote e exatamente um serviço.')
     if args.manifest_sha256 and not re.fullmatch(r'[a-f0-9]{64}', args.manifest_sha256):
         parser.error('SHA-256 do manifesto inválido.')
     package = args.package.resolve() if args.package else None
@@ -288,7 +337,9 @@ def main():
                 raise RuntimeError('Outra implantação está em andamento.') from error
             signal.signal(signal.SIGTERM, signal.getsignal(signal.SIGINT))
             names = tuple(dict.fromkeys(args.services))
-            if package:
+            if args.bootstrap_overlay:
+                bootstrap_overlay(root, names[0], args.version, args.dry_run, package, args.manifest_sha256)
+            elif package:
                 deploy_package(root, names, args.version, args.dry_run, package, args.manifest_sha256)
             else:
                 deploy(root, names, args.version, args.dry_run)

@@ -7,6 +7,7 @@ import family
 import re
 import holidays
 from gallery import Gallery,MAX_BYTES
+import hashlib
 import hmac
 import json
 import math
@@ -26,7 +27,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def fetch(url,headers=None):
     req=urllib.request.Request(url,headers={'User-Agent':'AuroraLAB/40'}|(headers or {}))
-    with urllib.request.build_opener(NoRedirect()).open(req,timeout=12) as r:
+    timeout = 4 if url.startswith('http://homeassistant:8123/api/calendars/') else 12
+    with urllib.request.build_opener(NoRedirect()).open(req,timeout=timeout) as r:
         raw=r.read(2_000_001)
         if len(raw)>2_000_000:raise ValueError('Resposta muito grande.')
         return raw
@@ -169,12 +171,41 @@ def handler(data, cfg):
             self.end_headers();self.wfile.write(raw)
         def do_GET(self):
             if self.path=='/health':return self.send(200,{'status':'ok'})
+            if self.path.startswith('/ha-calendar/'):
+                token = self.path.removeprefix('/ha-calendar/')
+                if not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
+                    return self.send(404, {})
+                digest = hashlib.sha256(token.encode()).hexdigest()
+                for key, account in cfg.get('homeassistantExport', {}).items():
+                    if hmac.compare_digest(digest, key):
+                        return self.calendar_feed(account)
+                return self.send(404, {})
             if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+cfg['token']):return self.send(403,{})
             parts=self.path.split('/')
             try:
                 if len(parts) not in (3,4) or parts[1]!='backgrounds' or (len(parts)==4 and parts[3]!='thumb'):return self.send(404,{})
                 return self.image(data.gallery.image(parts[2],len(parts)==4))
             except (ValueError,FileNotFoundError):return self.send(404,{})
+        def calendar_feed(self, account):
+            if not slots.acquire(False):
+                return self.send(503, {})
+            try:
+                headers = {'Authorization': 'Bearer ' + cfg['token'], 'X-Aurora-Feed-Account': account}
+                native = json.loads(fetch('http://auth:7777/auth/internal/ha-feed-identity', headers))
+                today = dt.datetime.now(agenda.ZONE).date()
+                window = {'start': today.isoformat(), 'end': (today + dt.timedelta(days=30)).isoformat()}
+                result = agenda.collect(data, cfg | {'homeassistantCalendars': {}}, native | {'value': window}, fetch)
+                content = agenda.calendar_feed(result['items'])
+            except (OSError, ValueError, KeyError):
+                return self.send(503, {})
+            finally:
+                slots.release()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/calendar; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
         def do_POST(self):
             if not slots.acquire(False):return self.send(503,{'error':'Aguarde um instante.'})
             try:
@@ -219,6 +250,8 @@ def handler(data, cfg):
 
 def run():
     cfg = json.loads(Path('/run/secrets/mirror.json').read_text())
+    if cfg.get('homeassistantCalendars'):
+        cfg['homeassistantToken'] = Path('/run/secrets/ha-calendar-token').read_text().strip()
     data = Data('/data/mirror.sqlite3')
     ThreadingHTTPServer(('0.0.0.0', 8000), handler(data, cfg)).serve_forever()
 if __name__=='__main__':run()

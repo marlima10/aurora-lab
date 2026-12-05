@@ -13,6 +13,51 @@ from unittest.mock import patch
 import deploy
 
 
+class OverlaySimulation(unittest.TestCase):
+    def test_bootstrap_keeps_version_and_data_on_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            package = root / 'package'
+            data = root / 'data/opencloud'
+            package.mkdir()
+            data.mkdir(parents=True)
+            (data / 'fixture').write_text('preservado')
+            contents = {'VERSION': b'5.9.1\n', 'compose.opencloud.yaml': b'services: {}\n'}
+            (root / 'VERSION').write_bytes(contents['VERSION'])
+            records = []
+            for filename, content in contents.items():
+                (package / filename).write_bytes(content)
+                records.append(f'{hashlib.sha256(content).hexdigest()}  {filename}\n')
+            manifest = ''.join(records).encode()
+            (package / 'SHA256SUMS').write_bytes(manifest)
+            candidate = {'services': {'opencloud': {
+                'image': 'example/opencloud:1@sha256:' + 'a' * 64,
+                'healthcheck': {'test': ['CMD', 'true']}, 'mem_limit': 512 * 2**20,
+                'ports': [{'host_ip': '127.0.0.1'}],
+                'volumes': [{'type': 'bind', 'source': str(data)}],
+            }}}
+            calls = []
+
+            def docker(*args, capture=False):
+                calls.append(args)
+                if 'config' in args:
+                    return json.dumps(candidate)
+                if 'up' in args:
+                    raise subprocess.CalledProcessError(1, args)
+
+            with (patch.object(deploy, 'run', side_effect=docker),
+                  patch.object(deploy, 'prepare_backup', return_value='fixture') as backup,
+                  self.assertRaises(subprocess.CalledProcessError)):
+                deploy.bootstrap_overlay(root, 'opencloud', '5.9.1', False, package,
+                                         hashlib.sha256(manifest).hexdigest())
+            backup.assert_called_once_with(root)
+            self.assertIn('down', calls[-1])
+            self.assertNotIn('-v', calls[-1])
+            self.assertFalse((root / 'compose.opencloud.yaml').exists())
+            self.assertEqual((root / 'VERSION').read_bytes(), contents['VERSION'])
+            self.assertEqual((data / 'fixture').read_text(), 'preservado')
+
+
 class DockerSimulation(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

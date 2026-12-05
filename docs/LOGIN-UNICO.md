@@ -18,11 +18,11 @@ No Perfil individual, cada pessoa escolhe quais compromissos e treinos compartil
 
 1. Faça backup verificado, registre a configuração Compose/Tailscale e mantenha o SSH por chave funcionando. Não remova volumes nem substitua `.env`, `secrets/` ou `data/`.
 2. Requer Compose com suporte a `!reset`/`!override` (2.24.4 ou posterior), HTTPS privado existente e as contas nativas dos aplicativos.
-3. Crie como root um inventário privado fora do Git, com `apps` e `admin_grants`. O inventário contém os cinco aplicativos: `manyfold`, `mealie`, `actual`, `opengym`, `cockpit`.
-4. Para cada aplicativo, `identities` é um objeto de identificadores existentes; `labels` contém nomes legíveis. Manyfold/Mealie usam e-mail existente; openGym usa IDs internos; Actual usa um identificador de acesso à instância compartilhada. Cockpit usa a conta Debian existente, sem mapear `root`.
+3. Crie como root um inventário privado fora do Git, com `apps` e `admin_grants`. O inventário contém quatro aplicativos: `mealie`, `actual`, `opengym` e `cockpit`.
+4. Para cada aplicativo, `identities` é um objeto de identificadores existentes; `labels` contém nomes legíveis. Mealie usa o identificador interno da conta; openGym usa IDs internos; Actual usa um identificador de acesso à instância compartilhada. Cockpit usa a conta Debian existente, sem mapear `root`.
 5. Em `identities`, os valores podem repetir o identificador. `admin_grants` escolhe uma identidade existente em cada aplicativo. Conferir essas escolhas significa autorizar acesso àqueles dados.
 
-Exemplo estrutural parcial (o inventário real deve incluir os cinco aplicativos):
+Exemplo estrutural parcial (o inventário real deve incluir os quatro aplicativos):
 
 ```json
 {
@@ -51,7 +51,6 @@ Construa as imagens e valide o Compose com **todos os overlays já usados**, acr
 Antes de ativar:
 
 - Confirme que a rede `172.31.248.0/29` e o grupo/GID `aurora-sso:64024` não colidem com recursos existentes.
-- Manyfold: conferir o usuário e seus papéis com o middleware ativo em uma cópia isolada.
 - Mealie: conferir usuário existente e acesso sem formulário de senha; cadastro automático deve continuar desativado.
 - Actual: testar cabeçalho nativo no orçamento de ensaio. A imagem adaptada 25 corrige a descoberta de `header` nas duas rotas de métodos da revisão 26.10.0, sem alterar o banco; a verificação de hash recusa fontes diferentes. Confira também no navegador que não aparece um segundo formulário. Autorizar o aplicativo concede acesso à instância compartilhada.
 - openGym/Garmin: confirmar o perfil e treinos existentes e uma chamada de sincronização sem criar perfil novo ou duplicar exercícios. Não teste importação escrevendo em banco pessoal sem backup.

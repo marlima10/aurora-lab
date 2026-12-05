@@ -26,39 +26,15 @@ prepare_file_path() {
 [ "$(id -u)" -eq 0 ] || fail 'Execute com sudo sh docker/server/prepare.sh'
 umask 077
 [ ! -L secrets ] || fail 'O diretorio secrets e um link simbolico; revise antes de preparar.'
-mkdir -p data/prints data/samba data/monitor data/backup-status data/tailscale secrets backups
+mkdir -p data/opencloud-snapshot data/monitor data/backup-status data/tailscale secrets backups
 
 # Validar antes de alterar permissoes ou solicitar a senha.
 prepare_file_path .env
-prepare_file_path secrets/samba-users.txt
 
 chmod 700 secrets backups data/tailscale
 chmod 755 data/monitor data/backup-status
 chown 65534:65534 data/monitor
 [ -f .env ] || cp .env.example .env
 chmod 600 .env
-
-if [ ! -s secrets/samba-users.txt ] && [ ! -s data/samba/private/passdb.tdb ]; then
-    [ -t 0 ] || fail 'Senha Samba ausente. Execute a preparacao em um terminal interativo; a senha nao sera exibida.'
-    terminal_state=$(stty -g)
-    trap 'stty "$terminal_state" 2>/dev/null || true' EXIT
-    trap 'exit 1' HUP INT TERM
-    stty -echo
-    printf 'Defina a senha Samba para o usuario: '
-    if ! IFS= read -r samba_password; then
-        printf '\n'
-        fail 'Nao foi possivel ler a senha; preparacao interrompida.'
-    fi
-    stty "$terminal_state"
-    printf '\n'
-    [ -n "$samba_password" ] || fail 'Senha vazia; preparacao interrompida.'
-    printf '%s\n' "$samba_password" > secrets/samba-users.txt
-    unset samba_password
-    trap - EXIT HUP INT TERM
-elif [ ! -f secrets/samba-users.txt ]; then
-    # A base Samba existente ja guarda a senha; manter o bind como arquivo.
-    touch secrets/samba-users.txt
-fi
-chmod 600 secrets/samba-users.txt
 
 echo 'Preparacao concluida. Revise SERVER_IP em .env antes de iniciar.'

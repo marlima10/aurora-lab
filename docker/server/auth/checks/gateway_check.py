@@ -39,16 +39,17 @@ def run():
 
     with tempfile.TemporaryDirectory() as temporary:
         store = Store(Path(temporary) / 'auth.sqlite3')
-        store.initialize()
+        password = 'fixture-only-password'
+        store.initialize(password)
         grants = {app: ('rafael' if app == 'cockpit' else 'fixture') for app in APP_PORTS}
         config = {app: {'ready': True, 'identities': {identity: '198.18.0.10'}, 'secret': SECRET,
                         'local_user': 'rafael'} for app, identity in grants.items()}
         config['_power_secret'] = SECRET
-        key = store.issue(ADMIN_EMAIL, ADMIN_EMAIL, grants)
-        token, _ = store.authenticate(ADMIN_EMAIL, key, 'fixture')
+        store.issue(ADMIN_EMAIL, 'aurora', None, grants)
+        token, _ = store.authenticate('aurora', password, 'fixture')
         cookie = COOKIE + '=' + token
-        person_key = store.issue(ADMIN_EMAIL, 'person@example.test', {})
-        person_token, _ = store.authenticate('person@example.test', person_key, 'fixture')
+        store.issue(ADMIN_EMAIL, 'person', password, {})
+        person_token, _ = store.authenticate('person', password, 'fixture')
         auth = ThreadingHTTPServer(('127.0.0.1', 7777), handler(store, ORIGIN, apps_config=config))
         echo = ThreadingHTTPServer(('127.0.0.1', 18081), Echo)
         for service in (auth, echo):
@@ -91,17 +92,18 @@ def run():
             expect(request(path='/_aurora_verify', session=cookie)[0] == 404, 'private subrequest endpoint')
             expect(request(session=cookie, extra={'Host':'attacker.example.test'})[0] == 421, 'fixed host')
             expect(request(8088)[1]['Location'] == ORIGIN + '/', 'HTTP redirects to HTTPS')
-            expect(request(3214, session=COOKIE+'='+person_token)[0] == 403, 'app grant required')
+            expect(request(5006, session=COOKIE+'='+person_token)[0] == 403, 'app grant required')
             expect(request(path='/api/power/set', method='POST', session=COOKIE+'='+person_token,
                            extra={'Origin':ORIGIN})[0] == 403, 'power requires admin')
             expect(request(path='/api/power/set', method='POST', session=cookie,
                            extra={'Origin':'https://portal.example.test:9925'})[0] == 403, 'sibling app CSRF denied')
             status, _, data = request(path='/api/power/set', method='POST', session=cookie, extra={'Origin':ORIGIN})
             expect(status == 200 and json.loads(data)['Authorization'] == 'Bearer '+SECRET, 'power credential stays behind gateway')
-            config['manyfold']['ready'] = False
-            expect(request(3214, session=cookie)[0] == 500, 'unverified native integration fails closed')
-            store.issue(ADMIN_EMAIL, ADMIN_EMAIL, grants)
-            expect(request(session=cookie)[0] == 302, 'key rotation invalidates next gateway request')
+            config['mealie']['ready'] = False
+            expect(request(9925, session=cookie)[0] == 500, 'unverified native integration fails closed')
+            expect(request(path='/manyfold', session=cookie)[0] == 410, 'retired Manyfold route')
+            store.issue(ADMIN_EMAIL, 'aurora', 'new-fixture-password', grants)
+            expect(request(session=cookie)[0] == 302, 'password rotation invalidates next gateway request')
         finally:
             auth.shutdown(); echo.shutdown()
             auth.server_close(); echo.server_close()
