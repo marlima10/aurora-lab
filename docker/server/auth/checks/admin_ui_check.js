@@ -1,51 +1,84 @@
-const fs=require('node:fs'),assert=require('node:assert/strict');
-const {JSDOM}=require('jsdom');
-const root=require('node:path').resolve(__dirname,'../static')+'/';
-(async()=>{
- const dom=new JSDOM(fs.readFileSync(root+'index.html','utf8'),{url:'https://fixture.invalid/auth/admin',runScripts:'outside-only',pretendToBeVisual:true});
- const w=dom.window,doc=w.document;let signed=true,calls=0,failUsers=false,failIssue=false,lastGrants=null;
- // jsdom does not implement the browser dialog top layer. Model only open/close.
- w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
- w.HTMLDialogElement.prototype.close=function(){this.open=false};
- const records=new Map([['aurora@server.local',{email:'aurora@server.local',enabled:true}]]);
- w.fetch=async(url,options={})=>{
-  const data=options.body?JSON.parse(options.body):null;let status=200,value={};
-  switch(new URL(url,w.location).pathname){
-   case '/auth/session':status=signed?200:401;value={email:'aurora@server.local',admin:true,csrf:'fixture',grants:{}};break;
-   case '/auth/users':status=failUsers?503:200;value=failUsers?{error:'fixture unavailable'}:{users:[...records.values()]};break;
-   case '/auth/apps':value={adminOnly:['cockpit'],apps:Object.fromEntries(['manyfold','mealie','actual','opengym','cockpit'].map(app=>[app,[{identity:'fixture-identity',label:'Fixture'}]]))};break;
-   case '/auth/issue':lastGrants=data.grants;if(failIssue||(data.email!=='aurora@server.local'&&data.grants?.cockpit)){status=403;value={error:'fixture registration rejected'};break;}calls++;records.set(data.email,{email:data.email,enabled:true});value={key:String.fromCharCode(65+calls).repeat(151)};break;
-   case '/auth/delete':records.delete(data.email);break;
-   case '/auth/logout':signed=false;break;
-  }
-  return {ok:status===200,status,json:async()=>value};
- };
- const tick=async()=>{for(let i=0;i<8;i++)await new Promise(setImmediate)};
- w.eval(fs.readFileSync(root+'app.js','utf8'));await tick();
- assert.equal(doc.querySelector('#user-count').textContent,'1');
- assert.ok(doc.querySelector('#admin').compareDocumentPosition(doc.querySelector('#account')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
- assert.equal(doc.querySelector('#registration').open,false);
- failUsers=true;doc.querySelector('#refresh-users').click();await tick();assert.ok(doc.querySelector('#users-state').textContent.includes('Não foi possível'));assert.equal(doc.querySelector('#user-count').textContent,'1');
- failUsers=false,failIssue=false,lastGrants=null;doc.querySelector('#refresh-users').click();await tick();assert.equal(doc.querySelector('#users-state').textContent,'1 usuário cadastrado.');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {JSDOM} = require('jsdom');
 
- const form=doc.querySelector('#issue-form'),cockpit=doc.querySelector('input[data-app=cockpit]');
- form.elements.email.value='aurora@server.local';form.elements.email.dispatchEvent(new w.Event('input'));assert.equal(cockpit.disabled,false);cockpit.checked=true;cockpit.dispatchEvent(new w.Event('change'));
- form.elements.email.value='teste@example.invalid';form.elements.email.dispatchEvent(new w.Event('input'));assert.equal(cockpit.disabled,true);assert.equal(cockpit.checked,false);
- for(const check of doc.querySelectorAll('#permissions input')){if(!check.disabled){check.checked=true;check.dispatchEvent(new w.Event('change'));}}
- failIssue=true;form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();assert.equal(form.querySelector('button').disabled,true);
- form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();doc.querySelector('#confirm-yes').click();await tick();assert.equal(calls,0);assert.ok(doc.querySelector('#issue-status').textContent.includes('fixture registration rejected'));assert.equal(doc.querySelector('#issue-status').hidden,false);assert.equal(doc.querySelector('#generated').open,false);failIssue=false;
-
- form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();
- assert.ok(doc.querySelector('#confirm-dialog').open);assert.equal(calls,0);
- doc.querySelector('#confirm-yes').click();await tick();
- assert.ok(doc.querySelector('#generated').open);assert.equal(doc.querySelector('#new-key').value.length,151);assert.equal(doc.activeElement.id,'new-key');assert.equal(lastGrants.cockpit,undefined);assert.equal(Object.keys(lastGrants).length,5);
- doc.querySelector('#clear-key').click();assert.equal(doc.querySelector('#new-key').value,'');
- const button=text=>[...doc.querySelectorAll('#users button')].find(b=>b.textContent===text);
- button('Ver chave gerada').click();await tick();assert.ok(doc.querySelector('#generated').open);assert.equal(doc.querySelector('#new-key').value.length,151);doc.querySelector('#clear-key').click();
- button('Gerar nova chave').click();await tick();doc.querySelector('#confirm-no').click();await tick();assert.equal(calls,1);
- button('Gerar nova chave').click();await tick();doc.querySelector('#confirm-yes').click();await tick();assert.equal(calls,2);assert.ok(doc.querySelector('#generated').open);doc.querySelector('#clear-key').click();
- button('Excluir usuário').click();await tick();doc.querySelector('#confirm-no').click();await tick();assert.ok(records.has('teste@example.invalid'));
- button('Excluir usuário').click();await tick();doc.querySelector('#confirm-yes').click();await tick();assert.ok(!records.has('teste@example.invalid'));assert.equal(doc.querySelectorAll('#users button').length,0);
- doc.querySelector('#logout').click();await tick();assert.ok(doc.querySelector('#admin').hidden);assert.equal(doc.querySelector('#new-key').value,'');
- dom.window.close();console.log('13 DOM scenarios passed: permission policy, visible registration error, duplicate submit, top-list/count, retry/error, confirmation, key display/focus, reopen, cancel/renew, cancel/delete and logout.');
-})().catch(e=>{console.error(e);process.exitCode=1});
+(async () => {
+  const root = path.resolve(__dirname, '../static');
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const dom = new JSDOM(read('index.html'), {
+    url: 'https://fixture.invalid/auth/admin', runScripts: 'outside-only', pretendToBeVisual: true,
+  });
+  const {window: w} = dom;
+  const doc = w.document, $ = selector => doc.querySelector(selector);
+  const users = new Map([['aurora', {username:'aurora', enabled:true, password_set:true}]]);
+  const mutations = [];
+  let signed = false;
+  let fail = false;
+  w.fetch = async (url, options) => {
+    const action = new URL(url, w.location).pathname;
+    const data = options.body && JSON.parse(options.body);
+    let status = 200, body = {};
+    switch (action) {
+      case '/auth/login': mutations.push(data); signed = true; break;
+      case '/auth/session':
+        status = signed ? 200 : 401;
+        body = {username:'aurora', admin:true, csrf:'fixture', grants:{}};
+        break;
+      case '/auth/users': body = {users:[...users.values()]}; break;
+      case '/auth/apps':
+        body = {adminOnly:['cockpit'], apps:{cockpit:[{identity:'fixture'}], mealie:[{identity:'fixture'}]}};
+        break;
+      case '/auth/issue':
+        if (fail) { status = 403; body = {error:'Cadastro recusado'}; break; }
+        mutations.push(data);
+        users.set(data.username, {username:data.username, enabled:true, password_set:true});
+        break;
+      case '/auth/logout': signed = false; break;
+    }
+    return {ok:status===200,status,json:async()=>body};
+  };
+  const tick = async () => { for (let i=0;i<8;i++) await new Promise(setImmediate); };
+  const submit = form => form.dispatchEvent(new w.Event('submit', {bubbles:true,cancelable:true}));
+  const input = element => element.dispatchEvent(new w.Event('input'));
+  try {
+    w.eval(read('app.js'));
+    await tick();
+    const login = $('#login-form');
+    assert.deepEqual([...login.querySelectorAll('input')].map(field => field.name), ['username','password']);
+    assert.equal($('#generated'), null);
+    login.elements.username.value = 'aurora';
+    login.elements.password.value = 'synthetic-admin-password';
+    submit(login);
+    await tick();
+    assert.deepEqual(mutations.shift(), {username:'aurora',password:'synthetic-admin-password'});
+    assert.equal(login.elements.password.value, '');
+    assert.equal($('#user-count').textContent, '1');
+    const form = $('#issue-form'), cockpit = $('input[data-app=cockpit]');
+    form.elements.setGrants.click();
+    form.elements.username.value = 'aurora';
+    input(form.elements.username);
+    assert.equal(cockpit.disabled, false);
+    form.elements.username.value = 'familia';
+    input(form.elements.username);
+    assert.equal(cockpit.disabled, true);
+    form.elements.password.value = 'synthetic-member-password';
+    fail = true;
+    submit(form);
+    await tick();
+    assert.match($('#issue-status').textContent, /Cadastro recusado/);
+    assert.equal(mutations.length, 0);
+    fail = false;
+    form.elements.setGrants.click();
+    submit(form);
+    await tick();
+    assert.deepEqual(mutations.shift(), {username:'familia',password:'synthetic-member-password'});
+    assert.equal(form.elements.password.value,'');
+    assert.equal($('#user-count').textContent,'2');
+    assert.doesNotMatch($('#users').textContent,/synthetic-member-password/);
+    $('#logout').click();
+    await tick();
+    assert.equal($('#admin').hidden,true);
+    console.log('Login e administração por usuário e senha: OK');
+  } finally { w.close(); }
+})().catch(error => {console.error(error);process.exitCode=1;});

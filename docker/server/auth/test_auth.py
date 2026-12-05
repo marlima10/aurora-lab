@@ -3,6 +3,7 @@ import hashlib
 import http.client
 import json
 import sqlite3
+import secrets
 import tempfile
 import threading
 import time
@@ -14,33 +15,51 @@ from server import COOKIE, handler, BoundedHTTPServer
 from store import ADMIN_EMAIL, SESSION_SECONDS, AccessError, Store
 
 
+FIXTURE_PASSWORD = 'aurora-synthetic-test-password'
+
+
+def account(value):
+    return value.split('@', 1)[0].lower()
+
+
 class Fixture:
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.now = 10000
         self.store = Store(Path(self.temp.name) / 'auth.sqlite3', clock=lambda: self.now)
-        self.key = self.store.initialize()
+        self.key = FIXTURE_PASSWORD
+        self.store.initialize(self.key)
 
     def tearDown(self):
         self.temp.cleanup()
 
     def login(self, email=ADMIN_EMAIL, key=None):
-        return self.store.authenticate(email, key or self.key, 'fixture-client')
+        return self.store.authenticate(account(email), key or self.key, 'fixture-client')
+
+    def issue(self, actor, target, grants=None):
+        password = 'fixture-password-' + secrets.token_hex(8)
+        self.store.issue(actor, account(target), password, grants)
+        return password
+
+    def revoke(self, actor, target):
+        self.store.disable(actor, account(target))
+
+    def delete(self, actor, target):
+        self.store.disable(actor, account(target), delete=True)
 
 
 class AuthenticationTests(Fixture, unittest.TestCase):
-    def test_key_exact_length_unique_and_only_digest_persisted(self):
-        other = self.store.issue(ADMIN_EMAIL, 'person@example.test')
-        self.assertEqual(len(self.key), 151)
-        self.assertRegex(other, r'^[A-Za-z0-9_-]{151}$')
-        self.assertNotEqual(self.key, other)
-        raw = self.store.path.read_bytes()
-        self.assertNotIn(self.key.encode(), raw)
-        self.assertNotIn(other.encode(), raw)
-        self.assertIn(hashlib.sha256(self.key.encode()).hexdigest().encode(), raw)
+    def test_password_is_salted_and_never_stored_in_clear_text(self):
+        self.store.issue(ADMIN_EMAIL, 'person', self.key)
+        with self.store.db() as db:
+            records = [row[0] for row in db.execute('SELECT password_hash FROM users')]
+        self.assertEqual(len(set(records)), 2)
+        self.assertTrue(all(len(value.split(':')[0]) == 32 for value in records))
+        self.assertNotIn(self.key.encode(), self.store.path.read_bytes())
+        self.assertRaises(ValueError, self.store.issue, ADMIN_EMAIL, 'short', 'too short')
 
     def test_initialize_never_overwrites_existing_identity(self):
-        self.assertRaises(AccessError, self.store.initialize)
+        self.assertRaises(AccessError, self.store.initialize, self.key)
         self.login()
 
     def test_admin_initially_has_no_implicit_access_to_private_apps(self):
@@ -51,60 +70,60 @@ class AuthenticationTests(Fixture, unittest.TestCase):
         self.assertEqual(session['csrf'], csrf)
 
     def test_key_tied_to_email_and_not_a_master_key(self):
-        other = self.store.issue(ADMIN_EMAIL, 'person@example.test')
+        other = self.issue(ADMIN_EMAIL, 'person@example.test')
         self.assertRaises(AccessError, self.login, 'person@example.test', self.key)
         self.assertRaises(AccessError, self.login, ADMIN_EMAIL, other)
         token, _ = self.login('person@example.test', other)
         self.assertFalse(self.store.session(token)['admin'])
 
     def test_normal_user_cannot_issue_revoke_list_or_promote(self):
-        self.store.issue(ADMIN_EMAIL, 'person@example.test')
-        for method, args in ((self.store.issue, ('person@example.test', 'attacker@example.test')), (self.store.revoke, ('person@example.test', ADMIN_EMAIL)), (self.store.users, ('person@example.test',))):
+        self.issue(ADMIN_EMAIL, 'person@example.test')
+        for method, args in ((self.issue, ('person@example.test', 'attacker@example.test')), (self.revoke, ('person@example.test', ADMIN_EMAIL)), (self.store.users, ('person@example.test',))):
             self.assertRaises(AccessError, method, *args)
-        self.assertRaises(AccessError, self.store.issue, ADMIN_EMAIL, 'person@example.test', {'cockpit':'root'})
+        self.assertRaises(AccessError, self.issue, ADMIN_EMAIL, 'person@example.test', {'cockpit':'root'})
 
     def test_rotation_invalidates_old_key_and_existing_sessions(self):
-        key = self.store.issue(ADMIN_EMAIL, 'person@example.test')
+        key = self.issue(ADMIN_EMAIL, 'person@example.test')
         token, _ = self.login('person@example.test', key)
-        replacement = self.store.issue(ADMIN_EMAIL, 'person@example.test')
+        replacement = self.issue(ADMIN_EMAIL, 'person@example.test')
         self.assertRaises(AccessError, self.store.session, token)
         self.assertRaises(AccessError, self.login, 'person@example.test', key)
         self.login('person@example.test', replacement)
 
     def test_revoke_invalidates_key_and_sessions_and_admin_is_protected(self):
-        key = self.store.issue(ADMIN_EMAIL, 'person@example.test')
+        key = self.issue(ADMIN_EMAIL, 'person@example.test')
         token, _ = self.login('person@example.test', key)
-        self.store.revoke(ADMIN_EMAIL, 'person@example.test')
+        self.revoke(ADMIN_EMAIL, 'person@example.test')
         self.assertRaises(AccessError, self.store.session, token)
         self.assertRaises(AccessError, self.login, 'person@example.test', key)
-        self.assertRaises(AccessError, self.store.revoke, ADMIN_EMAIL, ADMIN_EMAIL)
+        self.assertRaises(AccessError, self.revoke, ADMIN_EMAIL, ADMIN_EMAIL)
 
     def test_delete_hides_user_invalidates_access_and_preserves_grants_for_recovery(self):
         target='person@example.test'
-        key=self.store.issue(ADMIN_EMAIL,target,{'mealie':target})
+        key=self.issue(ADMIN_EMAIL,target,{'mealie':target})
         token,_=self.login(target,key)
-        self.store.delete(ADMIN_EMAIL,target)
-        self.assertNotIn(target,[u['email'] for u in self.store.users(ADMIN_EMAIL)])
+        self.delete(ADMIN_EMAIL,target)
+        self.assertNotIn(account(target),[u['username'] for u in self.store.users(ADMIN_EMAIL)])
         self.assertRaises(AccessError,self.store.session,token)
         self.assertRaises(AccessError,self.login,target,key)
-        replacement=self.store.issue(ADMIN_EMAIL,target)
+        replacement=self.issue(ADMIN_EMAIL,target)
         restored,_=self.login(target,replacement)
         self.assertEqual(self.store.session(restored)['grants']['mealie'],target)
-        self.assertIn(target,[u['email'] for u in self.store.users(ADMIN_EMAIL)])
+        self.assertIn(account(target),[u['username'] for u in self.store.users(ADMIN_EMAIL)])
         self.assertRaises(AccessError,self.login,target,key)
 
     def test_delete_is_admin_only_and_protects_initial_admin(self):
         target='person@example.test'
-        self.store.issue(ADMIN_EMAIL,target)
-        self.assertRaises(AccessError,self.store.delete,target,target)
-        self.assertRaises(AccessError,self.store.delete,ADMIN_EMAIL,ADMIN_EMAIL.upper())
-        self.assertRaises(ValueError,self.store.delete,ADMIN_EMAIL,'missing@example.test')
-        self.store.revoke(ADMIN_EMAIL,target)
-        self.store.delete(ADMIN_EMAIL,target)
-        self.assertRaises(ValueError,self.store.delete,ADMIN_EMAIL,target)
+        self.issue(ADMIN_EMAIL,target)
+        self.assertRaises(AccessError,self.delete,target,target)
+        self.assertRaises(AccessError,self.delete,ADMIN_EMAIL,ADMIN_EMAIL.upper())
+        self.assertRaises(ValueError,self.delete,ADMIN_EMAIL,'missing@example.test')
+        self.revoke(ADMIN_EMAIL,target)
+        self.delete(ADMIN_EMAIL,target)
+        self.assertRaises(ValueError,self.delete,ADMIN_EMAIL,target)
         self.login()
 
-    def test_version26_migration_preserves_existing_key_session_and_is_idempotent(self):
+    def test_migration_preserves_existing_session_and_requires_new_password(self):
         path=Path(self.temp.name)/'legacy.sqlite3'
         key='A'*151;token='B'*64
         with sqlite3.connect(path) as db:
@@ -116,11 +135,14 @@ class AuthenticationTests(Fixture, unittest.TestCase):
         for _ in range(2):
             migrated=Store(path,clock=lambda:10000)
             self.assertTrue(migrated.session(token)['admin'])
-            migrated.authenticate(ADMIN_EMAIL,key,'fixture-migration')
+            self.assertRaises(AccessError, migrated.authenticate, 'aurora', key, 'fixture-migration')
         with sqlite3.connect(path) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM schema_migrations WHERE version=1').fetchone()[0],1)
             self.assertEqual(db.execute('SELECT generation,deleted FROM users').fetchone(),(4,0))
         db.close()
+        migrated.set_admin_password(self.key)
+        self.assertRaises(AccessError, migrated.session, token)
+        self.assertTrue(migrated.authenticate('aurora', self.key, 'fixture-migration'))
 
     def test_expiration_logout_and_session_tokens_are_hashed(self):
         token, _ = self.login()
@@ -136,17 +158,17 @@ class AuthenticationTests(Fixture, unittest.TestCase):
             self.assertRaises(AccessError, self.login, ADMIN_EMAIL, 'x' * 151)
         fresh = Store(self.store.path, clock=lambda: self.now)
         with self.assertRaisesRegex(AccessError, '15 minutos'):
-            fresh.authenticate(ADMIN_EMAIL, self.key, 'fixture-client')
+            fresh.authenticate('aurora', self.key, 'fixture-client')
         self.now += 901
         self.login()
 
     def test_grants_reject_unknown_app_and_header_injection(self):
         for grants in ({'bad':'identity'}, {'mealie':'person\r\nX-Evil:true'}, {'mealie':''}):
-            self.assertRaises(ValueError, self.store.issue, ADMIN_EMAIL, 'person@example.test', grants)
+            self.assertRaises(ValueError, self.issue, ADMIN_EMAIL, 'person@example.test', grants)
 
     def test_concurrent_rotation_only_latest_key_works(self):
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            keys = list(pool.map(lambda _: self.store.issue(ADMIN_EMAIL, 'person@example.test'), range(4)))
+            keys = list(pool.map(lambda _: self.issue(ADMIN_EMAIL, 'person@example.test'), range(4)))
         successes = 0
         for key in keys:
             try:
@@ -160,7 +182,7 @@ class AuthenticationTests(Fixture, unittest.TestCase):
 class HttpAuthenticationTests(Fixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
-        self.http = BoundedHTTPServer(('127.0.0.1', 0), handler(self.store, 'https://portal.example.test',apps_config={'mealie':{'identities':{'person@example.test':'person@example.test'}},'cockpit':{'identities':{'fixture-system':'fixture-system'}}}))
+        self.http = BoundedHTTPServer(('127.0.0.1', 0), handler(self.store, 'https://portal.example.test',apps_config={'mealie':{'identities':{'person@example.test':'person@example.test'}},'cockpit':{'identities':{'fixture-system':'fixture-system'}},'_family':{'tablet':'tablet','members':{'person':'Pessoa'}}}))
         self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
         self.thread.start()
 
@@ -181,6 +203,30 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         connection.close()
         return record
 
+    def test_family_tablet_cannot_enter_personal_apps_or_modify_preferences(self):
+        from unittest.mock import patch
+        key = self.issue(ADMIN_EMAIL, 'tablet@example.test', {'opengym': 'fixture'})
+        token, csrf = self.login('tablet@example.test', key)
+        headers = {'Cookie': COOKIE + '=' + token, 'X-Aurora-CSRF': csrf}
+        status, _, session = self.request('/auth/session', headers=headers)
+        self.assertEqual(status, 200)
+        self.assertTrue(session['tablet'])
+        self.assertEqual(set(session['grants']), {'portal'})
+        self.assertEqual(self.request('/auth/check', headers=headers | {'X-Aurora-App': 'opengym'})[0], 401)
+        self.assertEqual(self.request('/auth/mirror/state', headers=headers)[0], 403)
+        self.assertEqual(self.request('/auth/family/preferences', {'completed': True}, headers)[0], 403)
+        self.issue(ADMIN_EMAIL, 'person@example.test', {'opengym': 'native-id'})
+        with patch('server.mirror_query', return_value=(200, {'items': []})) as query:
+            payload = {'start': '2026-12-04', 'end': '2026-12-04', 'members': [{'owner': ADMIN_EMAIL}]}
+            self.assertEqual(self.request('/auth/family/agenda', payload, headers)[0], 200)
+            sent = query.call_args.args[3]
+            self.assertEqual(sent['members'], [{'owner': 'person', 'label': 'Pessoa', 'identity': 'native-id'}])
+            self.revoke(ADMIN_EMAIL, 'person@example.test')
+            self.assertEqual(self.request('/auth/family/agenda', payload, headers)[0], 200)
+            self.assertEqual(query.call_args.args[3]['members'], [])
+        with patch('server.mirror_query', return_value=(200, {})):
+            self.assertEqual(self.request('/auth/family/agenda', {}, headers | {'X-Aurora-CSRF': 'wrong'})[0], 403)
+
     def test_ntfy_test_requires_admin_csrf_and_exact_origin(self):
         from unittest.mock import patch
         path = '/auth/admin/ntfy-test'
@@ -188,7 +234,7 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         headers = {'Cookie': COOKIE + '=' + token, 'X-Aurora-CSRF': csrf}
         self.assertEqual(self.request(path, {}, headers | {'X-Aurora-CSRF': 'wrong'})[0], 403)
         self.assertEqual(self.request(path, {}, headers | {'Origin': 'https://other.example.test'})[0], 403)
-        key = self.store.issue(ADMIN_EMAIL, 'person@example.test')
+        key = self.issue(ADMIN_EMAIL, 'person@example.test')
         token, csrf = self.login('person@example.test', key)
         self.assertEqual(self.request(path, {}, {'Cookie': COOKIE + '=' + token, 'X-Aurora-CSRF': csrf})[0], 403)
         with patch.dict('os.environ', {'AURORA_NTFY_CONFIG': ''}):
@@ -202,7 +248,7 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         response.read();connection.close()
 
     def test_mirror_settings_are_admin_only_even_with_forged_headers(self):
-        key=self.store.issue(ADMIN_EMAIL,'person@example.test')
+        key=self.issue(ADMIN_EMAIL,'person@example.test')
         token,csrf=self.login('person@example.test',key)
         headers={'Cookie':COOKIE+'='+token,'X-Aurora-CSRF':csrf,'X-Aurora-Admin':'1'}
         for path in ('/auth/mirror/configurar','/auth/mirror/settings','/auth/mirror/mirror-config.js','/auth/mirror/mirror-config.css'):
@@ -230,7 +276,7 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
             self.assertTrue(query.call_args.args[0]['admin'])
             self.assertEqual(self.request('/auth/mirror/locations',{'query':'x'},headers|{'X-Aurora-CSRF':'wrong'})[0],403)
             self.assertEqual(self.request('/auth/mirror/locations',{'query':'x'},headers|{'Origin':'https://other.test'})[0],403)
-        key=self.store.issue(ADMIN_EMAIL,'person@example.test');token,csrf=self.login('person@example.test',key)
+        key=self.issue(ADMIN_EMAIL,'person@example.test');token,csrf=self.login('person@example.test',key)
         self.assertEqual(self.request('/auth/mirror/locations',{'query':'Jacareí, SP'},{'Cookie':COOKIE+'='+token,'X-Aurora-CSRF':csrf,'X-Aurora-Admin':'1'})[0],403)
 
     def test_background_upload_requires_admin_csrf_origin_and_raster_type(self):
@@ -246,12 +292,12 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
             for extra in [{'X-Aurora-CSRF':'wrong'},{'Origin':'https://other.test'},{'Content-Type':'image/svg+xml'},{'Content-Length':str(12*1024*1024+1)}]:
                 self.assertIn(upload(extra),(400,403,413))
             forwarded.assert_not_called()
-            key=self.store.issue(ADMIN_EMAIL,'person@example.test');normal,othercsrf=self.login('person@example.test',key)
+            key=self.issue(ADMIN_EMAIL,'person@example.test');normal,othercsrf=self.login('person@example.test',key)
             self.assertEqual(upload({'Cookie':COOKIE+'='+normal,'X-Aurora-CSRF':othercsrf,'X-Aurora-Admin':'1'}),403)
 
     def test_background_list_is_admin_only_and_image_requires_session(self):
         from unittest.mock import patch
-        key=self.store.issue(ADMIN_EMAIL,'person@example.test');token,csrf=self.login('person@example.test',key)
+        key=self.issue(ADMIN_EMAIL,'person@example.test');token,csrf=self.login('person@example.test',key)
         headers={'Cookie':COOKIE+'='+token}
         self.assertEqual(self.request('/auth/mirror/backgrounds',headers=headers)[0],403)
         connection=http.client.HTTPConnection(*self.http.server_address,timeout=5)
@@ -285,7 +331,7 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         with self.assertRaises(ValueError):query(session|{'grants':{}},{'_mirror_secret':'s'*48},'agenda',{})
 
     def test_cookie_is_host_only_secure_httponly_and_no_store(self):
-        status, headers, body = self.request('/auth/login', {'email':ADMIN_EMAIL, 'key':self.key})
+        status, headers, body = self.request('/auth/login', {'username':'aurora', 'password':self.key})
         self.assertEqual(status, 200)
         self.assertIn('__Host-aurora_session=', headers['Set-Cookie'])
         for flag in ('HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/'):
@@ -298,9 +344,9 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         token, csrf = self.login()
         cookie = COOKIE + '=' + token
         for origin in ('https://attacker.example.test','http://portal.example.test','https://portal.example.test:5006'):
-            self.assertEqual(self.request('/auth/issue', {'email':'person@example.test'}, {'Origin':origin, 'Cookie':cookie, 'X-Aurora-CSRF':csrf})[0], 403)
-        self.assertEqual(self.request('/auth/issue', {'email':'person@example.test'}, {'Cookie':cookie})[0], 403)
-        self.assertEqual(self.request('/auth/issue', {'email':'person@example.test'}, {'Cookie':cookie, 'X-Aurora-CSRF':csrf})[0], 200)
+            self.assertEqual(self.request('/auth/issue', {'username':'person','password':FIXTURE_PASSWORD}, {'Origin':origin, 'Cookie':cookie, 'X-Aurora-CSRF':csrf})[0], 403)
+        self.assertEqual(self.request('/auth/issue', {'username':'person','password':FIXTURE_PASSWORD}, {'Cookie':cookie})[0], 403)
+        self.assertEqual(self.request('/auth/issue', {'username':'person','password':FIXTURE_PASSWORD}, {'Cookie':cookie, 'X-Aurora-CSRF':csrf})[0], 200)
 
     def test_forward_auth_requires_session_and_per_app_grant(self):
         self.assertEqual(self.request('/auth/check', headers={'X-Aurora-App':'portal'})[0], 401)
@@ -317,39 +363,39 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
         status,_,registry=self.request('/auth/apps',headers=headers)
         self.assertEqual(status,200);self.assertEqual(registry['adminOnly'],['cockpit'])
         address='person@example.test'
-        status,_,result=self.request('/auth/issue',{'email':address,'grants':{'mealie':address,'cockpit':'fixture-system'}},headers)
+        status,_,result=self.request('/auth/issue',{'username':account(address),'password':FIXTURE_PASSWORD,'grants':{'mealie':address,'cockpit':'fixture-system'}},headers)
         self.assertEqual(status,403);self.assertNotIn('key',result)
-        self.assertNotIn(address,[u['email'] for u in self.store.users(ADMIN_EMAIL)])
-        status,_,result=self.request('/auth/issue',{'email':address,'grants':{'mealie':address}},headers)
-        self.assertEqual(status,200);self.assertEqual(len(result['key']),151)
-        native,_=self.login(address,result['key'])
+        self.assertNotIn(account(address),[u['username'] for u in self.store.users(ADMIN_EMAIL)])
+        status,_,result=self.request('/auth/issue',{'username':account(address),'password':FIXTURE_PASSWORD,'grants':{'mealie':address}},headers)
+        self.assertEqual(status,200);self.assertNotIn('password',result)
+        native,_=self.login(address,FIXTURE_PASSWORD)
         self.assertEqual(self.store.session(native)['grants']['mealie'],address)
         self.assertNotIn('cockpit',self.store.session(native)['grants'])
 
-    def test_issue_returns_key_to_admin_and_delete_requires_admin_csrf(self):
+    def test_issue_never_returns_password_and_delete_requires_admin_csrf(self):
         token,csrf=self.login()
         headers={'Cookie':COOKIE+'='+token,'X-Aurora-CSRF':csrf}
         target='person@example.test'
-        status,_,body=self.request('/auth/issue',{'email':target},headers)
+        status,_,body=self.request('/auth/issue',{'username':account(target),'password':FIXTURE_PASSWORD},headers)
         self.assertEqual(status,200)
-        self.assertRegex(body['key'],r'^[A-Za-z0-9_-]{151}$')
-        user_token,_=self.login(target,body['key'])
-        self.assertEqual(self.request('/auth/delete',{'email':target},{'Cookie':COOKIE+'='+token})[0],403)
-        self.assertEqual(self.request('/auth/delete',{'email':target},headers|{'Origin':'https://attacker.example.test'})[0],403)
-        self.assertEqual(self.request('/auth/delete',{'email':ADMIN_EMAIL},headers)[0],403)
-        self.assertEqual(self.request('/auth/delete',{'email':target},headers)[0],200)
+        self.assertEqual(body, {'ok': True})
+        user_token,_=self.login(target,FIXTURE_PASSWORD)
+        self.assertEqual(self.request('/auth/delete',{'username':account(target),'password':FIXTURE_PASSWORD},{'Cookie':COOKIE+'='+token})[0],403)
+        self.assertEqual(self.request('/auth/delete',{'username':account(target),'password':FIXTURE_PASSWORD},headers|{'Origin':'https://attacker.example.test'})[0],403)
+        self.assertEqual(self.request('/auth/delete',{'username':'aurora'},headers)[0],403)
+        self.assertEqual(self.request('/auth/delete',{'username':account(target),'password':FIXTURE_PASSWORD},headers)[0],200)
         self.assertEqual(self.request('/auth/session',headers={'Cookie':COOKIE+'='+user_token})[0],401)
-        self.assertNotIn(body['key'],json.dumps(self.request('/auth/users',headers=headers)[2]))
+        self.assertNotIn(FIXTURE_PASSWORD,json.dumps(self.request('/auth/users',headers=headers)[2]))
 
     def test_non_admin_cannot_read_generator_api_or_issue_keys(self):
-        key = self.store.issue(ADMIN_EMAIL,'person@example.test')
+        key = self.issue(ADMIN_EMAIL,'person@example.test')
         token, csrf = self.login('person@example.test',key)
         headers={'Cookie':COOKIE+'='+token,'X-Aurora-CSRF':csrf}
         self.assertEqual(self.request('/auth/users', headers=headers)[0],403)
         self.assertEqual(self.request('/auth/apps', headers=headers)[0],403)
-        self.assertEqual(self.request('/auth/delete', {'email':'person@example.test'},headers)[0],403)
+        self.assertEqual(self.request('/auth/delete', {'username':'person','password':FIXTURE_PASSWORD},headers)[0],403)
         self.assertEqual(self.request('/auth/admin', headers=headers)[0],403)
-        self.assertEqual(self.request('/auth/issue', {'email':'new@example.test'},headers)[0],403)
+        self.assertEqual(self.request('/auth/issue', {'username':'new-user','password':FIXTURE_PASSWORD},headers)[0],403)
 
 
 class BurstAuthenticationTests(unittest.TestCase):
@@ -402,8 +448,9 @@ class RetiredApplicationsTests(unittest.TestCase):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as folder:
             store = Store(Path(folder)/'auth.sqlite3')
-            key = store.initialize()
-            token, _ = store.authenticate(ADMIN_EMAIL, key, 'fixture')
+            key = FIXTURE_PASSWORD
+            store.initialize(key)
+            token, _ = store.authenticate('aurora', key, 'fixture')
             with store.db() as db:
                 db.execute('DELETE FROM schema_migrations WHERE version=2')
                 for app in ('homeassistant','homeboard','opengym'):
@@ -416,7 +463,7 @@ class RetiredApplicationsTests(unittest.TestCase):
             self.assertNotIn('homeassistant',grants)
             self.assertNotIn('homeboard',grants)
             self.assertEqual(grants['opengym'],'fixture')
-            self.assertEqual(restored.authenticate(ADMIN_EMAIL,key,'fixture')[0] is not None,True)
+            self.assertEqual(restored.authenticate('aurora',key,'fixture')[0] is not None,True)
 
 
 class RetiredJavisIntegrationTests(Fixture, unittest.TestCase):
@@ -445,17 +492,17 @@ class RetiredJavisIntegrationTests(Fixture, unittest.TestCase):
 class RetiredPrintAppTests(unittest.TestCase):
     def test_retirement_keeps_keys_and_unrelated_grants(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path=Path(tmp)/'auth.sqlite3';store=Store(path);key=store.initialize()
+            path=Path(tmp)/'auth.sqlite3';store=Store(path);key=FIXTURE_PASSWORD;store.initialize(key)
             with store.db() as db:
-                before=db.execute('SELECT key_hash FROM users WHERE email=?',(ADMIN_EMAIL,)).fetchone()[0]
+                before=db.execute('SELECT password_hash FROM users WHERE email=?',(ADMIN_EMAIL,)).fetchone()[0]
                 db.execute('INSERT INTO grants VALUES(?,?,?)',(ADMIN_EMAIL,'octoprint','retired-fixture'))
                 db.execute('INSERT INTO grants VALUES(?,?,?)',(ADMIN_EMAIL,'manyfold','kept-fixture'))
                 db.execute('DELETE FROM schema_migrations WHERE version=3')
             reopened=Store(path)
             with reopened.db() as db:
-                self.assertEqual(db.execute('SELECT key_hash FROM users WHERE email=?',(ADMIN_EMAIL,)).fetchone()[0],before)
+                self.assertEqual(db.execute('SELECT password_hash FROM users WHERE email=?',(ADMIN_EMAIL,)).fetchone()[0],before)
                 self.assertEqual({row[0] for row in db.execute('SELECT app FROM grants WHERE email=?',(ADMIN_EMAIL,))},{'portal','manyfold'})
-            self.assertTrue(reopened.authenticate(ADMIN_EMAIL,key,'fixture-retirement'))
+            self.assertTrue(reopened.authenticate('aurora',key,'fixture-retirement'))
 
 if __name__ == '__main__':
     unittest.main()

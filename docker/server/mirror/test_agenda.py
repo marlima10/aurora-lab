@@ -69,6 +69,15 @@ class AgendaTests(unittest.TestCase):
             return json.dumps({'state':{}}).encode()
         value=agenda.collect(self.data,{'opengymSecret':'secret','mealieSecret':''},dict(owner='a',identity='gym',mealieIdentity='meal',value=self.range),fetch)
         self.assertEqual([s['status'] for s in value['sources']],['ok','unauthorized'])
+    def test_unsynced_opengym_profile_is_empty_and_available(self):
+        def fetch(url, headers):
+            return json.dumps({'state': None, 'rev': 0}).encode()
+
+        context = {'owner': 'new', 'identity': 'new-gym', 'value': self.range}
+        result = agenda.collect(self.data, {'opengymSecret': 'secret'}, context, fetch)
+        self.assertEqual(result['items'], [])
+        self.assertEqual(result['sources'][0], {'source': 'training', 'status': 'ok', 'count': 0})
+
     def test_cache_is_partitioned_by_native_identity_and_range(self):
         calls=[]
         def fetch(url,headers):

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import datetime as dt
 import settings
 import agenda
+import family
 import re
 import holidays
 from gallery import Gallery,MAX_BYTES
@@ -36,6 +37,8 @@ class Data:
         with self.db() as db:
             db.execute('CREATE TABLE IF NOT EXISTS entries(id TEXT PRIMARY KEY,owner TEXT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,day TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0)')
             if 'time' not in {row[1] for row in db.execute('PRAGMA table_info(entries)')}:db.execute("ALTER TABLE entries ADD COLUMN time TEXT NOT NULL DEFAULT ''")
+            db.execute('CREATE TABLE IF NOT EXISTS family_preferences(owner TEXT PRIMARY KEY,planned INTEGER NOT NULL,completed INTEGER NOT NULL,training_identity TEXT)')
+            db.execute('CREATE TABLE IF NOT EXISTS family_events(owner TEXT NOT NULL,entry_id TEXT NOT NULL,mode TEXT NOT NULL,PRIMARY KEY(owner,entry_id))')
             db.execute('CREATE TABLE IF NOT EXISTS goals(owner TEXT PRIMARY KEY,sessions INTEGER NOT NULL,minutes INTEGER NOT NULL,calories INTEGER NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS display_settings(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS holiday_events(id TEXT PRIMARY KEY,day TEXT NOT NULL,title TEXT NOT NULL,scope TEXT NOT NULL,source TEXT NOT NULL)')
@@ -90,6 +93,7 @@ class Data:
                 if not isinstance(value.get('id'),str):raise ValueError('Item inválido.')
                 sql='DELETE FROM entries WHERE owner=? AND id=?' if action=='delete' else 'UPDATE entries SET done=1-done WHERE owner=? AND id=?'
                 db.execute(sql,(owner,value['id']))
+                if action=='delete':db.execute('DELETE FROM family_events WHERE owner=? AND entry_id=?',(owner,value['id']))
             else:raise ValueError('Operação inválida.')
         return self.state(owner)
     def cached(self,key,ttl,loader):
@@ -151,8 +155,7 @@ def news(data):
         return {'source':'Google Notícias','items':rows,'updatedAt':dt.datetime.now(dt.timezone.utc).isoformat()}
     return data.cached('news',600,load)
 
-def run():
-    cfg=json.loads(Path('/run/secrets/mirror.json').read_text());data=Data('/data/mirror.sqlite3')
+def handler(data, cfg):
     slots=threading.BoundedSemaphore(8)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -194,6 +197,9 @@ def run():
                     result=data.state(owner)
                     try:result['fitness']=fitness(cfg,v.get('identity'))
                     except Exception:result['fitness']={'available':False,'reason':'openGym indisponível no momento.'}
+                elif action=='family-prefs':result=family.preferences(data,owner,v.get('identity'))
+                elif action=='family-share':result=family.save(data,owner,v['value'],v.get('identity'))
+                elif action=='family-agenda':result=family.collect(data,cfg,v['value'],fetch)
                 elif action=='agenda':result=agenda.collect(data,cfg,v,fetch)
                 elif action=='news':result=news(data)
                 elif action=='backgrounds':
@@ -208,5 +214,11 @@ def run():
             except (ValueError,TypeError,KeyError):self.send(400,{'error':'Confira os campos e tente novamente.'})
             except Exception:self.send(503,{'error':'A fonte de dados está indisponível. Tente novamente.'})
             finally:slots.release()
-    ThreadingHTTPServer(('0.0.0.0',8000),Handler).serve_forever()
+    return Handler
+
+
+def run():
+    cfg = json.loads(Path('/run/secrets/mirror.json').read_text())
+    data = Data('/data/mirror.sqlite3')
+    ThreadingHTTPServer(('0.0.0.0', 8000), handler(data, cfg)).serve_forever()
 if __name__=='__main__':run()
