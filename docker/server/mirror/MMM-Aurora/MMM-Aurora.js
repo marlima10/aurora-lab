@@ -14,10 +14,30 @@ Module.register('MMM-Aurora', {
       <section class="glass goals" data-widget="goals"><header><h2>METAS DE EXERCÍCIOS</h2><button id="mirror-goals" aria-label="Configurar metas semanais">⚙</button></header><div id="mirror-rings">Carregando…</div><small>Semana atual · <span id="mirror-range"></span></small></section>
       <section class="glass history" data-widget="history"><h2>HISTÓRICO DE EXERCÍCIOS</h2><div id="mirror-chart">Carregando…</div><p id="mirror-totals"></p><small>Últimos 7 dias · minutos de exercício · openGym / Garmin</small></section>
       <section class="glass news" data-widget="news"><header><h2>FEED DE NOTÍCIAS</h2><button id="mirror-refresh" aria-label="Atualizar notícias e dados">↻</button></header><div id="mirror-news" aria-live="polite">Carregando notícias…</div><small id="mirror-news-stamp">Google Notícias</small></section>
-      <nav class="glass dock" aria-label="Aplicativos"><a class="brand" href="/mirror/">AURORA LABS</a><a data-app="opengym" data-shortcut="opengym" href="/opengym"><span>🏋</span>OPENGYM</a><a data-app="mealie" data-shortcut="mealie" href="/mealie"><span>♨</span>MEALIE</a><button data-shortcut="reminders" id="mirror-notes"><span>☷</span>LEMBRETES</button><button data-shortcut="calendar" id="mirror-calendar-link"><span>▦</span>CALENDÁRIO</button><a data-app="actual" data-shortcut="actual" href="/actual"><span>▤</span>FINANÇAS</a><a data-shortcut="monitor" href="/monitor-processos.html"><span>⚙</span>MONITOR</a></nav>
-    </div><footer class="mirror-footer"><span id="mirror-status" role="status"></span><button id="installApp">⬇ Instalar app</button><a data-admin hidden href="/auth/mirror/configurar">Configurar tela</a><a data-admin href="/auth/admin">Gerenciar usuários</a><a href="/auth/">Minha conta</a></footer>
+      <nav class="glass dock" aria-label="Aplicativos"><a class="brand" href="/mirror/">AURORA LABS</a><a data-app="opengym" data-shortcut="opengym" href="/opengym"><span>🏋</span>OPENGYM</a><a data-app="mealie" data-shortcut="mealie" href="/mealie"><span>♨</span>MEALIE</a><button data-shortcut="reminders" id="mirror-notes"><span>☷</span>LEMBRETES</button><button data-shortcut="calendar" id="mirror-calendar-link"><span>▦</span>CALENDÁRIO</button><a data-app="actual" data-shortcut="actual" href="/actual"><span>▤</span>FINANÇAS</a><a data-shortcut="monitor" href="/monitor-processos.html"><span>⚙</span>MONITOR</a><a href="/homeassistant"><span aria-hidden="true">⌂</span>HOME ASSISTANT</a><a id="mirror-opencloud" hidden><span aria-hidden="true">☁</span>OPENCLOUD</a></nav>
+    </div><footer class="mirror-footer"><span id="mirror-status" role="status"></span><button id="installApp">⬇ Instalar app</button><a data-admin hidden href="/auth/mirror/configurar">Configurar tela</a><a data-admin href="/auth/admin">Gerenciar usuários</a><a href="/auth/">Minha conta</a><a id="mirror-portal-version" href="https://github.com/marlima10/aurora-lab" title="Repositório oficial no GitHub" hidden></a></footer>
     <dialog id="mirror-dialog"><form id="mirror-form"><h2 id="mirror-dialog-title"></h2><div id="mirror-fields"></div><p id="mirror-form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="mirror-cancel">Cancelar</button><button type="submit">Salvar</button></div></form></dialog>`;
-    this.root=root;return root;
+    if(location.hostname.endsWith('.ts.net')){
+      const openCloud=root.querySelector('#mirror-opencloud');
+      const address=new URL('/',location.href);
+      address.protocol='https:';
+      address.port='9200';
+      openCloud.href=address.href;
+      openCloud.hidden=false;
+    }
+    this.root=root;
+    this.loadPortalVersion(root.querySelector("#mirror-portal-version"));
+    return root;
+  },
+  async loadPortalVersion(label){
+    try {
+      const response=await fetch('/mirror/modules/MMM-Aurora/portal-version.txt',{cache:'no-store'});
+      if(!response.ok)return;
+      const version=(await response.text()).trim();
+      if(!/^\d+\.\d+\.\d+$/.test(version))return;
+      label.textContent='Aurora LAB v'+version;
+      label.hidden=false;
+    } catch {}
   },
   notificationReceived(name){if(name==='DOM_OBJECTS_CREATED'&&!this.bound){this.bound=true;this.bind();this.refresh();this.news();this.tick();this.clock=setInterval(()=>this.tick(),1000);
     const script=document.createElement('script');script.src='/pwa.js?v=20261122-v40';document.body.append(script);

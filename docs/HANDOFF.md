@@ -2,6 +2,10 @@
 
 [Arquivo de novembro de 2026](handoff/2026-11.md)
 
+## 06/12/2026 — Aurora LAB 6.0.1
+
+- OpenAI Codex implantou os atalhos do Mirror e o link do rodapé para o GitHub oficial. O teste de DOM confirmou os destinos e a versão. Em produção, o Compose passou na validação, o MagicMirror voltou saudável e o módulo servido confirmou o link e a versão 6.0.1. A tag de publicação é `aurora-6.0.1`.
+
 ## 28/11/2026 — Capturas e apresentação da 5.4
 
 - AUR-028 concluída. MagicMirror demonstrativo com itens em sete dias, quatro fontes, excedentes, sete barras de exercício e três manchetes fictícias. Monitor com histórico sintético de CPU, RAM e temperatura, zero alertas ativos e uma recuperação de exemplo.

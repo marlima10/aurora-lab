@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.0.1 — 2026-12-06
+
+Exibe os atalhos do Home Assistant e do OpenCloud no Mirror. O rodapé mostra a versão em execução com um link para o GitHub oficial. [Notas da versão](releases/RELEASE-6.0.1.md).
+
 ## 6.0.0
 
 Instala o OpenCloud, migra o compartilhamento de impressão e retira Samba, Manyfold e o Redis dedicado. Reinstala o Home Assistant com login único, avisos pelo ntfy e troca de calendários com a agenda do Aurora. [Notas da versão](releases/RELEASE-6.0.md).

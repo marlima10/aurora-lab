@@ -55,6 +55,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-049 | Release 6.0 · Reinstalar o Home Assistant com login único, backup e avisos pelo ntfy | Alta | OpenAI Codex | Login único testado no servidor e aviso confirmado no celular | Concluída |
 | AUR-050 | Release 6.0 · Integração de calendário entre o Home Assistant e a agenda do Aurora LAB | Média | OpenAI Codex | Calendários conferidos e eventos de teste verificados nos dois sentidos | Concluída |
 | AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Fechamento da versão e publicação | Concluída |
+| AUR-052 | Release 6.0.1 · Atalhos e link oficial no Mirror | Média | OpenAI Codex | Rodapé vinculado ao GitHub e versão publicada | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
