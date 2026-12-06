@@ -54,6 +54,11 @@
 
     <div class="page-head"><h1 class="panel-title">Monitor de processos</h1><button id="installApp" type="button" class="install-app" hidden>⬇ Instalar app</button></div>
 
+    <nav id="portalAppLinks" class="portal-app-links" aria-label="Aplicativos" hidden>
+      <a id="openCloudLink" class="install-app">OpenCloud</a>
+      <a class="install-app" href="/homeassistant">Home Assistant</a>
+    </nav>
+
     <section class="dashboard-grid">
       <article class="panel services-panel" id="services-card"><details class="portal-section" open><summary>Status dos serviços</summary>
         <div class="panel-title"><h2>♟ Status dos Serviços</h2><span class="status-count" id="serviceCount">--</span></div>
@@ -166,6 +171,10 @@ const val=(v,f='--')=>(v===undefined||v===null||v==='')?f:v;
 function fmtTime(s){s=Number(s);if(!isFinite(s)||s<=0)return '--';s=Math.round(s);let h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;return (h?h+'h ':'')+String(m).padStart(2,'0')+'min '+String(ss).padStart(2,'0')+'s'}
 function fmtDate(){let d=new Date();dateNow.textContent=d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'long'});timeNow.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 function scrollToId(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
+if(location.hostname.endsWith('.ts.net')){
+  document.getElementById('openCloudLink').href='https://'+location.hostname+':9200/';
+  document.getElementById('portalAppLinks').hidden=false;
+}
 function openFiles(link){if(!location.hostname.endsWith('.ts.net'))return false;link.href='https://'+location.hostname+':9200/';return true}
 function openOptional(port,name){if(confirm(name+' será aberto em '+location.hostname+':'+port+'.\n\nSe o serviço ainda não estiver instalado, a página não responderá.'))openPort(port)}
 function lvl(v,w,c){return v>=c?'var(--red)':v>=w?'var(--orange)':'var(--green)'}
@@ -189,7 +198,7 @@ async function update(){
   osInfo.textContent=val(d.os,'Debian');kernelInfo.textContent=val(d.kernel);archInfo.textContent=val(d.arch);cpuInfo.textContent=val(d.cpu_model,(val(d.cores)+' cores'));ramdetail.textContent=val(d.memory_used,0)+' / '+val(d.memory_total,0)+' MB';swapdetail.textContent=val(d.swap_used,0)+' / '+val(d.swap_total,0)+' MB';diskdetail.textContent=val(d.disk_used)+' / '+val(d.disk_total)+' · livre '+val(d.disk_free);
   netIface.textContent=val(d.interface);gateway.textContent=val(d.gateway);topNetwork.textContent=d.interface?d.interface:'Conectado';networkStatus.textContent='● '+(d.interface?'Conectado':'Rede');
   let sv=[['🌐','Nginx (Portal)',d.nginx,':80'],['📁','OpenCloud (Arquivos)',d.opencloud,':9200 · HTTPS'],['🛠️','Cockpit (Sistema)',d.cockpit,':9090'],['💪','openGym',d.opengym,':8081 · HTTPS'],['🔒','Tailscale (VPN)',d.tailscale,val(d.tailscale_ip)]];
-  for(const [key,icon,label,port] of [['mealie','🍽️','Mealie',9925],['actual','💰','Actual Budget',5006]])if(key in d)sv.push([icon,label,d[key],':'+port+' · HTTPS']);
+  for(const [key,icon,label,port] of [['homeassistant','⌂','Home Assistant',8123],['mealie','🍽️','Mealie',9925],['actual','💰','Actual Budget',5006]])if(key in d)sv.push([icon,label,d[key],':'+port+' · HTTPS']);
   serviceRows.innerHTML=sv.map(x=>serviceRow(...x)).join('');let ons=sv.filter(x=>x[2]==='online').length;serviceCount.textContent=ons+'/'+sv.length+' Online';let off=sv.length-ons;setTopStatus(stale?'warn':off?'warn':'ok',stale?'Dados desatualizados':off?'Atenção: '+off+(off>1?' serviços offline':' serviço offline'):'Sistema Online');
   document.getElementById('topHealthSummary').textContent=stale?'Última leitura desatualizada':ons+'/'+sv.length+' serviços online · Disco '+val(d.disk)+'%';
   sensorCpu.textContent=val(d.temperature,0)+'°C';load.textContent=val(d.load);sensorCpuBar.style.width=Math.min(100,Number(d.temperature||0))+'%';loadBar.style.width=Math.min(100,(Number(d.load||0)/Math.max(1,Number(d.cores||1)))*100)+'%';

@@ -1,4 +1,4 @@
-const CACHE_NAME='auroralab-portal-static-home';
+const CACHE_NAME='auroralab-portal-static-app-links';
 const APP_SHELL=['/operations.js?v=20261130-ntfy','/aurora.js?v=20261121-v39','/power.css?v=20261127-v52','/power.js?v=20261127-v52','/aurora-layout.css?v=20261127-v52','/aurora-layout.js?v=20261130-static','/monitor-processos.html','/energia.html','/aurora.css?v=20261127-v52','/portal-health.css?v=20261007-1','/mobile-nav.js?v=20261007-1','/pwa.js?v=20261127-v51','/manifest.json','/icons/app-192.png','/icons/app-512.png'];
 async function installShell(){
   const cache=await caches.open(CACHE_NAME);
