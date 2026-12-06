@@ -201,3 +201,5 @@
   - Fontes no TASKS.md.
 - **Decisões pendentes do usuário** — D1 (login do OpenCloud), D2 (o que vai para o OpenCloud; os backups do sistema contêm segredos), D3 (app Companion do HA) e D4 (modelos do Manyfold). As recomendações estão no TASKS.md.
 - **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
+
+- A conferência final confirmou o login único e os dois calendários no navegador. Eventos temporários passaram nos dois sentidos e foram removidos. Os links de OpenCloud e Home Assistant estão visíveis na página inicial.

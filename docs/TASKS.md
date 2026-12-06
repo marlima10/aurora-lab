@@ -50,11 +50,11 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-044 | Perfis Família e Individual com agenda e compartilhamento de treinos | Alta | OpenAI Codex | Conferência no tablet físico confirmada por Rafael | Concluída |
 | AUR-045 | Release 6.0 · Preparação: decisões do usuário, inventário, linha de base e plano de portas | Alta | OpenAI Codex | D1 a D4 conforme opções recomendadas no plano | Concluída |
 | AUR-046 | Release 6.0 · Remover o Manyfold e o Redis dele, com os modelos arquivados | Média | OpenAI Codex | Arquivo final verificado e rota antiga retirada | Concluída |
-| AUR-047 | Release 6.0 · Instalar o OpenCloud como gerenciador de arquivos do servidor | Alta | OpenAI Codex | AUR-045 | Em andamento |
+| AUR-047 | Release 6.0 · Instalar o OpenCloud como gerenciador de arquivos do servidor | Alta | OpenAI Codex | Navegador confirmado e backup restaurado | Concluída |
 | AUR-048 | Release 6.0 · Migrar o conteúdo do Samba para uma pasta do OpenCloud e remover o Samba | Alta | OpenAI Codex | Conferência do acesso confirmada e 109 arquivos verificados | Concluída |
 | AUR-049 | Release 6.0 · Reinstalar o Home Assistant com login único, backup e avisos pelo ntfy | Alta | OpenAI Codex | Login único testado no servidor e aviso confirmado no celular | Concluída |
-| AUR-050 | Release 6.0 · Integração de calendário entre o Home Assistant e a agenda do Aurora LAB | Média | OpenAI Codex | Conferência visual do trânsito de eventos nos dois sentidos | Em andamento |
-| AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Conferência final e CI | Em andamento |
+| AUR-050 | Release 6.0 · Integração de calendário entre o Home Assistant e a agenda do Aurora LAB | Média | OpenAI Codex | Calendários conferidos e eventos de teste verificados nos dois sentidos | Concluída |
+| AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Fechamento da versão e publicação | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
