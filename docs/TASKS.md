@@ -48,6 +48,13 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-042 | Release 5.9 · Restringir as permissões da raiz de produção | Alta | OpenAI Codex | Inventário dos serviços que escrevem na raiz | Concluída |
 | AUR-043 | Release 5.9 · Atualizar os oito componentes do Aurora Server com versões disponíveis | Alta | OpenAI Codex | Backup local e recuperação externa verificados | Concluída |
 | AUR-044 | Perfis Família e Individual com agenda e compartilhamento de treinos | Alta | OpenAI Codex | Conferência no tablet físico confirmada por Rafael | Concluída |
+| AUR-045 | Release 6.0 · Preparação: decisões do usuário, inventário, linha de base e plano de portas | Alta | OpenAI Codex | D1 a D4 conforme opções recomendadas no plano | Concluída |
+| AUR-046 | Release 6.0 · Remover o Manyfold e o Redis dele, com os modelos arquivados | Média | OpenAI Codex | Arquivo final verificado e rota antiga retirada | Concluída |
+| AUR-047 | Release 6.0 · Instalar o OpenCloud como gerenciador de arquivos do servidor | Alta | OpenAI Codex | Navegador confirmado e backup restaurado | Concluída |
+| AUR-048 | Release 6.0 · Migrar o conteúdo do Samba para uma pasta do OpenCloud e remover o Samba | Alta | OpenAI Codex | Conferência do acesso confirmada e 109 arquivos verificados | Concluída |
+| AUR-049 | Release 6.0 · Reinstalar o Home Assistant com login único, backup e avisos pelo ntfy | Alta | OpenAI Codex | Login único testado no servidor e aviso confirmado no celular | Concluída |
+| AUR-050 | Release 6.0 · Integração de calendário entre o Home Assistant e a agenda do Aurora LAB | Média | OpenAI Codex | Calendários conferidos e eventos de teste verificados nos dois sentidos | Concluída |
+| AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Fechamento da versão e publicação | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -584,3 +591,186 @@ O código continua no repositório, porque o modo portátil (`compose.yaml`) ain
 1. **AUR-041.** Diagnosticar por que os backups locais mais novos não têm recibo de chegada ao PC. Validar o recebimento de um arquivo novo e restaurá-lo em ambiente isolado a partir da cópia do PC. Rafael mantém a chave privada.
 2. **AUR-042.** Identificar usuários e serviços que escrevem em /srv/auroralab. Remover a escrita ampla na raiz e verificar o acesso esperado dos serviços e do processo de implantação.
 3. **AUR-043.** Revisar e atualizar openGym 1.4.6, Mealie 3.32.0, Manyfold 0.154.4, Redis 7.4.12, Nginx estável 1.30.8, Tailscale 1.106.4, Portainer CE 2.45.4 LTS e Docker Engine 29.10.1. As versões refletem o levantamento de 04/12 e devem ser rechecadas na execução. Validar SSO e personalizações do openGym, refeições na agenda do MagicMirror, compatibilidade Manyfold/Redis e continuidade do acesso administrativo durante as mudanças de infraestrutura.
+
+## Release 6.0 — Manyfold e Samba saem, OpenCloud e Home Assistant entram (AUR-045 a AUR-051)
+
+**Pedido do usuário (05/12/2026).**
+1. Remover o Manyfold.
+2. Remover o Samba e migrar os backups para uma pasta no OpenCloud.
+3. Instalar o Home Assistant, verificando as integrações com o calendário.
+4. Instalar o OpenCloud como gerenciador de arquivos do servidor.
+
+Plano escrito pelo Claude Code sobre `rafael` em `177a588` (5.9.1), com pesquisa em fontes oficiais nesta data. "Open claude" foi interpretado como **OpenCloud** (opencloud.eu). Confirme com o usuário na AUR-045.
+
+**Numeração.** É a versão seguinte à 5.9: `VERSION 6.0.0`, tag `aurora-6.0.0`, título "Aurora LAB 6.0 — …" e `docs/releases/RELEASE-6.0.md`. O [VERSOES.md](VERSOES.md) pede conferir, antes de usar `6.0.0` em imagens, se o servidor não tem imagens antigas com essa tag.
+
+### Regras comuns a toda a release
+
+1. Siga o [AGENTS.md](../AGENTS.md) e o fluxo das releases anteriores. Antes de editar, marque **Em andamento** aqui e registre no HANDOFF os arquivos previstos.
+2. Nenhum dado é apagado sem cópia verificada:
+   - toda remoção arquiva antes em `/var/backups/aurora-<serviço>/`, com SHA-256 e conferência por `tar --compare` ou lista de hashes;
+   - nunca use `docker compose down -v`.
+3. Produção só pelo `scripts/deploy.sh --package`, com backup e restauração isolada antes e retorno automático. Toda etapa de produção espera autorização explícita do usuário. Os comandos com `sudo` seguem a regra do [ATUALIZACAO.md](ATUALIZACAO.md).
+4. Imagens fixadas por versão **e** digest, obtidos da fonte oficial na data da execução, nunca de memória. Registre a fonte no HANDOFF.
+5. Os serviços novos ficam publicados só em `127.0.0.1` e chegam aos aparelhos pelo Tailscale Serve, nunca em `0.0.0.0`. Cada serviço tem limite de memória, `no-new-privileges`, `cap_drop` mínimo e healthcheck.
+6. Tudo o que for removido some do portal, do menu, do service worker, do monitor, do backup, da restauração, do SSO (`APPS`, `APP_PORTS`, `apps.json`, grants), dos testes e da documentação ativa. A restauração continua aceitando backups antigos que contenham o serviço, como já acontece com Javis e Fitness.
+7. A CI precisa ficar verde a cada etapa. Os testes novos ficam na mesma pasta dos existentes, para a CI descobrir.
+8. Memória: o servidor tem 11 GB de RAM. Hoje o Manyfold tem limite de 3 GB e o Redis dele, 192 MB. Depois da release, a soma dos limites não pode passar de 8 GB, deixando folga para o sistema.
+
+### AUR-045 — Preparação
+
+**05/12/2026.** O pedido para executar o plano todo foi interpretado como autorização para seguir as opções recomendadas D1(a), D2(a), D3(a) e D4(a). A migração cobre o compartilhamento `Prints`; os backups do sistema com segredos permanecem no destino protegido.
+
+**Decisões do usuário.** Pergunte antes de implementar e registre as respostas aqui e no HANDOFF. Cada uma tem a opção recomendada.
+
+| ID | Decisão | Opções | Recomendação |
+| --- | --- | --- | --- |
+| D1 | Login do OpenCloud | (a) contas do próprio OpenCloud (IdP interno), acesso só pelo Tailscale; (b) também atrás do login único do Aurora, com dois logins e só pelo navegador; (c) o Aurora vira provedor OIDC para o OpenCloud | **(a)**. O OpenCloud só autentica por OIDC (IdP interno ou externo, como Keycloak). O login único do Aurora não é OIDC, então (b) bloquearia os apps de celular e desktop, e (c) é um projeto à parte |
+| D2 | O que vai para o OpenCloud | (a) só o conteúdo do compartilhamento Samba `Prints` (`data/prints`, cerca de 198 MB de arquivos da impressora e pacotes antigos); (b) também os backups do sistema (`/srv/auroralab/backups`) | **(a)**. Os backups do sistema contêm `secrets/` e não devem ficar num gerenciador de arquivos acessível pela web. Se o usuário quiser vê-los, só uma lista somente leitura, sem os arquivos |
+| D3 | Acesso ao Home Assistant | (a) navegador pelo login único do Aurora e app Companion com login próprio do HA, ambos pelo Tailscale; (b) só pelo navegador | **(a)**. O app Companion não passa por um portão com cookie |
+| D4 | Modelos do Manyfold | (a) copiar a biblioteca para a pasta `Arquivo/Manyfold` no OpenCloud e arquivar o banco; (b) só arquivar em `/var/backups` | **(a)**. Hoje `data/manyfold` tem menos de 1 MB |
+
+**Inventário e linha de base**
+1. Rode o diagnóstico somente leitura (`aurora-diagnostico.sh`, entregue pelo Claude Code em 01/12) e guarde o relatório fora do Git. Ele vira a comparação do fechamento.
+2. Confira e registre:
+   - quem usa o Samba hoje (sessões ativas com `smbstatus`, se houver; unidades mapeadas no Windows do usuário);
+   - o conteúdo e o tamanho de `data/prints` e `data/manyfold/library`;
+   - as portas do `tailscale serve status`;
+   - imagens com tag `6.0.0` no servidor.
+3. **Plano de portas do Tailscale Serve.** Ficam 443 (portal), 5006, 8081, 8446, 9090 e 9925. Saem 3214 (Manyfold) e 7777 (rota antiga do Javis). Entram 8123 (Home Assistant nativo), 8124 (entrada pelo login único) e 9200 (OpenCloud). Portas 8123 e 8124 têm rotas independentes para preservar o acesso do Companion com a conta nativa.
+
+### AUR-046 — Remover o Manyfold
+
+1. Arquive `data/manyfold/` (config com SQLite, library e plugins), `data/manyfold-redis/`, `secrets/manyfold.env` e `secrets/sso/manyfold.env` em `/var/backups/aurora-manyfold/`, com SHA-256. Se D4 = (a), copie a `library/` para o OpenCloud depois da AUR-047.
+2. Retire `compose.manyfold.yaml` do repositório e do `COMPOSE_FILE`. Pare e remova só `manyfold` e `manyfold-redis`, depois as redes `auroralab_manyfold` e `auroralab_manyfold-backend`.
+3. **Login único:**
+   - remover `manyfold` de `APPS` (`store.py`), `APP_PORTS` (`server.py`), `render_gateway.py`, `apps.json`, `app.js` e da preparação;
+   - criar uma migration que apague só os grants do `manyfold`, como a migration 2 da Release 31 fez com o Home Assistant;
+   - testes de que usuários, sessões e os demais grants ficam intactos.
+4. **Portal:** `/manyfold` responde **410**, como na retirada do Home Assistant. Tire o item de `aurora-layout.js` e do service worker, e atualize o nome do cache.
+5. **Monitor, backup e restauração:** tire a checagem da porta 3214 e o bloco do `backup.py` que consulta `http://manyfold:3214/models`. O `restore_check.py` continua aceitando backups antigos com Manyfold.
+6. Retire o `tailscale serve` da porta 3214. As imagens antigas do Manyfold e do Redis só são removidas depois da validação em produção.
+
+**Aceite.** Testes de SSO, monitor, backup e restauração verdes. `/manyfold` responde 410. Os grants dos outros apps estão intactos. O arquivo do Manyfold tem SHA-256 conferido.
+
+### AUR-047 — Instalar o OpenCloud
+
+**Fonte.** [docs.opencloud.eu](https://docs.opencloud.eu/docs/admin/maintenance/upgrade). Em 05/12/2026, os canais **Production** eram 9.1.x, 7.2.x e 4.0.x, e o mais recente era [v9.1.1](https://github.com/opencloud-eu/opencloud/releases/tag/v9.1.1) (17/11/2026). Use a última **9.1.x Production** da imagem `opencloudeu/opencloud`, não a `opencloud-rolling`.
+
+1. Crie `compose.opencloud.yaml` com um único container (`opencloud`):
+   - porta `127.0.0.1:9200:9200`;
+   - `OC_URL=https://<host-tailscale>:9200`, com o mesmo endereço que o navegador e os apps vão usar;
+   - limite de 1,5 GB de memória.
+2. **Armazenamento PosixFS** (padrão) em `data/opencloud/data`, com a configuração em `data/opencloud/config`.
+   - Use o modo não colaborativo, sem `STORAGE_USERS_POSIX_WATCH_FS`.
+   - A importação de arquivos fica na AUR-048, com o OpenCloud parado. A documentação de PosixFS pede parar o serviço antes de mudanças externas e preservar atributos estendidos e permissões.
+3. **Login conforme D1.**
+   - Com (a): IdP interno, conta administradora criada pelo usuário no primeiro acesso, com a senha digitada por ele. Contas para os perfis da família, se o usuário quiser.
+   - Não use `PROXY_ENABLE_BASIC_AUTH` nem desligue a verificação TLS.
+4. **Tailscale Serve:** `--https=9200 http://127.0.0.1:9200`. Nada em `0.0.0.0`.
+5. **Portal:** card e atalho "Arquivos" no menu, abrindo `https://<host-tailscale>:9200`. Não passa pelo gateway, por causa de D1 (a). Status no monitor pelo healthcheck.
+6. **Backup e restauração:**
+   - incluir `data/opencloud/config` e `data/opencloud/data` no `backup.py`;
+   - siga a orientação oficial de backup do OpenCloud para a consistência dos metadados (parada curta ou procedimento documentado) e registre a fonte;
+   - o `restore_check.py` confere que um arquivo de teste e a configuração voltam;
+   - incluir na cópia externa;
+   - estimar o crescimento do backup e avisar o usuário se passar de 1 GB.
+7. Testes: preparação idempotente, Compose válido, portas só em `127.0.0.1` e o backup contendo o OpenCloud.
+
+**Aceite.**
+- Login pelo navegador e pelo app de celular via Tailscale.
+- Envio e download de um arquivo de teste.
+- Backup e restauração isolada contendo o OpenCloud.
+- Memória dentro do limite.
+- Nenhuma porta nova em `0.0.0.0`.
+
+### AUR-048 — Migrar o Samba para o OpenCloud e remover o Samba
+
+**Situação.** O Samba (`docker/server/samba`) publica a porta 445 em `0.0.0.0` e compartilha `Prints` = `data/prints`, só para o usuário `rafael`. Os scripts `sanitize_print_backups.py` e `test_retire_print_archives.py` trabalham sobre esses arquivos.
+
+1. Com D2 = (a), crie no OpenCloud o espaço ou pasta **`Backups/Impressora 3D`**, de propriedade do `rafael`.
+2. **Migração:**
+   - gere um manifesto com caminho, tamanho, data e SHA-256 de cada arquivo de `data/prints`;
+   - pare o OpenCloud e copie os arquivos para o PosixFS do usuário, com dono e permissões corretos desde o início, preservando datas e sem links simbólicos;
+   - suba o OpenCloud e espere a assimilação;
+   - confira pelo WebDAV ou pela API que a quantidade e os hashes batem com o manifesto.
+3. Mantenha `data/prints` intacto até o usuário confirmar no navegador que encontrou os arquivos. Depois, arquive em `/var/backups/aurora-samba/` junto com `data/samba` e `secrets/samba-users.txt`, com SHA-256.
+4. Retire o serviço `samba` do `compose.server.yaml`, a pasta `docker/server/samba`, a porta 445, a checagem do monitor, os itens de backup e as menções na documentação ativa.
+5. Adapte ou retire `sanitize_print_backups.py` e o teste dele, conforme ainda faça sentido com os arquivos no OpenCloud. Registre a decisão.
+6. **Substituto no Windows:** documente o cliente desktop do OpenCloud ou o WebDAV para quem usava a unidade mapeada, e remova o mapeamento antigo.
+
+**Aceite.**
+- Manifesto idêntico antes e depois.
+- Confirmação do usuário de que vê os arquivos no OpenCloud.
+- Porta 445 fechada (`ss -tulpn`).
+- Monitor e backup sem Samba.
+- Restauração aceitando backups antigos com `prints/samba`.
+
+### AUR-049 — Reinstalar o Home Assistant
+
+**Histórico útil.** O Home Assistant existiu entre a Release 5.0.0 (`482c09f`) e a 31.0.0 (`bfa92f6`), que o removeu. Reaproveite do histórico do Git, depois de revisar, `compose.homeassistant.yaml`, `docker/server/homeassistant/prepare.py`, `http.initial.json`, o adaptador `docker/server/auth/ha_proxy.py` (liga os tokens do HA à identidade do login único) e `checks/ha_proxy_check.py`. Ajuste tudo ao login por senha e aos perfis familiares da 5.9.1.
+
+1. **Imagem:** Home Assistant Container estável mais recente (`ghcr.io/home-assistant/home-assistant`), fixada por versão e digest. Em 05/12/2026 era a série **2026.12**, com lançamento previsto para 02/12. Confirme nas [notas oficiais](https://www.home-assistant.io/blog/).
+2. **Rede:**
+   - escuta em `127.0.0.1:8123`;
+   - `use_x_forwarded_for` e `trusted_proxies` só para o gateway;
+   - `tailscale serve --https=8123`;
+   - rede `host` só se a descoberta de dispositivos na rede local for necessária, e decidida com o usuário; sem Docker socket e sem `privileged`;
+   - limite de 1,5 GB de memória.
+3. **Login único:** `homeassistant` em `APPS` e `APP_PORTS`, grants por usuário e o adaptador `ha_proxy` revisado com testes. A conta de proprietário do HA é criada pelo usuário. Com D3 = (a), documente o app Companion com login próprio do HA pelo Tailscale.
+4. **Avisos:** configure a [integração oficial ntfy](https://www.home-assistant.io/integrations/ntfy/) apontando para o ntfy local, com um token de publicação próprio e um tópico separado dos alertas do servidor.
+5. **Backup e restauração:** `data/homeassistant` com snapshot SQLite (como na Release 5.0), restauração isolada testada e cópia externa.
+6. **Portal:** card, atalho e status no monitor. O `/homeassistant` deixa de responder 410 e volta a abrir o app.
+
+**Aceite.**
+- Login pelo portal com o login único.
+- Proprietário criado.
+- Aviso de teste do HA chegando no celular.
+- Backup e restauração com o HA.
+- Nenhuma porta nova em `0.0.0.0`.
+
+### AUR-050 — Integração de calendário
+
+**Fontes.**
+- A API REST do HA tem `GET /api/calendars` e `GET /api/calendars/<entity_id>?start=&end=`, com token de longa duração em `Authorization: Bearer` ([referência](https://contributors.home-assistant.io/core/internals/rest-api/)).
+- A integração [Remote Calendar](https://www.home-assistant.io/integrations/remote_calendar/) lê um calendário por URL `.ics`.
+- Também existem integrações oficiais de [CalDAV](https://www.home-assistant.io/integrations/caldav), Google Calendar e Local Calendar.
+
+**1. Home Assistant para a agenda do MagicMirror** (leitura):
+- crie no HA um usuário **não administrador** `aurora-agenda` e um token de longa duração guardado em `secrets/`, nunca no Git;
+- nova fonte `homeassistant` no `agenda.py`, com cor e rótulo próprios na legenda e no filtro (AUR-014);
+- escolha por perfil familiar de quais calendários do HA aparecem;
+- somente leitura;
+- tempo limite curto e cache: uma falha do HA não pode quebrar a agenda, só esconder essa fonte com aviso.
+
+**2. Aurora LAB para o Home Assistant** (automações):
+- o `mirror-api` publica um feed `.ics` privado com compromissos, lembretes, treinos e refeições, por perfil, em URL com segredo aleatório, acessível só pela rede interna;
+- o HA lê o feed pela Remote Calendar;
+- os eventos que vieram do HA **não** entram nesse feed, para não criar um ciclo.
+
+**3. Exemplos opcionais, desligados por padrão:** uma automação de lembrete antes do treino pelo ntfy, e outra que liga a luz da sala quando há compromisso. Só se o usuário pedir.
+
+**4. Calendários externos** (Google, iCloud, CalDAV): ficam no HA, configurados pelo usuário. Assim aparecem na agenda pelo item 1, sem credenciais de terceiros no Aurora.
+
+**Testes:** fonte HA com respostas simuladas (ok, 401, timeout, eventos de dia inteiro, fuso de São Paulo, recorrência), filtro por perfil, feed `.ics` válido, ausência de ciclo e conferência visual da agenda com dados sintéticos.
+
+**Aceite.** Um evento criado num calendário do HA aparece na agenda do Mirror, e um compromisso criado no Aurora aparece no calendário do HA, ambos confirmados pelo usuário em produção.
+
+### AUR-051 — Fechamento da 6.0
+
+1. **Documentação:**
+   - README, AURORASERVER, REDE-E-TAILSCALE (tabela de portas), ESTRUTURA e ATUALIZACAO;
+   - um novo `docs/OPENCLOUD.md`, e o `docs/HOMEASSISTANT.md` atualizado sem o aviso de histórico;
+   - CHANGELOG, VERSOES e `docs/releases/RELEASE-6.0.md`.
+2. **Implantação por pacote**, em etapas separadas, cada uma com backup, restauração isolada e verificação antes da seguinte:
+   1. OpenCloud;
+   2. migração do Samba;
+   3. remoção do Manyfold e do Samba;
+   4. Home Assistant;
+   5. calendário.
+3. Rode o diagnóstico de novo e compare com a linha de base: portas, memória, containers, imagens e redes.
+   - Remova as imagens e redes que sobrarem do Manyfold e do Samba **depois** da validação.
+   - Mantenha uma imagem de retorno por serviço novo.
+4. Publique a release `aurora-6.0.0` a partir da `main`, com os testes realmente realizados e os limites.
+
+**Aceite.** Release publicada. A conferência visual no portal (OpenCloud, Home Assistant e agenda com a fonte HA) feita pelo usuário. O HANDOFF tem o resultado de cada etapa e o diagnóstico comparado.

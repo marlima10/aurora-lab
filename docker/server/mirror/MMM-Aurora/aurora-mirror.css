@@ -63,3 +63,4 @@
 #aurora-mirror .day .calendar-date{padding:1px 4px;line-height:1;margin-left:auto;display:block}
 #aurora-mirror .day.today{box-shadow:inset 0 0 0 2px #ffe1a0}
 #aurora-mirror .day.today .calendar-date{background:#fff;color:#25324b}
+#aurora-mirror .agenda-homeassistant{background:#326297}

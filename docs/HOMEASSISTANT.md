@@ -1,36 +1,18 @@
-> Histórico: aplicativo removido na release 31.0.0. Este guia não representa a instalação atual.
-
 # Home Assistant Container
 
-`compose.homeassistant.yaml` fixa Home Assistant Container **2026.10.2** por digest. Essa modalidade não inclui Supervisor nem loja de complementos; outros serviços são contêineres independentes.
+O Aurora Server usa o Home Assistant Container 2026.12.0, com imagem fixada por digest em `compose.homeassistant.yaml`. A instalação usa um projeto Compose separado, com porta local 8123. O Tailscale Serve publica HTTPS na tailnet. A conta de proprietário do Home Assistant é independente da conta do portal Aurora LAB.
 
-## Preparação
+## Acesso
 
-Na raiz do projeto, com SERVER_IP definido para o IP LAN correto:
+No navegador, abra **Home Assistant** pelo portal. O gateway em HTTPS na porta 8124 exige a sessão Aurora e vincula o token nativo à identidade autorizada. No app Companion, use `https://<host-tailscale>:8123` com a conta nativa. A configuração HTTP do Home Assistant confia nos endereços específicos do gateway da rede Docker e do adaptador SSO.
 
-```sh
-sudo python3 docker/server/homeassistant/prepare.py
-```
+## Agenda e notificações
 
-O script cria apenas arquivos ausentes em `data/homeassistant/`, incluindo `configuration.yaml` e `.storage/http`. Para a versão fixada, a configuração HTTP inicial é JSON nativo versão 2.2, com escuta em 127.0.0.1 e SERVER_IP, porta 8123 e proxies confiáveis 127.0.0.1/32 e ::1/128. Ele não atualiza uma configuração já existente nem migra automaticamente uma configuração de outra versão.
+O calendário local **Agenda Aurora** é a fonte Home Assistant na agenda do MagicMirror para os perfis individuais autorizados. A consulta usa uma conta local somente leitura e um token guardado em `secrets/ha-calendar-token`. A associação entre perfil e calendário fica no mapa `homeassistantCalendars` da configuração privada do Mirror.
 
-Acrescente `compose.homeassistant.yaml` a COMPOSE_FILE, preservando os overlays ativos conforme [AURORASERVER.md](AURORASERVER.md):
+No sentido inverso, o **Remote Calendar** importa o calendário **Aurora LAB - Rafael** por um feed iCalendar da rede Docker dedicada. O feed é limitado ao perfil autorizado, recupera os vínculos vigentes pelo login central e exclui os eventos do Home Assistant. A URL do feed contém uma credencial e fica na configuração privada da integração.
 
-```sh
-sudo docker compose config --quiet
-sudo docker compose up -d homeassistant
-sudo docker compose logs --tail=100 homeassistant
-curl -I --connect-timeout 5 http://127.0.0.1:8123/
-```
-
-O serviço usa rede host para descoberta, sem Docker socket nem modo privileged. Mantenha o IP LAN estável; se ele mudar, revise a escuta em Configurações > Sistema > Rede. Não edite `.storage` enquanto o aplicativo escreve nela nem mantenha simultaneamente um bloco HTTP legado conflitante no YAML. USB/Bluetooth precisam de preparação específica quando o hardware for definido.
-
-## Acesso e conta
-
-- LAN: `http://IP-LAN:8123`.
-- VPN: `https://DOMINIO-TAILSCALE:8123`, somente depois de configurar Serve para `http://127.0.0.1:8123` na instância VPN escolhida.
-
-Veja [REDE-E-TAILSCALE.md](REDE-E-TAILSCALE.md). O preparador não configura Serve. Crie a conta de proprietário no primeiro acesso, defina fuso e dispositivos. A conta é independente do Linux e do CasaOS. Não há senha padrão criada pelo projeto.
+A integração ntfy usa uma rede interna dedicada e um tópico próprio. A conta do Home Assistant tem acesso a esse tópico, e o usuário leitor do celular pode assiná-lo. A publicação de teste foi confirmada no servidor.
 
 ## Dados e recuperação
 

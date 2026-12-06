@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.0.0
+
+Instala o OpenCloud, migra o compartilhamento de impressão e retira Samba, Manyfold e o Redis dedicado. Reinstala o Home Assistant com login único, avisos pelo ntfy e troca de calendários com a agenda do Aurora. [Notas da versão](releases/RELEASE-6.0.md).
+
 ## 5.9.1
 
 Atualiza o login central para usuário e senha. Adiciona os perfis Individual e Tablet, com cardápio compartilhado do Mealie e seleção de treinos do OpenGym por pessoa ou pelo total da família. [Notas da versão](releases/RELEASE-5.9.1.md).

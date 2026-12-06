@@ -3,7 +3,7 @@
 services:
   auth:
     build: ./docker/server/auth
-    image: auroralab-auth:52.0.0
+    image: auroralab-auth:6.0-ha-sso
     environment:
       AUTH_ORIGIN: https://${AURORA_PRIVATE_HOST:?configure private HTTPS host}
       AUTH_APP_CONFIG: /run/secrets/sso-apps.json
@@ -33,16 +33,16 @@ services:
       - '0.0.0.0:80:8088'
       - '0.0.0.0:8088:8088'
       - '127.0.0.1:18080:8080'
-      - '127.0.0.1:3214:3214'
       - '127.0.0.1:9925:9925'
       - '127.0.0.1:5006:5006'
       - '127.0.0.1:8081:8081'
       - '127.0.0.1:9090:9090'
+      - '127.0.0.1:8124:8124'
     extra_hosts: ['host.docker.internal:host-gateway']
     volumes:
       - ./secrets/sso/gateway.conf:/etc/nginx/conf.d/default.conf:ro
       - /run/auroralab-cockpit:/run/auroralab-cockpit:ro
-    networks: [auth, default, manyfold, mealie, actual, opengym]
+    networks: [auth, default, mealie, actual, opengym]
     depends_on:
       auth: {condition: service_healthy}
     read_only: true
@@ -55,16 +55,33 @@ services:
     ports: !reset []
     volumes:
       - ./secrets/sso/portal-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  ha-sso:
+    build: {context: ./docker/server/auth, dockerfile: Dockerfile.homeassistant}
+    image: auroralab-homeassistant-sso:6.0.0
+    environment: {HA_NATIVE_UPSTREAM: 'http://homeassistant:8123'}
+    env_file: ./secrets/sso/homeassistant.env
+    networks:
+      auth:
+      homeassistant-calendar:
+        ipv4_address: ${AURORA_HA_SSO_IP:-172.31.251.6}
+    user: '65534:65534'
+    read_only: true
+    tmpfs: ['/tmp:size=16m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    pids_limit: 64
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8123/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
   monitor:
     environment:
       AURORA_MONITOR_SECRET_FILE: /run/secrets/sso-monitor.key
     volumes:
       - ./secrets/sso/monitor.key:/run/secrets/sso-monitor.key:ro
-  manyfold:
-    ports: !reset []
-    env_file: ./secrets/sso/manyfold.env
-    volumes:
-      - ./docker/server/auth/adapters/manyfold.rb:/usr/src/app/config/initializers/aurora_sso.rb:ro
   mealie:
     ports: !reset []
     build:
@@ -102,8 +119,6 @@ services:
     ports: !reset []
     profiles: [legacy-cockpit]
   backup:
-    networks: [default, manyfold]
-    environment: {MANYFOLD_BACKUP_WARMUP: '1'}
     volumes:
       - ./data/auth:/source/auth:ro
       - ./compose.auth.yaml:/source/config/compose.auth.yaml:ro

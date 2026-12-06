@@ -8,7 +8,7 @@ services:
       NTFY_AUTH_DEFAULT_ACCESS: deny-all
       NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
       NTFY_ENABLE_SIGNUP: 'false'
-    networks: [default, auth]
+    networks: [default, auth, ha-ntfy]
     ports: ['127.0.0.1:9086:80']
     volumes:
       - ./data/ntfy:/var/lib/ntfy
@@ -31,3 +31,8 @@ services:
     volumes:
       - ./secrets/ntfy/publisher.json:/run/secrets/aurora-ntfy.json:ro
       - ./docker/server/alerts.py:/app/alerts.py:ro
+
+networks:
+  ha-ntfy:
+    name: auroralab-ha-ntfy
+    internal: true

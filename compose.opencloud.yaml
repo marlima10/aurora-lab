@@ -1,0 +1,34 @@
+services:
+  opencloud:
+    image: opencloudeu/opencloud:9.1.1@sha256:d7d5b547f9e41db24f030d6a6857c4184752b2c875c936952ee0601b6531cd51
+    command: [server]
+    user: '1000:1000'
+    environment:
+      OC_URL: https://${AURORA_PRIVATE_HOST:?configure o host privado}:9200
+      OC_INSECURE: 'false'
+      PROXY_TLS: 'false'
+      PROXY_HTTP_ADDR: 0.0.0.0:9200
+      PROXY_ENABLE_BASIC_AUTH: 'false'
+      IDM_CREATE_DEMO_USERS: 'false'
+    extra_hosts:
+      - '${AURORA_PRIVATE_HOST:?configure o host privado}:${AURORA_OPENCLOUD_BRIDGE_IPV4:?configure o gateway da rede dedicada}'
+    ports: ['127.0.0.1:9200:9200']
+    volumes:
+      - ./data/opencloud/config:/etc/opencloud
+      - ./data/opencloud/data:/var/lib/opencloud
+    networks: [opencloud]
+    mem_limit: 1536m
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, '-q', '-O', /dev/null, 'http://127.0.0.1:9200/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging: {driver: json-file, options: {max-size: 5m, max-file: '3'}}
+
+networks:
+  opencloud:

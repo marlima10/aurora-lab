@@ -182,7 +182,17 @@ class AuthenticationTests(Fixture, unittest.TestCase):
 class HttpAuthenticationTests(Fixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
-        self.http = BoundedHTTPServer(('127.0.0.1', 0), handler(self.store, 'https://portal.example.test',apps_config={'mealie':{'identities':{'person@example.test':'person@example.test'}},'cockpit':{'identities':{'fixture-system':'fixture-system'}},'_family':{'tablet':'tablet','members':{'person':'Pessoa'}}}))
+        config = {
+            'mealie': {'identities': {'person@example.test': 'person@example.test'}},
+            'cockpit': {'identities': {'fixture-system': 'fixture-system'}},
+            'homeassistant': {'ready': True, 'identities': {'b' * 32: '198.18.0.10'},
+                              'secret': 'fixture-only-homeassistant-secret'},
+            '_family': {'tablet': 'tablet', 'members': {'person': 'Pessoa'}},
+            '_mirror_secret': 'fixture-only-calendar-feed-secret',
+            '_ha_export_users': ['person'],
+        }
+        self.http = BoundedHTTPServer(('127.0.0.1', 0),
+                                      handler(self.store, 'https://portal.example.test', apps_config=config))
         self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
         self.thread.start()
 
@@ -226,6 +236,28 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
             self.assertEqual(query.call_args.args[3]['members'], [])
         with patch('server.mirror_query', return_value=(200, {})):
             self.assertEqual(self.request('/auth/family/agenda', {}, headers | {'X-Aurora-CSRF': 'wrong'})[0], 403)
+
+    def test_ha_export_checks_secret_profile_and_revocation(self):
+        path = '/auth/internal/ha-feed-identity'
+        headers = {'Authorization': 'Bearer fixture-only-calendar-feed-secret', 'X-Aurora-Feed-Account': 'person'}
+        self.issue(ADMIN_EMAIL, 'person@example.test', {'opengym': 'native-id'})
+        self.assertEqual(self.request(path, headers={'X-Aurora-Feed-Account': 'person'})[0], 404)
+        self.assertEqual(self.request(path, headers=headers | {'X-Aurora-Feed-Account': 'aurora'})[0], 404)
+        response = self.request(path, headers=headers)
+        self.assertEqual(response[0], 200)
+        self.assertEqual(response[2], {'owner': 'person', 'identity': 'native-id', 'mealieIdentity': None})
+        self.revoke(ADMIN_EMAIL, 'person@example.test')
+        self.assertEqual(self.request(path, headers=headers)[0], 404)
+
+    def test_homeassistant_gateway_uses_only_the_authorized_alias(self):
+        password = self.issue(ADMIN_EMAIL, 'person@example.test', {'homeassistant': 'b' * 32})
+        token, _ = self.login('person@example.test', password)
+        headers = {'Cookie': COOKIE + '=' + token, 'X-Aurora-App': 'homeassistant',
+                   'X-Aurora-Method': 'POST', 'X-Aurora-Original-Origin': 'https://portal.example.test:8124',
+                   'X-Aurora-HA-IP': '198.18.0.99'}
+        status, response, _ = self.request('/auth/check', headers=headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(response['X-Aurora-HA-IP'], '198.18.0.10')
 
     def test_ntfy_test_requires_admin_csrf_and_exact_origin(self):
         from unittest.mock import patch
@@ -489,19 +521,22 @@ class RetiredJavisIntegrationTests(Fixture, unittest.TestCase):
         self.assertEqual(self.request('/auth/internal/javis', {})[0], 404)
 
 
-class RetiredPrintAppTests(unittest.TestCase):
-    def test_retirement_keeps_keys_and_unrelated_grants(self):
+class RetiredAppTests(unittest.TestCase):
+    def test_retirement_keeps_password_sessions_and_unrelated_grants(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'auth.sqlite3';store=Store(path);key=FIXTURE_PASSWORD;store.initialize(key)
+            token, _ = store.authenticate('aurora', key, 'fixture-retirement')
             with store.db() as db:
                 before=db.execute('SELECT password_hash FROM users WHERE email=?',(ADMIN_EMAIL,)).fetchone()[0]
                 db.execute('INSERT INTO grants VALUES(?,?,?)',(ADMIN_EMAIL,'octoprint','retired-fixture'))
-                db.execute('INSERT INTO grants VALUES(?,?,?)',(ADMIN_EMAIL,'manyfold','kept-fixture'))
-                db.execute('DELETE FROM schema_migrations WHERE version=3')
+                db.execute('INSERT INTO grants VALUES(?,?,?)',(ADMIN_EMAIL,'manyfold','retired-fixture'))
+                db.execute('INSERT INTO grants VALUES(?,?,?)',(ADMIN_EMAIL,'mealie','kept-fixture'))
+                db.execute('DELETE FROM schema_migrations WHERE version IN (3,5)')
             reopened=Store(path)
             with reopened.db() as db:
                 self.assertEqual(db.execute('SELECT password_hash FROM users WHERE email=?',(ADMIN_EMAIL,)).fetchone()[0],before)
-                self.assertEqual({row[0] for row in db.execute('SELECT app FROM grants WHERE email=?',(ADMIN_EMAIL,))},{'portal','manyfold'})
+                self.assertEqual({row[0] for row in db.execute('SELECT app FROM grants WHERE email=?',(ADMIN_EMAIL,))},{'portal','mealie'})
+            self.assertEqual(reopened.session(token)['username'], 'aurora')
             self.assertTrue(reopened.authenticate('aurora',key,'fixture-retirement'))
 
 if __name__ == '__main__':

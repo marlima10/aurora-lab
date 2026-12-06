@@ -6,7 +6,7 @@ from pathlib import Path
 import secrets
 from urllib.parse import urlsplit
 
-OVERLAYS = ['compose.manyfold.yaml','compose.mealie.yaml','compose.actual.yaml']
+OVERLAYS = ['compose.mealie.yaml','compose.actual.yaml']
 
 def prepare(root):
     root=Path(root).resolve();env=root/'.env'
@@ -18,16 +18,14 @@ def prepare(root):
     secret_dir=root/'secrets';secret_dir.mkdir(exist_ok=True)
     creds=secret_dir/'apps23-initial.json'
     if not creds.exists():
-        for app in ('manyfold','mealie','actual'):
+        for app in ('mealie','actual'):
             folder=root/'data'/app
             if folder.exists() and any(folder.iterdir()):raise ValueError('Dados existentes sem credenciais de preparacao: nao sobrescrever')
-        data={app:{'username':'rafael','email':'rafael@auroraserver.local','password':secrets.token_urlsafe(30)} for app in ('manyfold','mealie','actual')}
+        data={app:{'username':'rafael','email':'rafael@auroraserver.local','password':secrets.token_urlsafe(30)} for app in ('mealie','actual')}
         creds.write_text(json.dumps(data,indent=2),encoding='utf-8');creds.chmod(0o600)
-    manyfold=secret_dir/'manyfold.env'
-    if not manyfold.exists():manyfold.write_text('SECRET_KEY_BASE='+secrets.token_hex(64)+'\n',encoding='utf-8');manyfold.chmod(0o600)
-    for name in ('manyfold','manyfold/config','manyfold/library','manyfold/plugins','manyfold-redis','mealie','actual'):
+    for name in ('mealie','actual'):
         folder=root/'data'/name;folder.mkdir(parents=True,exist_ok=True);folder.chmod(0o700);os.chown(folder,1000,1000)
-    compose=values['COMPOSE_FILE'].split(':')
+    compose=[name for name in values['COMPOSE_FILE'].split(':') if Path(name).name != 'compose.manyfold.yaml']
     updates={'COMPOSE_FILE':':'.join(dict.fromkeys(compose+OVERLAYS)),'AURORA_PRIVATE_HOST':origin.hostname,'MEALIE_ORIGIN':f'https://{origin.hostname}:9925','ACTUAL_ORIGIN':f'https://{origin.hostname}:5006'}
     output=[]
     for row in lines:
