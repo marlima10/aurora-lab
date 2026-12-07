@@ -2,6 +2,10 @@
 
 [Arquivo de novembro de 2026](handoff/2026-11.md)
 
+## 07/12/2026 — Acesso ao Home Assistant pelo Mirror
+
+- Rafael confirmou que o atalho voltou a abrir o Home Assistant após a correção do erro 403. No Mirror, contas com a permissão usam o login único e as demais seguem para a tela de login do Home Assistant. A correção está ativa na instalação 6.0.1.
+
 ## 06/12/2026 — Aurora LAB 6.0.1
 
 - OpenAI Codex implantou os atalhos do Mirror e o link do rodapé para o GitHub oficial. O teste de DOM confirmou os destinos e a versão. Em produção, o Compose passou na validação, o MagicMirror voltou saudável e o módulo servido confirmou o link e a versão 6.0.1. A tag de publicação é `aurora-6.0.1`.
