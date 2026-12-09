@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.0.2 — 2026-12-09
+
+Corrige o atalho do Home Assistant no Mirror, que respondia 403. Contas com permissão no login único abrem o Home Assistant pela rota do portal, e as demais seguem para a tela de login do próprio Home Assistant. [Notas da versão](releases/RELEASE-6.0.2.md).
+
 ## 6.0.1 — 2026-12-06
 
 Exibe os atalhos do Home Assistant e do OpenCloud no Mirror. O rodapé mostra a versão em execução com um link para o GitHub oficial. [Notas da versão](releases/RELEASE-6.0.1.md).

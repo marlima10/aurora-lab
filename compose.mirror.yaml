@@ -2,7 +2,7 @@
 services:
   magicmirror:
     build: {context: ./docker/server/mirror}
-    image: auroralab-magicmirror:6.0.1
+    image: auroralab-magicmirror:6.0.2
     volumes: ['./VERSION:/opt/magicmirror/modules/MMM-Aurora/portal-version.txt:ro']
     user: '1000:1000'
     read_only: true

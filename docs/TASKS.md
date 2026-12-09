@@ -56,6 +56,8 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-050 | Release 6.0 · Integração de calendário entre o Home Assistant e a agenda do Aurora LAB | Média | OpenAI Codex | Calendários conferidos e eventos de teste verificados nos dois sentidos | Concluída |
 | AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Fechamento da versão e publicação | Concluída |
 | AUR-052 | Release 6.0.1 · Atalhos e link oficial no Mirror | Média | OpenAI Codex | Rodapé vinculado ao GitHub e versão publicada | Concluída |
+| AUR-053 | Release 6.0.2 · Publicar a correção do atalho do Home Assistant no Mirror (`cd3b5a3`) | Média | OpenAI Codex | Autorização do usuário (concedida em 09/12/2026) | Em andamento |
+| AUR-054 | Diagnóstico pós-6.0 do Aurora Server e planejamento da Release 6.1 de segurança | Alta | Claude Code | Relatório do diagnóstico rodado pelo usuário | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -775,3 +777,36 @@ Plano escrito pelo Claude Code sobre `rafael` em `177a588` (5.9.1), com pesquisa
 4. Publique a release `aurora-6.0.0` a partir da `main`, com os testes realmente realizados e os limites.
 
 **Aceite.** Release publicada. A conferência visual no portal (OpenCloud, Home Assistant e agenda com a fonte HA) feita pelo usuário. O HANDOFF tem o resultado de cada etapa e o diagnóstico comparado.
+
+## AUR-053 — Release 6.0.2
+
+**Preparado pelo Claude Code em 09/12/2026, sem commit:**
+- `VERSION` 6.0.2;
+- `compose.mirror.yaml` com `auroralab-magicmirror:6.0.2`;
+- CHANGELOG (6.0.2 como "Não publicado");
+- `docs/releases/RELEASE-6.0.2.md`;
+- a versão no CONTEXT.
+
+**Falta, com o OpenAI Codex:**
+1. Rodar a CI e confirmar que fica verde.
+2. Datar a 6.0.2 no CHANGELOG, fazer commit na `rafael` e merge na `main`.
+3. Implantar por pacote (`scripts/deploy.sh --package … magicmirror 6.0.2`), com backup e restauração isolada antes. A implantação reconstrói só o `magicmirror` com a tag 6.0.2 e grava o `VERSION` depois da checagem de saúde.
+4. Publicar a release `aurora-6.0.2` com o título "Aurora LAB 6.0.2 — Correção do atalho do Home Assistant".
+5. Registrar o resultado no HANDOFF.
+
+**Aceite:**
+- O rodapé do Mirror mostra 6.0.2.
+- O atalho do Home Assistant abre para uma conta com permissão.
+- Release publicada.
+
+## AUR-054 — Diagnóstico pós-6.0 e Release 6.1
+
+O usuário roda o `aurora-diagnostico.sh` (somente leitura) no Aurora Server. O Claude Code compara o resultado com a análise de 01/12/2026 e registra aqui as tarefas da Release 6.1, de segurança, com o que continuar em aberto:
+- Portainer exposto;
+- falta de firewall;
+- `sudo` sem senha;
+- `PermitRootLogin` e `X11Forwarding`;
+- `unattended-upgrades`;
+- desligamento seguro com bateria baixa;
+- limpeza de Docker e journal;
+- os demais achados.

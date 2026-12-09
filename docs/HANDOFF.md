@@ -211,3 +211,10 @@
 - **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
 
 - A conferência final confirmou o login único e os dois calendários no navegador. Eventos temporários passaram nos dois sentidos e foram removidos. Os links de OpenCloud e Home Assistant estão visíveis na página inicial.
+
+## 09/12/2026 — Preparação da 6.0.2 e diagnóstico pós-6.0
+
+- **Agente responsável** — Claude Code, com autorização do usuário para preparar a 6.0.2 e o diagnóstico.
+- **AUR-053** — A correção `cd3b5a3` (atalho do Home Assistant no Mirror) estava em produção desde 07/12 sem uma versão própria. Foram preparados `VERSION` 6.0.2, a tag da imagem `magicmirror` 6.0.2, o CHANGELOG, `RELEASE-6.0.2.md` e o CONTEXT. Falta com o Codex: CI, commit, merge, implantação por pacote e release `aurora-6.0.2`.
+- **AUR-054** — Diagnóstico somente leitura a ser rodado pelo usuário. O Claude Code vai analisar e planejar a Release 6.1 de segurança.
+- **Arquivos alterados** — `VERSION`, `compose.mirror.yaml`, `docs/CHANGELOG.md`, `docs/CONTEXT.md`, `docs/releases/RELEASE-6.0.2.md`, `docs/TASKS.md` e `docs/HANDOFF.md`.
