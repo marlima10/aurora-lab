@@ -157,3 +157,19 @@ cat VERSION
 sudo docker compose ps
 sudo docker compose images
 ```
+
+## Operação do Aurora Server após o reforço de acesso
+
+As alterações administrativas do Debian exigem a senha de `sudo`. O acionamento de uma implantação aprovada usa `sudo -n /usr/bin/systemctl start aurora-approved-deploy.service`. O administrador prepara antes o pacote em `/var/lib/aurora-deploy/approved/package` e grava `deploy.env` no mesmo diretório pai, com `AURORA_MANIFEST_SHA256`, `AURORA_SERVICES` e `AURORA_VERSION`. O diretório de aprovação é privado de root. Sem o arquivo de aprovação a unidade é ignorada. O `deploy.sh` continua verificando o manifesto, a cópia e a restauração antes de recriar serviços. Revogue a aprovação removendo o arquivo `deploy.env` após a implantação.
+
+O OpenCloud e o Home Assistant têm projetos Compose independentes. Execute as três consultas a partir de `/srv/auroralab` para listar a produção:
+
+```sh
+sudo docker compose ps
+sudo docker compose -p auroralab-opencloud -f compose.opencloud.yaml ps
+sudo docker compose -p auroralab-homeassistant -f compose.homeassistant.yaml ps
+```
+
+O modo por pacote atual cobre serviços com build e healthcheck do projeto principal. A migração de serviços com imagens upstream e projetos separados exige uma etapa própria de validação.
+
+O firewall é administrado por `aurora-firewall.service` e usa `/etc/aurora-firewall.nft`. Na rede local, o portal responde na porta 80 e o SSH na 22. O Portainer usa HTTPS pela porta 9443 do Tailscale. Antes de alterar as regras, mantenha uma sessão de recuperação e confirme a mudança em uma segunda conexão. Para reverter as regras do Aurora durante um incidente, execute `sudo systemctl disable --now aurora-firewall.service` no console ou por uma sessão administrativa já aberta.

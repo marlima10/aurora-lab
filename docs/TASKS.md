@@ -57,7 +57,16 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Fechamento da versão e publicação | Concluída |
 | AUR-052 | Release 6.0.1 · Atalhos e link oficial no Mirror | Média | OpenAI Codex | Rodapé vinculado ao GitHub e versão publicada | Concluída |
 | AUR-053 | Release 6.0.2 · Publicar a correção do atalho do Home Assistant no Mirror (`cd3b5a3`) | Média | OpenAI Codex | Autorização do usuário (concedida em 09/12/2026) | Concluída |
-| AUR-054 | Diagnóstico pós-6.0 do Aurora Server e planejamento da Release 6.1 de segurança | Alta | Claude Code | Relatório do diagnóstico rodado pelo usuário | Em andamento |
+| AUR-054 | Diagnóstico pós-6.0 do Aurora Server e planejamento da Release 6.1 de segurança | Alta | Claude Code | Relatório do diagnóstico rodado pelo usuário | Concluída |
+| AUR-055 | Release 6.1 · Atualizações de segurança do Debian e `unattended-upgrades` | Alta | OpenAI Codex | AUR-054 | Em andamento |
+| AUR-056 | Release 6.1 · Portainer: retirar ou restringir ao Tailscale | Alta | OpenAI Codex | Decisão do usuário (D5) | Concluída |
+| AUR-057 | Release 6.1 · Firewall e portas: nada administrativo aberto para a rede local | Alta | OpenAI Codex | AUR-056 | Em andamento |
+| AUR-058 | Release 6.1 · Acesso administrativo: `sudo` restrito, `PermitRootLogin no` e `X11Forwarding no` | Alta | OpenAI Codex | AUR-055 | Concluída |
+| AUR-059 | Release 6.1 · Energia: desligamento seguro com bateria baixa, aviso de falta de energia e causa do reinício de 06/12 | Média | OpenAI Codex | Nenhuma | Em andamento |
+| AUR-060 | Release 6.1 · Preservar a interface gráfica e verificar após as atualizações | Média | OpenAI Codex | Rafael confirmou que precisa manter a interface gráfica | Concluída |
+| AUR-061 | Release 6.1 · Limpeza: containers de teste, imagens, cache de build, sobras do Manyfold, Samba, Javis e Fitness, e journal | Média | OpenAI Codex | AUR-055 | Em andamento |
+| AUR-062 | Release 6.1 · Padronizar a operação: OpenCloud e HA no Compose principal, tags de imagem pela versão e correções só pelo `deploy.sh` | Média | OpenAI Codex | AUR-053 | Em andamento |
+| AUR-063 | Release 6.1 · Fechamento: diagnóstico comparativo, documentação e release `aurora-6.1.0` | Alta | OpenAI Codex | AUR-055 a AUR-062 e autorização do usuário | Pendente |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -810,3 +819,130 @@ O usuário roda o `aurora-diagnostico.sh` (somente leitura) no Aurora Server. O 
 - desligamento seguro com bateria baixa;
 - limpeza de Docker e journal;
 - os demais achados.
+
+## Release 6.1 — Segurança e organização do Aurora Server (AUR-055 a AUR-063)
+
+**Origem.** Comparação do Claude Code entre os diagnósticos somente leitura de 01/12/2026 e de 09/12/2026 (14:48), com a produção em 6.0.1 e a correção `cd3b5a3`. Os relatórios brutos ficam fora do Git (`aurora-relatorio*.txt`, excluídos localmente).
+
+### O que mudou entre 01/12 e 09/12
+
+| Item | 01/12 | 09/12 |
+| --- | --- | --- |
+| Energia | Descarregando a 91% | Na tomada, 99%, "not charging" ✓ |
+| Raiz `/srv/auroralab` | 777 | 755 ✓ (AUR-042) |
+| Samba (445), Manyfold (3214), Javis (7777) | Publicados | Retirados ✓ |
+| Memória | 2,8 GB em uso e 1,1 GB de swap | 2,6 GB em uso e swap zerado ✓ |
+| Portainer em `0.0.0.0` (8000, 9000, 9443, também IPv6) | Sim | **Continua** |
+| Firewall | Nenhum (`INPUT ACCEPT`) | **Continua** |
+| Pacotes atualizáveis | 0 | **107, sendo 30 de segurança**, sem `unattended-upgrades` |
+| `sudo` sem senha, `PermitRootLogin without-password`, `X11Forwarding yes` | Sim | **Continua** |
+| Interface gráfica (lightdm, Xorg, CUPS, Avahi) | Ativa | **Continua** |
+| Rede | Só Wi-Fi | **Continua**, com erros PCIe e `ath10k` no boot de 06/12 |
+| Reinício | — | Em 06/12 às 17:12, **sem desligamento registrado** (sessões anteriores marcadas como `crash`) |
+| Imagens Docker | 79 (14,8 GB) | **115 (24 GB, 11,6 GB recuperáveis)** |
+| Cache de build | 32 GB | **35,8 GB (20,3 GB recuperáveis)** |
+| Uso do disco | 74 GB | **89 GB** |
+| Containers `mirror50-*-test` | Rodando | **Rodando**, reiniciados em 04/12 |
+| Journal | 2,9 GB | 2,9 GB |
+
+**Novos pontos de 09/12:**
+- OpenCloud e Home Assistant rodam como projetos Compose separados (`auroralab-opencloud` e `auroralab-homeassistant`), fora do `COMPOSE_FILE`. O `docker compose ps` principal não os mostra.
+- Imagens com tags avulsas (`auth:6.0-ha-sso`, `magicmirror:6.0.1-ha-route`, `mirror-api:6.0-feed`).
+- Scripts de implantação avulsos em `/var/backups` (`aurora-mirror-dock-deploy.sh`, `aurora-mirror-footer-deploy.sh`, `aurora-mirror-ha-route-deploy.sh`). Correções entraram fora do `deploy.sh`.
+- Continuam na produção: `backend/`, `compose.javis.yaml`, `compose.manyfold.yaml`, o `compose.yaml` antigo, `data/manyfold*`, `data/samba`, `data/prints` (já migrado para o OpenCloud), `data/javis`, `data/fitness`, `secrets/javis` e um container parado `portainer-aurora59-previous`.
+- `deploy-state/` ainda tem arquivos graváveis por todos.
+- O serviço em `0.0.0.0:9101` (python, usuário `nobody`) continua sem identificação.
+
+### Regras comuns
+
+As mesmas da Release 6.0: backup e restauração isolada antes de cada etapa, implantação por `deploy.sh`, `sudo` executado pelo usuário quando a sessão não tiver, nada apagado sem cópia verificada e CI verde. Toda mudança de acesso (SSH, `sudo`, firewall) é testada **numa segunda sessão aberta antes de fechar a primeira**, para não trancar o usuário para fora do servidor.
+
+**Decisões do usuário**, perguntadas na primeira tarefa que depender delas:
+
+| ID | Decisão | Recomendação |
+| --- | --- | --- |
+| D5 | Portainer: retirar, ou manter só pelo Tailscale e atualizado | Retirar. Ele não faz parte do Aurora LAB, e o Cockpit e o Monitor cobrem a operação |
+| D6 | O notebook ainda é usado com tela, teclado e mouse? | Se não, iniciar em modo texto (`multi-user.target`) e desativar lightdm, CUPS e Avahi |
+| D7 | Dá para ligar o cabo de rede? | Sim, se possível. Ação física do usuário, só registrada |
+
+### AUR-055 — Atualizações de segurança
+
+1. Listar os 107 pacotes e destacar os 30 de segurança (entre eles `apt`, `bind9`, `ca-certificates`, `krb5`, `gpgme`, `libgd`, `imagemagick`, `firefox-esr` e LibreOffice).
+2. Aplicar com backup antes, em horário combinado com o usuário. Se o kernel ou a libc mudarem, reiniciar e conferir que todos os containers voltam saudáveis.
+3. Instalar `unattended-upgrades` só com a origem `Debian-Security`, sem reinício automático, e com aviso no ntfy quando houver reinício pendente (`/var/run/reboot-required`).
+4. Se a D6 for "sem tela", avaliar com o usuário a remoção de Firefox e LibreOffice, que só existem pela interface gráfica e trazem a maior parte dos avisos.
+
+**Aceite.** `apt list --upgradable` sem itens de segurança, `unattended-upgrades` ativo e testado com `--dry-run`, e todos os serviços saudáveis depois do reinício.
+
+### AUR-056 — Portainer
+
+- Com D5 = retirar: arquivar `portainer_data` e o volume, remover os containers `portainer` e `portainer-aurora59-previous` e a imagem, e tirar qualquer menção do portal e dos documentos.
+- Com D5 = manter: publicar só em `127.0.0.1:9443`, acessar pelo `tailscale serve`, versão LTS atual fixada por digest e senha forte definida pelo usuário.
+
+**Aceite.** Nenhuma porta do Portainer em `0.0.0.0` nem `[::]`.
+
+### AUR-057 — Firewall e portas
+
+1. Identificar o serviço em `0.0.0.0:9101` (python, `nobody`) e passar para `127.0.0.1`, ou retirar.
+2. O gateway publica 80 e 8088 em `0.0.0.0`. Confirmar se alguém usa pela rede local. Se não, publicar só em `127.0.0.1` e manter o acesso pelo Tailscale. Se a rede local precisar do portal, deixar só a porta 80, com o login único na frente.
+3. Firewall em nftables (ou `ufw`, à escolha do Codex com justificativa):
+   - **entrada:** permitir SSH (22) da rede local e do Tailscale, `tailscale0`, loopback, DHCP/ICMP necessários e o tráfego de retorno; bloquear o resto;
+   - lembrar que portas publicadas pelo Docker passam pela cadeia `DOCKER-USER`, não pela `INPUT`. As regras dessas portas vão em `DOCKER-USER`, ou as portas ficam em `127.0.0.1`.
+4. A regra persiste no reinício e tem procedimento de reversão documentado. Teste a partir de outro aparelho da rede local, sem Tailscale.
+
+**Aceite.** `ss -tulpn` só com SSH em `0.0.0.0`, além do Tailscale e do mDNS se a D6 mantiver o Avahi. Varredura da rede local mostra só a porta 22. Todos os acessos pelo Tailscale funcionando.
+
+### AUR-058 — Acesso administrativo
+
+1. Trocar o `sudo` sem senha geral do `rafael` por uma regra em `/etc/sudoers.d/` limitada aos comandos de implantação (`scripts/deploy.sh` e `docker compose` na raiz), validada com `visudo -c`. Antes, abrir uma segunda sessão e confirmar que o `sudo` com senha funciona.
+2. `sshd`: `PermitRootLogin no` e `X11Forwarding no`, validado com `sshd -t` e testado numa segunda sessão antes de recarregar.
+3. Atualizar no ATUALIZACAO.md a regra de quem executa o quê.
+
+**Aceite.** Login de root por SSH recusado. `sudo -n` só funciona para os comandos permitidos. A implantação por pacote continua funcionando.
+
+### AUR-059 — Energia
+
+1. Investigar o reinício de 06/12 às 17:12, que ocorreu sem desligamento registrado (`journalctl -b -1 -e`, `last -x`). Registrar a causa provável (falta de energia, travamento ou desligamento manual).
+2. Configurar em `/etc/UPower/UPower.conf` `CriticalPowerAction=PowerOff`, com percentuais adequados à bateria de 77% de saúde (por exemplo, ação em 8% e aviso em 15%). Testar com um valor simulado, sem descarregar a bateria.
+3. O Monitor avisa pelo ntfy quando o carregador desconecta, quando a bateria passa do nível de aviso e quando a energia volta.
+
+**Aceite.** Ação crítica configurada e testada, aviso de carregador desconectado chegando no celular, e a causa do reinício registrada.
+
+### AUR-060 — Servidor sem interface gráfica
+
+Com D6 = sem tela:
+- `systemctl set-default multi-user.target`;
+- desativar `lightdm`, `cups` e `avahi-daemon` (este, só se o Home Assistant não depender de mDNS do host);
+- reiniciar e conferir os serviços.
+
+**Aceite.** Xorg e lightdm fora de execução, memória liberada registrada, todos os containers saudáveis.
+
+### AUR-061 — Limpeza
+
+1. **Containers:** remover `mirror50-api-test`, `mirror50-web-test` e `mirror50-gateway-test` e a rede `auroralab-mirror50-preview`. Descobrir o que os reiniciou em 04/12 e impedir que voltem. Remover também os parados `php` e `cockpit` (o Cockpit roda pelo `aurora-cockpit-sso`, não por esse container), depois de confirmar.
+2. **Imagens:** manter a versão em uso e uma imagem de retorno por serviço. Remover as de releases antigas, `javis-os` (3,3 GB), as tags `staging`, `before-*` e `retorno-javis-*`, e as do Manyfold e do Samba. Depois, `docker builder prune` para o cache não usado. Registrar o espaço recuperado.
+3. **Redes e volumes:** `auroralab_javis`, `auroralab_javis-outbound` e os 4 volumes órfãos, depois de conferir que estão vazios.
+4. **Arquivos na produção:** arquivar com SHA-256 e remover:
+   - `backend/`, `compose.javis.yaml`, `compose.manyfold.yaml` e o `compose.yaml` antigo;
+   - `data/manyfold`, `data/manyfold-redis`, `data/samba`, `data/javis`, `data/fitness` e `secrets/javis`;
+   - `data/prints`, só depois de conferir de novo o manifesto da AUR-048 contra o OpenCloud.
+   A instalação por pacote deve passar a remover os arquivos que saíram do repositório, com uma lista explícita no manifesto.
+5. **`deploy-state/`:** tirar a escrita para todos e definir quantas implantações antigas manter.
+6. **Journal:** `SystemMaxUse=500M` no journald.
+7. **Avulsos em `/var/backups`:** listar, manter só o que for retorno de dados verificado, e arquivar o resto.
+
+**Aceite.** Uso do disco abaixo de 70 GB (era 89 GB), no máximo duas imagens por serviço, nenhum container de teste, journal limitado e os arquivos retirados arquivados com hash.
+
+### AUR-062 — Padronizar a operação
+
+1. Incluir `compose.opencloud.yaml` e `compose.homeassistant.yaml` no `COMPOSE_FILE` principal, ou documentar e testar o `deploy.sh` com vários projetos. O `docker compose ps` principal precisa mostrar todos os serviços.
+2. As tags das imagens próprias seguem a versão do Aurora LAB (`auroralab-<serviço>:X.Y.Z`), sem sufixos avulsos. A AUR-053 (6.0.2) já começa assim.
+3. Toda correção em produção passa pelo `deploy.sh --package`. Os scripts avulsos de `/var/backups` são retirados e a regra entra no AGENTS.md.
+4. Duplicidade do Tailscale: o container `tailscale` roda junto com o `tailscaled` do host. Descobrir para que serve o container e, se for redundante, retirá-lo com cuidado, mantendo o `tailscale serve` do host.
+5. O `restore_check.py` e o backup cobrem o OpenCloud (`data/opencloud`, com o snapshot diário de 396 MB) e o Home Assistant. Registrar o tamanho do backup e o crescimento local (3,8 GB em 09/12).
+
+**Aceite.** `docker compose ps` lista todos os serviços, nenhuma tag avulsa em uso e o AGENTS.md com a regra de implantação.
+
+### AUR-063 — Fechamento da 6.1
+
+Rodar o diagnóstico de novo, comparar com a tabela acima e publicar a release `aurora-6.1.0`, com o que foi feito, o que ficou por decisão do usuário e os limites.

@@ -223,3 +223,27 @@
 - **AUR-053** — A correção `cd3b5a3` (atalho do Home Assistant no Mirror) estava em produção desde 07/12 sem uma versão própria. Foram preparados `VERSION` 6.0.2, a tag da imagem `magicmirror` 6.0.2, o CHANGELOG, `RELEASE-6.0.2.md` e o CONTEXT. Falta com o Codex: CI, commit, merge, implantação por pacote e release `aurora-6.0.2`.
 - **AUR-054** — Diagnóstico somente leitura a ser rodado pelo usuário. O Claude Code vai analisar e planejar a Release 6.1 de segurança.
 - **Arquivos alterados** — `VERSION`, `compose.mirror.yaml`, `docs/CHANGELOG.md`, `docs/CONTEXT.md`, `docs/releases/RELEASE-6.0.2.md`, `docs/TASKS.md` e `docs/HANDOFF.md`.
+
+## 09/12/2026 — Diagnóstico pós-6.0 e plano da 6.1
+
+- **Agente responsável** — Claude Code. Somente análise e planejamento.
+- **AUR-054 concluída** — Diagnóstico de 09/12 às 14:48 comparado com o de 01/12.
+  - **Resolvidos:** energia na tomada, raiz 755, Samba, Manyfold e Javis fora das portas, e swap zerado.
+  - **Continuam:** Portainer em `0.0.0.0`, nenhum firewall, 107 pacotes pendentes (30 de segurança), `sudo` sem senha, root por SSH, interface gráfica e só Wi-Fi.
+  - **Pioraram:** imagens (115, 24 GB), cache de build (35,8 GB) e disco (74 → 89 GB). Os containers de teste voltaram em 04/12.
+  - **Novos:** OpenCloud e HA fora do `COMPOSE_FILE`, tags avulsas, scripts de implantação fora do `deploy.sh` e reinício sem desligamento registrado em 06/12.
+- **Tarefas** — AUR-055 a AUR-063 (Release 6.1) registradas como **Pendente** para o OpenAI Codex. Decisões do usuário: D5 (Portainer), D6 (interface gráfica) e D7 (cabo de rede).
+- **Arquivos alterados** — `docs/TASKS.md` e `docs/HANDOFF.md`.
+
+## 09/12/2026 — Execução da 6.1
+
+- Rafael autorizou as atualizações do Debian e o reinício necessário, escolheu manter a interface gráfica e confirmou que o Portainer deve ficar acessível somente pelo Tailscale. A dependência de acesso local e a possibilidade de cabeamento ainda não foram confirmadas.
+- Diagnóstico em produção: a porta 9101 pertence ao Monitor, em rede do host. Os três contêineres de teste estão parados e sem política de reinício. O journal e o histórico de boots registram o encerramento ordenado do sistema às 17h10 em 06/12, antes da inicialização às 17h12.
+- O Debian instalou 123 atualizações, sem remoções, e voltou com o kernel 6.12.121. A simulação do APT ficou sem atualizações pendentes. O `unattended-upgrades` aceita apenas Debian Security e o reinício automático está desativado. O aviso ntfy de reinício pendente tem timer próprio e foi testado com marcador simulado. O serviço ainda precisa de acesso ao arquivo privado do publicador para funcionar com um marcador real.
+- Portainer 2.45.4 LTS permanece com a imagem fixada por digest. Os dados foram arquivados e verificados antes de trocar a publicação para loopback na porta 9443. A URL privada do Tailscale respondeu HTTP 200. A interface gráfica segue ativa.
+- Firewall nftables ativo e persistente na interface Wi-Fi. A regra mantém SSH e portal HTTP para a LAN, mDNS e tráfego de retorno, e bloqueia as outras portas publicadas pelo Docker na LAN. Mirror, Home Assistant, OpenCloud e Portainer responderam pelo Tailscale. Falta a conferência de um cliente na LAN sem Tailscale. O SSH de Rafael foi conferido em uma segunda sessão após desativar root remoto e X11. A retirada do sudo irrestrito depende de validar a autenticação por senha.
+- UPower ativo com aviso em 15%, crítico em 10% e desligamento em 8%. O código dos alertas do Monitor passou na simulação de desconexão, bateria baixa e recuperação e na CI de `569d2d0`. Falta implantar o Monitor por pacote e testar o recebimento físico.
+- Os três contêineres de prévia foram arquivados e removidos. A limpeza conservadora do cache Docker recuperou 1,938 GB. As imagens, volumes e dados legados ainda precisam de inventário individual antes da retirada.
+- OpenCloud e Home Assistant continuam em projetos Compose separados. Os dois responderam saudáveis em consultas explícitas por projeto. Não foi encontrado outro `tailscaled` gerenciado pelo host.
+- Rafael confirmou o uso da porta 80 na rede local e validou a senha em uma sessão administrativa. O sudo geral sem senha foi retirado. Um segundo SSH confirmou o bloqueio de comandos genéricos e o acionamento autorizado da unidade de implantação, que permanece inativa sem pacote aprovado pelo administrador.
+- O limite persistente do journal foi configurado em 500 MB depois de arquivar os registros antigos. A leitura do consumo total exige uma sessão administrativa.
