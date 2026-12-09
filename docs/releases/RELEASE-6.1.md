@@ -8,4 +8,4 @@
 
 ## Validação da candidata
 
-Em produção, o pacote atualizou o Monitor após o backup e a restauração isolada. O novo contêiner respondeu HTTP 200 no healthcheck antes de o instalador gravar a versão 6.1.0. Os testes automatizados de implantação e de alertas passaram. A confirmação por aparelho na rede local e o teste dos avisos no celular ainda estão abertos.
+Em produção, o pacote atualizou o Monitor após o backup e a restauração isolada. O novo contêiner respondeu HTTP 200 no healthcheck antes de o instalador gravar a versão 6.1.0. Os testes automatizados de implantação e de alertas passaram. Rafael confirmou o acesso ao portal pela rede local com o Tailscale desligado no aparelho. Também recebeu os dois avisos do ntfy ao retirar e reconectar o carregador. O limiar de bateria baixa foi testado com dados sintéticos.
