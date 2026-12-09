@@ -17,6 +17,17 @@ class AlertStore:
         names = {'nginx':'Portal','samba':'Arquivos Samba','cockpit':'Cockpit','opengym':'openGym','manyfold':'Manyfold','mealie':'Mealie','actual':'Actual Budget'}
         for key, name in names.items():
             if status.get(key) == 'offline': desired['service:'+key] = ('critical',name+' está indisponível.')
+        battery = status.get('battery')
+        ac_online = battery.get('ac_online') if isinstance(battery, dict) else None
+        if ac_online is False and battery.get('present'):
+            desired['power:ac'] = ('warning', 'Aurora Server está funcionando na bateria.')
+            percent = battery.get('percent')
+            if isinstance(percent, (int, float)) and 0 <= percent <= 15:
+                desired['power:low'] = ('warning', f'Bateria do Aurora Server em {percent:g}%.')
+        elif ac_online is None:
+            for key, item in self.state['active'].items():
+                if key.startswith('power:'):
+                    desired[key] = (item['level'], item['message'])
         disk = status.get('disk')
         if isinstance(disk,(int,float)) and disk >= 80: desired['disk'] = ('critical' if disk >= 90 else 'warning',f'Disco com {disk}% de uso; revise o espaço livre.')
         if backup.get('status') == 'error': desired['backup'] = ('critical','A última tentativa de backup falhou. Confira Backup & Dados.')
@@ -69,14 +80,15 @@ class NtfyDelivery:
             key = item['id']
             if key.startswith('service:') and now - pending.get(key, now) >= 120:
                 desired[key] = item['message']
-            elif key == 'backup' or (key == 'disk' and item['level'] == 'critical'):
+            elif key.startswith('power:') or key == 'backup' or (key == 'disk' and item['level'] == 'critical'):
                 desired[key] = item['message']
         for key in sorted(self.state.keys() | desired.keys()):
             record = self.state.setdefault(key, {})
             if key.startswith('service:') and key in pending and key not in desired:
                 continue
-            if key not in desired and (not record.get('active') or not key.startswith('service:')):
-                if record.get('active') and not key.startswith('service:'):
+            reports_recovery = key.startswith(('service:', 'power:'))
+            if key not in desired and (not record.get('active') or not reports_recovery):
+                if record.get('active') and not reports_recovery:
                     record['active'] = False
                     self.save()
                 continue
@@ -85,7 +97,10 @@ class NtfyDelivery:
             transition = 'alerted_at' if key in desired else 'recovered_at'
             if transition in record and now - record[transition] < 3600:
                 continue
-            message = desired[key] if key in desired else f'Resolvido: {record["message"]}'
+            message = desired.get(key)
+            if key not in desired:
+                message = ('Energia restabelecida no Aurora Server.' if key == 'power:ac' else
+                           f'Resolvido: {record["message"]}')
             try:
                 self.sender(message)
             except OSError:

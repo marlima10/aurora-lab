@@ -136,6 +136,11 @@ def loop():
     while True:
         try:
             value = collect()
+            try:
+                with urlopen('http://127.0.0.1:9110/api/power', timeout=1) as response:
+                    value['battery'] = json.load(response).get('battery')
+            except (OSError, ValueError):
+                pass
             with lock:
                 latest = value
                 try: backup_state = json.loads(text('/backup-status/fitness-backup.json','{}'))
