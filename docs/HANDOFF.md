@@ -2,6 +2,11 @@
 
 [Arquivo de novembro de 2026](handoff/2026-11.md)
 
+## 09/12/2026 — Fechamento da AUR-053
+
+- CI aprovada em `d2d492f` e integrada à `main`. O pacote implantou somente o `magicmirror` após a restauração isolada do backup `auroralab-data-20261209-175159.tar.gz`. O Mirror voltou saudável e serviu a versão 6.0.2. O servidor confirmou o redirecionamento ao login único e Rafael já havia validado o atalho com a mesma correção.
+- [Release Aurora LAB 6.0.2](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.0.2) publicada como a mais recente.
+
 ## 07/12/2026 — Acesso ao Home Assistant pelo Mirror
 
 - Rafael confirmou que o atalho voltou a abrir o Home Assistant após a correção do erro 403. No Mirror, contas com a permissão usam o login único e as demais seguem para a tela de login do Home Assistant. A correção está ativa na instalação 6.0.1.

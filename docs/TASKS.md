@@ -56,7 +56,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-050 | Release 6.0 · Integração de calendário entre o Home Assistant e a agenda do Aurora LAB | Média | OpenAI Codex | Calendários conferidos e eventos de teste verificados nos dois sentidos | Concluída |
 | AUR-051 | Release 6.0 · Fechamento: documentação, testes, implantação por pacote e release `aurora-6.0.0` | Alta | OpenAI Codex | Fechamento da versão e publicação | Concluída |
 | AUR-052 | Release 6.0.1 · Atalhos e link oficial no Mirror | Média | OpenAI Codex | Rodapé vinculado ao GitHub e versão publicada | Concluída |
-| AUR-053 | Release 6.0.2 · Publicar a correção do atalho do Home Assistant no Mirror (`cd3b5a3`) | Média | OpenAI Codex | Autorização do usuário (concedida em 09/12/2026) | Em andamento |
+| AUR-053 | Release 6.0.2 · Publicar a correção do atalho do Home Assistant no Mirror (`cd3b5a3`) | Média | OpenAI Codex | Autorização do usuário (concedida em 09/12/2026) | Concluída |
 | AUR-054 | Diagnóstico pós-6.0 do Aurora Server e planejamento da Release 6.1 de segurança | Alta | Claude Code | Relatório do diagnóstico rodado pelo usuário | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
