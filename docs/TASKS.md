@@ -60,7 +60,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-054 | Diagnóstico pós-6.0 do Aurora Server e planejamento da Release 6.1 de segurança | Alta | Claude Code | Relatório do diagnóstico rodado pelo usuário | Concluída |
 | AUR-055 | Release 6.1 · Atualizações de segurança do Debian e `unattended-upgrades` | Alta | OpenAI Codex | AUR-054 | Concluída |
 | AUR-056 | Release 6.1 · Portainer: retirar ou restringir ao Tailscale | Alta | OpenAI Codex | Decisão do usuário (D5) | Concluída |
-| AUR-057 | Release 6.1 · Firewall e portas: nada administrativo aberto para a rede local | Alta | OpenAI Codex | AUR-056 | Em andamento |
+| AUR-057 | Release 6.1 · Firewall e portas: nada administrativo aberto para a rede local | Alta | OpenAI Codex | AUR-056 | Concluída |
 | AUR-058 | Release 6.1 · Acesso administrativo: `sudo` restrito, `PermitRootLogin no` e `X11Forwarding no` | Alta | OpenAI Codex | AUR-055 | Concluída |
 | AUR-059 | Release 6.1 · Energia: desligamento seguro com bateria baixa, aviso de falta de energia e causa do reinício de 06/12 | Média | OpenAI Codex | Nenhuma | Em andamento |
 | AUR-060 | Release 6.1 · Preservar a interface gráfica e verificar após as atualizações | Média | OpenAI Codex | Rafael confirmou que precisa manter a interface gráfica | Concluída |
