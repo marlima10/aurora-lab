@@ -58,7 +58,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-052 | Release 6.0.1 · Atalhos e link oficial no Mirror | Média | OpenAI Codex | Rodapé vinculado ao GitHub e versão publicada | Concluída |
 | AUR-053 | Release 6.0.2 · Publicar a correção do atalho do Home Assistant no Mirror (`cd3b5a3`) | Média | OpenAI Codex | Autorização do usuário (concedida em 09/12/2026) | Concluída |
 | AUR-054 | Diagnóstico pós-6.0 do Aurora Server e planejamento da Release 6.1 de segurança | Alta | Claude Code | Relatório do diagnóstico rodado pelo usuário | Concluída |
-| AUR-055 | Release 6.1 · Atualizações de segurança do Debian e `unattended-upgrades` | Alta | OpenAI Codex | AUR-054 | Em andamento |
+| AUR-055 | Release 6.1 · Atualizações de segurança do Debian e `unattended-upgrades` | Alta | OpenAI Codex | AUR-054 | Concluída |
 | AUR-056 | Release 6.1 · Portainer: retirar ou restringir ao Tailscale | Alta | OpenAI Codex | Decisão do usuário (D5) | Concluída |
 | AUR-057 | Release 6.1 · Firewall e portas: nada administrativo aberto para a rede local | Alta | OpenAI Codex | AUR-056 | Em andamento |
 | AUR-058 | Release 6.1 · Acesso administrativo: `sudo` restrito, `PermitRootLogin no` e `X11Forwarding no` | Alta | OpenAI Codex | AUR-055 | Concluída |

@@ -21,6 +21,12 @@ services:
       retries: 3
   monitor:
     build: {context: ./docker/server/monitor}
+    image: auroralab-monitor:6.1.0
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9101/health', timeout=5).close()"]
+      interval: 30s
+      timeout: 7s
+      retries: 3
     network_mode: host
     command: [python, /app/monitor.py]
     user: '65534:65534'

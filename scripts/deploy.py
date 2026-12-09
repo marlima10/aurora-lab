@@ -64,20 +64,41 @@ def compose_services():
     return json.loads(run(*COMPOSE, 'config', '--format', 'json', capture=True))['services']
 
 
-def running_images(services, names):
+MONITOR_PROBE = """
+import json
+import os
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+path = os.getenv('AURORA_MONITOR_SECRET_FILE')
+headers = {'X-Aurora-Monitor-Secret': Path(path).read_text().strip()} if path else {}
+request = Request('http://127.0.0.1:9101/status.json', headers=headers)
+with urlopen(request, timeout=5) as response:
+    if not json.load(response).get('generated'):
+        raise SystemExit('Monitor sem amostra de saúde')
+"""
+
+
+def running_images(services, names, allow_legacy_monitor=False):
     if 'backup' not in services or 'backup' in names:
         raise RuntimeError('O backup deve estar configurado e ficar fora da seleção de implantação.')
     images = {}
     for name in names:
         service = services.get(name, {})
         image = service.get('image', '')
-        if not service.get('build') or not image or '@' in image:
+        legacy_allowed = allow_legacy_monitor and name == 'monitor'
+        if not service.get('build') or (not image and not legacy_allowed) or '@' in image:
             raise RuntimeError(f'{name} exige build e uma tag de imagem explícita no Compose.')
         container = run(*COMPOSE, 'ps', '--status', 'running', '-q', name, capture=True).splitlines()
         if len(container) != 1:
             raise RuntimeError(f'{name} deve ter exatamente um contêiner em execução.')
         [details] = json.loads(run('docker', 'inspect', container[0], capture=True))
-        if not details['Config'].get('Healthcheck') or details['State'].get('Health', {}).get('Status') != 'healthy':
+        config = details['Config']
+        health = details['State'].get('Health', {}).get('Status')
+        if legacy_allowed and not config.get('Healthcheck') and config.get('Image') in ('auroralab-monitor', 'auroralab-monitor:latest'):
+            run('docker', 'exec', container[0], 'python', '-I', '-c', MONITOR_PROBE)
+            image = image or config['Image']
+        elif not image or not config.get('Healthcheck') or health != 'healthy':
             raise RuntimeError(f'{name} deve estar saudável e declarar um healthcheck no contêiner.')
         if image in images and images[image] != details['Image']:
             raise RuntimeError(f'Imagens anteriores divergentes para a tag compartilhada {image}.')
@@ -229,7 +250,8 @@ def bootstrap_overlay(root, name, version, dry_run, package, checksum):
 def deploy_package(root, names, version, dry_run, package, checksum):
     files = package_files(root, package, checksum, version)
     services = compose_services()
-    images = running_images(services, names)
+    migrate_monitor = 'monitor' in names and not services.get('monitor', {}).get('image')
+    images = running_images(services, names, allow_legacy_monitor=migrate_monitor)
     paths = data_paths(root, services, names)
     current_version = (root / 'VERSION').read_text(encoding='utf-8').strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', current_version):
@@ -267,7 +289,10 @@ def deploy_package(root, names, version, dry_run, package, checksum):
             raise RuntimeError('O pacote altera a configuração de serviços fora da seleção.')
         if data_paths(root, candidate, names) != paths:
             raise RuntimeError('O pacote alterou os caminhos de dados dos serviços selecionados.')
-        running_images(candidate, names)
+        if migrate_monitor and (not candidate['monitor'].get('image') or
+                                not candidate['monitor'].get('healthcheck', {}).get('test')):
+            raise RuntimeError('A migração do Monitor exige tag explícita e healthcheck no pacote.')
+        running_images(candidate, names, allow_legacy_monitor=migrate_monitor)
         run(*COMPOSE, 'build', *names)
         stopped = True
         run(*COMPOSE, 'stop', '-t', '60', *names)

@@ -173,3 +173,5 @@ sudo docker compose -p auroralab-homeassistant -f compose.homeassistant.yaml ps
 O modo por pacote atual cobre serviços com build e healthcheck do projeto principal. A migração de serviços com imagens upstream e projetos separados exige uma etapa própria de validação.
 
 O firewall é administrado por `aurora-firewall.service` e usa `/etc/aurora-firewall.nft`. Na rede local, o portal responde na porta 80 e o SSH na 22. O Portainer usa HTTPS pela porta 9443 do Tailscale. Antes de alterar as regras, mantenha uma sessão de recuperação e confirme a mudança em uma segunda conexão. Para reverter as regras do Aurora durante um incidente, execute `sudo systemctl disable --now aurora-firewall.service` no console ou por uma sessão administrativa já aberta.
+
+Para migrar o Monitor legado, o administrador instala primeiro o `scripts/deploy.py` validado da release no mesmo caminho da instalação. O pacote seleciona `monitor` e inclui o novo Compose, o código do Monitor e dos alertas e o arquivo `VERSION`. A implantação verifica uma coleta no contêiner antigo, preserva a imagem de retorno e exige o healthcheck na imagem versionada do pacote.

@@ -229,6 +229,13 @@ class Handler(BaseHTTPRequestHandler):
         self.power_proxy()
 
     def do_GET(self):
+        if self.path == '/health' and self.client_address[0] == '127.0.0.1':
+            with lock:
+                ready = bool(latest.get('generated'))
+            self.send_response(200 if ready else 503)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if MONITOR_SECRET and not hmac.compare_digest(self.headers.get('X-Aurora-Monitor-Secret','').encode(),MONITOR_SECRET.encode()):
             self.send_error(403); return
         path = self.path.split('?', 1)[0]

@@ -13,6 +13,28 @@ from unittest.mock import patch
 import deploy
 
 
+class MonitorMigration(unittest.TestCase):
+    def test_legacy_monitor_requires_a_live_probe_and_explicit_package_path(self):
+        services = {'backup': {}, 'monitor': {'build': {'context': './monitor'}}}
+        details = [{'Config': {'Image': 'auroralab-monitor'}, 'State': {},
+                    'Image': 'sha256:previous'}]
+        with patch.object(deploy, 'run', side_effect=['running-monitor', json.dumps(details), None]) as run:
+            images = deploy.running_images(services, ('monitor',), allow_legacy_monitor=True)
+        self.assertEqual(images, {'auroralab-monitor': 'sha256:previous'})
+        self.assertEqual(run.call_args.args[:5], ('docker', 'exec', 'running-monitor', 'python', '-I'))
+        with self.assertRaisesRegex(RuntimeError, 'tag de imagem'):
+            deploy.running_images(services, ('monitor',))
+
+    def test_versioned_monitor_cannot_skip_its_healthcheck_after_recreate(self):
+        services = {'backup': {}, 'monitor': {'build': {'context': './monitor'},
+                                              'image': 'auroralab-monitor:6.1.0'}}
+        details = [{'Config': {'Image': 'auroralab-monitor:6.1.0'}, 'State': {},
+                    'Image': 'sha256:candidate'}]
+        with patch.object(deploy, 'run', side_effect=['running-monitor', json.dumps(details)]):
+            with self.assertRaisesRegex(RuntimeError, 'healthcheck'):
+                deploy.running_images(services, ('monitor',))
+
+
 class OverlaySimulation(unittest.TestCase):
     def test_bootstrap_keeps_version_and_data_on_failure(self):
         with tempfile.TemporaryDirectory() as folder:
