@@ -162,7 +162,7 @@ sudo docker compose images
 
 As alterações administrativas do Debian exigem a senha de `sudo`. O acionamento de uma implantação aprovada usa `sudo -n /usr/bin/systemctl start aurora-approved-deploy.service`. O administrador prepara antes o pacote em `/var/lib/aurora-deploy/approved/package` e grava `deploy.env` no mesmo diretório pai, com `AURORA_MANIFEST_SHA256`, `AURORA_SERVICES` e `AURORA_VERSION`. O diretório de aprovação é privado de root. Sem o arquivo de aprovação a unidade é ignorada. O `deploy.sh` continua verificando o manifesto, a cópia e a restauração antes de recriar serviços. Revogue a aprovação removendo o arquivo `deploy.env` após a implantação.
 
-O OpenCloud e o Home Assistant têm projetos Compose independentes. Execute as três consultas a partir de `/srv/auroralab` para listar a produção:
+O OpenCloud e o Home Assistant têm projetos Compose independentes. O script `scripts/server-status.sh` reúne o status dos três projetos. Para consultar diretamente a partir de `/srv/auroralab`, use:
 
 ```sh
 sudo docker compose ps
