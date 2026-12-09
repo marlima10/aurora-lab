@@ -4,7 +4,7 @@
 - Mantém o Portainer acessível pelo Tailscale. O firewall preserva o portal na porta 80 e o SSH na 22 para os clientes da rede local. O SSH direto de root e o encaminhamento X11 foram desativados.
 - As ações administrativas exigem autenticação. A implantação sem senha aciona somente um pacote preparado e aprovado pelo administrador.
 - O Monitor passa a usar imagem versionada com healthcheck. Os avisos de energia detectam desconexão do carregador, bateria baixa e retorno da alimentação. O UPower está configurado para desligamento em 8% de bateria.
-- Foram arquivados e removidos três contêineres de teste. A retenção do journal foi limitada a 500 MB.
+- Foram arquivados e removidos três contêineres de teste. A retenção do journal foi limitada a 500 MB. Os diretórios do backend legado, Manyfold, Samba e Fitness foram retirados da instalação após arquivamento verificado.
 
 ## Validação da candidata
 
