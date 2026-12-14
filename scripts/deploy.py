@@ -488,8 +488,16 @@ def deploy_retag(root, name, version, dry_run, package, checksum, image_id):
     labels = docker_config.get('Labels') or {}
     if labels.get('com.docker.compose.project') != 'auroralab':
         raise RuntimeError('A retag exige um serviço do projeto auroralab.')
-    compose_paths = [Path(value) for value in
-                     labels.get('com.docker.compose.project.config_files', '').split(',') if value]
+    environment = {}
+    for line in run(*COMPOSE, 'config', '--environment', capture=True).splitlines():
+        key, separator, value = line.partition('=')
+        if separator and key in ('COMPOSE_FILE', 'COMPOSE_PATH_SEPARATOR'):
+            environment[key] = value
+    if environment.get('COMPOSE_FILE'):
+        names = environment['COMPOSE_FILE'].split(environment.get('COMPOSE_PATH_SEPARATOR') or os.pathsep)
+    else:
+        names = labels.get('com.docker.compose.project.config_files', '').split(',')
+    compose_paths = [root / Path(value) for value in names if value]
     if (root / overlay not in compose_paths or any(
             path.parent != root or not path.is_file() or path.resolve() != path for path in compose_paths)):
         raise RuntimeError('Os arquivos Compose ativos diferem do pacote.')
@@ -500,6 +508,9 @@ def deploy_retag(root, name, version, dry_run, package, checksum, image_id):
                               *args, 'config', '--format', 'json', capture=True))
 
     previous = render(compose_paths)
+    effective = json.loads(run(*COMPOSE, 'config', '--format', 'json', capture=True))
+    if previous != effective:
+        raise RuntimeError('A lista de arquivos não reproduz o Compose efetivo.')
     with tempfile.TemporaryDirectory(prefix='aurora-retag-') as directory:
         staged = Path(directory) / overlay
         staged.write_bytes(files[overlay])

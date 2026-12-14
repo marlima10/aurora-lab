@@ -30,12 +30,13 @@ class RetagSimulation(unittest.TestCase):
                 configured = target if (root / overlay).read_bytes() == files[overlay] else previous
                 return {'Config': {'Image': configured, 'Labels': {
                     'com.docker.compose.project': 'auroralab',
-                    'com.docker.compose.project.config_files': str(root / overlay)}}}
+                    'com.docker.compose.project.config_files': str(root / 'compose.stale.yaml')}}}
 
             def docker(*args, capture=False):
                 if 'config' in args:
-                    file = Path(args[args.index('-f')+1])
-                    candidate = file.read_bytes() == files[overlay]
+                    if '--environment' in args:
+                        return 'COMPOSE_FILE=compose.auth.yaml'
+                    candidate = '-f' in args and Path(args[args.index('-f')+1]).read_bytes() == files[overlay]
                     return json.dumps({'services': {'auth': {'image': target if candidate else previous,
                         'network_mode': 'host' if candidate and topology_change else 'bridge'}}})
                 if args[:3] == ('docker', 'image', 'inspect'):
