@@ -235,3 +235,7 @@ A ativação usa o objeto _family em secrets/sso/apps.json. Configure tablet com
 O familiar escolhe em Perfil individual quais compromissos ficam privados, aparecem como Ocupado, mostram título e horário ou integram a agenda da casa. Os treinos planejados e a indicação de conclusão são opções separadas. A troca da identidade nativa do openGym exige que o compartilhamento de treinos seja ativado de novo. O painel atualiza a cada 30 segundos enquanto a sessão estiver válida.
 
 Antes de trocar o contêiner auth de produção, defina a senha de aurora de forma interativa no terminal do servidor usando server.py --set-admin-password com o banco da instalação. Em instalações novas, use server.py --initialize. Cadastre senhas para os demais usuários pelo painel. A migração deriva apelidos dos cadastros existentes, resolve coincidências com sufixos e mantém o vínculo interno de cada conta. Nunca passe a senha por argumento de linha de comando.
+
+## Projetos Compose em produção
+
+O projeto principal é `auroralab`. OpenCloud e Home Assistant mantêm projetos independentes e nomes fixos de projeto. O comando `scripts/server-status.sh` lista os três. O instalador por pacote usa o projeto correspondente ao serviço selecionado. As redes, publicações de portas e volumes de um projeto separado permanecem iguais durante uma troca de imagem por pacote.

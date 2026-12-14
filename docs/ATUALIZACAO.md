@@ -170,7 +170,14 @@ sudo docker compose -p auroralab-opencloud -f compose.opencloud.yaml ps
 sudo docker compose -p auroralab-homeassistant -f compose.homeassistant.yaml ps
 ```
 
-O modo por pacote atual cobre serviços com build e healthcheck do projeto principal. A migração de serviços com imagens upstream e projetos separados exige uma etapa própria de validação.
+Para um serviço com build no projeto principal, use o fluxo normal de pacote. Para OpenCloud ou Home Assistant, selecione somente `opencloud` ou `homeassistant`. O instalador identifica o projeto pelo serviço e mantém a topologia existente. O pacote contém apenas `VERSION`, o arquivo Compose desse projeto e `SHA256SUMS`. O Compose pode alterar apenas a referência da imagem, fixada por digest.
+
+```sh
+sudo sh scripts/deploy.sh --dry-run --package "$PACOTE" --manifest-sha256 "$SHA256" opencloud "$VERSAO"
+sudo sh scripts/deploy.sh --dry-run --package "$PACOTE" --manifest-sha256 "$SHA256" homeassistant "$VERSAO"
+```
+
+Use um pacote por projeto e rode primeiro a simulação correspondente. Na execução, o instalador verifica o backup principal e a restauração isolada, baixa a imagem fixada, para o serviço para copiar os dados e só grava `VERSION` depois de confirmar o healthcheck e o ID da imagem em execução. Se houver falha, ele restaura a configuração e os dados antes de recriar o serviço.
 
 O firewall é administrado por `aurora-firewall.service` e usa `/etc/aurora-firewall.nft`. Na rede local, o portal responde na porta 80 e o SSH na 22. O Portainer usa HTTPS pela porta 9443 do Tailscale. Antes de alterar as regras, mantenha uma sessão de recuperação e confirme a mudança em uma segunda conexão. Para reverter as regras do Aurora durante um incidente, execute `sudo systemctl disable --now aurora-firewall.service` no console ou por uma sessão administrativa já aberta.
 

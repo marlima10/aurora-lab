@@ -247,6 +247,115 @@ def bootstrap_overlay(root, name, version, dry_run, package, checksum):
     print(f'Serviço {name} saudável.', flush=True)
 
 
+SEPARATE_PROJECTS = {'homeassistant', 'opencloud'}
+
+
+def deploy_separate_project(root, name, version, dry_run, package, checksum):
+    overlay = Path(f'compose.{name}.yaml')
+    files = package_files(root, package, checksum, version)
+    if files.keys() != {overlay, Path('VERSION')}:
+        raise RuntimeError('O pacote do projeto separado deve conter somente o Compose e VERSION.')
+    version_file = root / 'VERSION'
+    installed = version_file.read_text(encoding='utf-8').strip()
+    if not re.fullmatch(r'\d+\.\d+\.\d+', installed):
+        raise RuntimeError('O arquivo VERSION da instalação é inválido.')
+    if tuple(map(int, version.split('.'))) <= tuple(map(int, installed.split('.'))):
+        if not dry_run or version != installed:
+            raise RuntimeError('O pacote deve atualizar para uma versão superior.')
+
+    project = (*COMPOSE, '--project-directory', str(root), '-p', f'auroralab-{name}', '-f')
+    active = (*project, str(root / overlay))
+    # Parse the verified bytes, rather than reopening a source that could have changed.
+    with tempfile.TemporaryDirectory(prefix='aurora-compose-check-') as directory:
+        config_file = Path(directory) / overlay
+        config_file.write_bytes(files[overlay])
+        candidate = json.loads(run(*project, str(config_file), 'config', '--format', 'json', capture=True))
+    previous = json.loads(run(*active, 'config', '--format', 'json', capture=True))
+    previous_service = previous['services'][name]
+    service = candidate['services'][name]
+    old_image = previous_service.get('image', '')
+    image = service.get('image', '')
+    pinned_image = r'[^@\s]+@sha256:[a-f0-9]{64}'
+    if (not re.fullmatch(pinned_image, old_image) or not re.fullmatch(pinned_image, image)
+            or not service.get('healthcheck', {}).get('test') or service.get('build')):
+        raise RuntimeError('O projeto exige imagens fixadas por digest e um healthcheck.')
+    # Standalone packages can upgrade the image without modifying the established topology.
+    service['image'] = old_image
+    if candidate != previous or previous['services'].keys() != {name}:
+        raise RuntimeError('O pacote altera configuração além da imagem do projeto separado.')
+
+    data = root / 'data' / name
+    if not data.is_dir() or data.resolve() != data or data.is_mount():
+        raise RuntimeError('Diretório de dados inelegível para retorno.')
+    for volume in service.get('volumes', ()):
+        if volume.get('read_only') or volume['type'] == 'tmpfs':
+            continue
+        source = Path(volume.get('source', ''))
+        if (volume['type'] != 'bind' or not source.is_dir() or source.resolve() != source
+                or source.is_mount() or not source.is_relative_to(data)):
+            raise RuntimeError('O projeto monta dados graváveis fora do diretório de retorno.')
+
+    def healthy_image():
+        container = run(*active, 'ps', '--status', 'running', '-q', name, capture=True).splitlines()
+        if len(container) != 1:
+            raise RuntimeError(f'{name} deve ter exatamente um contêiner em execução.')
+        [details] = json.loads(run('docker', 'inspect', container[0], capture=True))
+        if details['State'].get('Health', {}).get('Status') != 'healthy':
+            raise RuntimeError(f'{name} deve passar no healthcheck.')
+        return details['Image']
+
+    def recreate():
+        run(*active, 'up', '-d', '--no-deps', '--no-build', '--pull', 'never',
+            '--force-recreate', '--wait', '--wait-timeout', '240', name)
+        return healthy_image()
+
+    previous_id = healthy_image()
+    if run('docker', 'image', 'inspect', '--format', '{{.Id}}', old_image, capture=True) != previous_id:
+        raise RuntimeError('A imagem de retorno difere do contêiner atual.')
+    print(f'Pacote {version} | Instalação {installed} | Projeto: auroralab-{name}', flush=True)
+    if dry_run:
+        print('Manifesto, configuração, imagem de retorno, contêiner e volumes conferidos.')
+        return
+
+    backup = prepare_backup(root)
+    saved = Path(tempfile.mkdtemp(prefix=f'.deploy-{name}-rollback-', dir=root / 'data'))
+    print(f'Backup verificado: {backup}. Cópia de retorno: {saved}', flush=True)
+    shutil.copy2(root / overlay, saved / overlay)
+    shutil.copy2(version_file, saved / 'VERSION')
+    run('docker', 'pull', image)
+    candidate_id = run('docker', 'image', 'inspect', '--format', '{{.Id}}', image, capture=True)
+    if not re.fullmatch(r'sha256:[a-f0-9]{64}', candidate_id):
+        raise RuntimeError('O Docker não confirmou o ID da imagem candidata.')
+
+    snapshot_ready = False
+    attempted = False
+    try:
+        run(*active, 'stop', '-t', '60', name)
+        run('cp', '-aT', str(data), str(saved / 'data'))
+        run('diff', '-qr', '--no-dereference', str(data), str(saved / 'data'))
+        snapshot_ready = True
+        (root / overlay).write_bytes(files[overlay])
+        attempted = True
+        if recreate() != candidate_id:
+            raise RuntimeError('O contêiner saudável não usa a imagem candidata.')
+        version_file.write_bytes(files[Path('VERSION')])
+    except (Exception, KeyboardInterrupt):
+        print('Implantação falhou. Restaurando o projeto separado.', file=sys.stderr, flush=True)
+        if attempted and snapshot_ready:
+            run(*active, 'stop', '-t', '60', name)
+            run('cp', '-aT', str(saved / 'data'), str(saved / 'restored'))
+            data.rename(saved / 'failed-data')
+            (saved / 'restored').rename(data)
+        (root / overlay).write_bytes((saved / overlay).read_bytes())
+        version_file.write_bytes((saved / 'VERSION').read_bytes())
+        if recreate() != previous_id:
+            raise RuntimeError('A imagem após o retorno difere da imagem original.')
+        if name == 'homeassistant' and attempted:
+            recreate_services('backup')
+        raise
+    print(f'Versão {version} implantada. Projeto saudável: auroralab-{name}.', flush=True)
+
+
 def deploy_package(root, names, version, dry_run, package, checksum):
     files = package_files(root, package, checksum, version)
     services = compose_services()
@@ -364,6 +473,10 @@ def main():
             names = tuple(dict.fromkeys(args.services))
             if args.bootstrap_overlay:
                 bootstrap_overlay(root, names[0], args.version, args.dry_run, package, args.manifest_sha256)
+            elif package and SEPARATE_PROJECTS.intersection(names):
+                if len(names) != 1:
+                    raise RuntimeError('Selecione um único projeto separado por pacote.')
+                deploy_separate_project(root, names[0], args.version, args.dry_run, package, args.manifest_sha256)
             elif package:
                 deploy_package(root, names, args.version, args.dry_run, package, args.manifest_sha256)
             else:

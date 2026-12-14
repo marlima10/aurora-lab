@@ -35,6 +35,94 @@ class MonitorMigration(unittest.TestCase):
                 deploy.running_images(services, ('monitor',))
 
 
+class SeparateProjectSimulation(unittest.TestCase):
+    def exercise_project(self, name, fail=False, change_network=False):
+        previous_id = 'sha256:' + 'a' * 64
+        candidate_id = 'sha256:' + 'b' * 64
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / 'data' / name
+            data.mkdir(parents=True)
+            fixture = data / 'fixture'
+            fixture.write_text('original')
+            package = root / 'package'
+            package.mkdir()
+            overlay = f'compose.{name}.yaml'
+            (root / 'VERSION').write_text('6.1.0')
+            (root / overlay).write_text('previous config')
+            contents = {'VERSION': b'6.1.1\n', overlay: b'candidate config'}
+            manifest = ''
+            for filename, content in contents.items():
+                (package / filename).write_bytes(content)
+                manifest += f'{hashlib.sha256(content).hexdigest()}  {filename}\n'
+            (package / 'SHA256SUMS').write_text(manifest)
+            checksum = hashlib.sha256(manifest.encode()).hexdigest()
+            calls = []
+            active_image = previous_id
+
+            def docker(*args, capture=False):
+                nonlocal active_image
+                calls.append(args)
+                if args[0] in ('cp', 'diff'):
+                    return subprocess.run(args, check=True)
+                if 'config' in args:
+                    candidate = args[args.index('-f') + 1] != str(root / overlay)
+                    config = {'image': 'example/project:1@' + (candidate_id if candidate else previous_id),
+                              'healthcheck': {'test': ['CMD', 'true']},
+                              'volumes': [{'type': 'bind', 'source': str(data)}]}
+                    if candidate and change_network:
+                        config['network_mode'] = 'host'
+                    return json.dumps({'name': f'auroralab-{name}', 'services': {name: config}})
+                if 'ps' in args:
+                    return 'fixture-container'
+                if args[:2] == ('docker', 'inspect'):
+                    return json.dumps([{'Image': active_image, 'State': {'Health': {'Status': 'healthy'}}}])
+                if args[:3] == ('docker', 'image', 'inspect'):
+                    return args[-1].rsplit('@', 1)[1]
+                if 'up' in args:
+                    if (root / overlay).read_text() == 'candidate config':
+                        fixture.write_text('migrated')
+                        active_image = candidate_id
+                        if fail:
+                            raise subprocess.CalledProcessError(1, args)
+                    else:
+                        active_image = previous_id
+
+            with (patch.object(deploy, 'run', side_effect=docker),
+                  patch.object(deploy, 'prepare_backup', return_value='fixture') as backup):
+                if change_network:
+                    with self.assertRaisesRegex(RuntimeError, 'altera configuração'):
+                        deploy.deploy_separate_project(root, name, '6.1.1', True, package, checksum)
+                    backup.assert_not_called()
+                    self.assertFalse(any('up' in call for call in calls))
+                    return
+                deploy.deploy_separate_project(root, name, '6.1.1', True, package, checksum)
+                backup.assert_not_called()
+                self.assertFalse(any('pull' in call or 'stop' in call for call in calls))
+                if fail:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        deploy.deploy_separate_project(root, name, '6.1.1', False, package, checksum)
+                    self.assertEqual((root / 'VERSION').read_text(), '6.1.0')
+                    self.assertEqual(fixture.read_text(), 'original')
+                    self.assertEqual((root / overlay).read_text(), 'previous config')
+                else:
+                    deploy.deploy_separate_project(root, name, '6.1.1', False, package, checksum)
+                    self.assertEqual((root / 'VERSION').read_text().strip(), '6.1.1')
+                    self.assertEqual(fixture.read_text(), 'migrated')
+                backup.assert_called_once_with(root)
+                self.assertTrue(all(f'auroralab-{name}' in call for call in calls
+                                    if call[:2] == deploy.COMPOSE and name in call))
+
+    def test_opencloud_package_keeps_its_separate_project(self):
+        self.exercise_project('opencloud')
+
+    def test_home_assistant_restores_its_data_if_recreation_fails(self):
+        self.exercise_project('homeassistant', fail=True)
+
+    def test_package_rejects_a_topology_change_in_dry_run(self):
+        self.exercise_project('opencloud', change_network=True)
+
+
 class OverlaySimulation(unittest.TestCase):
     def test_bootstrap_keeps_version_and_data_on_failure(self):
         with tempfile.TemporaryDirectory() as folder:
