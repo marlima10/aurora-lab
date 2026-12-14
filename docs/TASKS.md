@@ -66,7 +66,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-060 | Release 6.1 · Preservar a interface gráfica e verificar após as atualizações | Média | OpenAI Codex | Rafael confirmou que precisa manter a interface gráfica | Concluída |
 | AUR-061 | Release 6.1 · Limpeza: containers de teste, imagens, cache de build, sobras do Manyfold, Samba, Javis e Fitness, e journal | Média | OpenAI Codex | AUR-055 | Em andamento |
 | AUR-062 | Release 6.1 · Padronizar a operação: OpenCloud e HA no Compose principal, tags de imagem pela versão e correções só pelo `deploy.sh` | Média | OpenAI Codex | AUR-053 | Em andamento |
-| AUR-063 | Release 6.1 · Fechamento: diagnóstico comparativo, documentação e release `aurora-6.1.0` | Alta | OpenAI Codex | AUR-055 a AUR-062 e autorização do usuário | Pendente |
+| AUR-063 | Release 6.1 · Fechamento: diagnóstico comparativo, documentação e release `aurora-6.1.0` | Alta | OpenAI Codex | AUR-055 a AUR-062 e autorização do usuário | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -946,3 +946,5 @@ Com D6 = sem tela:
 ### AUR-063 — Fechamento da 6.1
 
 Rodar o diagnóstico de novo, comparar com a tabela acima e publicar a release `aurora-6.1.0`, com o que foi feito, o que ficou por decisão do usuário e os limites.
+
+**Concluída em 14/12/2026.** O inventário final confirmou a meta de disco, e o instalador dos projetos separados passou nas simulações de produção. A [release 6.1.0](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.1.0) foi publicada após a CI de `79c79dc`. A revisão de itens preservados da AUR-061 e a migração das tags antigas da AUR-062 seguem em aberto.
