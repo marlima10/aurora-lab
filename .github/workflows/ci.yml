@@ -28,6 +28,23 @@ jobs:
               python -m unittest discover -s "$suite" -p 'test_*.py'
             fi
           done
+      - name: Verificar inicialização da imagem Garmin
+        run: |
+          context="$RUNNER_TEMP/garmin"
+          cp -a docker/server/garmin "$context"
+          chmod 0600 "$context/wrapped.py"
+          docker build --tag aurora-ci-garmin "$context"
+          container=$(docker run --detach --network none --read-only \
+            --env DATA_DIR=/tmp --env PUBLIC_ORIGIN=http://localhost aurora-ci-garmin)
+          trap 'docker rm --force "$container" >/dev/null' EXIT
+          for attempt in {1..15}; do
+            if docker exec "$container" python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "$container"
+          exit 1
       - name: Checagens JavaScript
         run: |
           git ls-files -z 'site/*.js' 'docker/server/*.mjs' |
