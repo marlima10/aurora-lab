@@ -450,8 +450,16 @@ def retag_container(name, image_id):
     if not health and name == 'auth-gateway':
         run('docker', 'exec', ids[0], 'nginx', '-t')
     if not health and name == 'power':
-        with urlopen('http://127.0.0.1:9110/api/power', timeout=5):
-            pass
+        # The sensor API starts listening before it has collected the first sample.
+        deadline = time.monotonic() + 45
+        while True:
+            try:
+                with urlopen('http://127.0.0.1:9110/api/power', timeout=5):
+                    break
+            except OSError as error:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError('Power não publicou a primeira amostra.') from error
+                time.sleep(2)
     return details
 
 

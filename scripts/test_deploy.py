@@ -14,6 +14,20 @@ import deploy
 
 
 class RetagSimulation(unittest.TestCase):
+    def test_power_waits_for_first_sample(self):
+        from contextlib import nullcontext
+        from urllib.error import HTTPError
+
+        details = [{'Image': 'fixture', 'State': {}, 'Config': {}}]
+        unavailable = HTTPError('http://127.0.0.1:9110/api/power', 503, 'waiting', None, None)
+        with (patch.object(deploy, 'run', side_effect=['container', json.dumps(details)]),
+              patch.object(deploy, 'urlopen', side_effect=[unavailable, nullcontext()]) as probe,
+              patch.object(deploy.time, 'sleep') as sleep):
+            result = deploy.retag_container('power', 'fixture')
+        self.assertEqual(result, details[0])
+        self.assertEqual(probe.call_count, 2)
+        sleep.assert_called_once_with(2)
+
     def run_retag(self, topology_change=False, fail_recreate=False):
         image = 'sha256:' + '1' * 64
         with tempfile.TemporaryDirectory() as directory:

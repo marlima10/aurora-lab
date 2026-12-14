@@ -288,3 +288,16 @@
 - **Limpeza executada:** backup `auroralab-data-20261214-142745.tar.gz` aprovado na restauração isolada. Foram arquivadas e retiradas as 73 imagens da lista e o volume órfão do OctoPrint. Restaram 35 imagens. O disco passou de 69.799.198.720 para 66.893.512.704 bytes. As cópias com SHA-256 estão em `/var/backups/aurora-cleanup061.0op2fdn4`. Monitor HTTP 200, OpenCloud e Home Assistant saudáveis. A retenção dos scripts avulsos será aplicada na próxima etapa.
 - **Trilha sonora (14/12/2026)** — O usuário vai subir no OpenCloud 13 músicas com o nome do mês e o ano. Registrada a AUR-071: leitura só por WebDAV com token de aplicativo em `secrets/`, cópia local com SHA-256, faixa do mês em Semana e Mês atual, faixa do ano em Ano, som só depois do primeiro toque. A D11 (o que é a 13ª faixa e qual a pasta) fica pendente com o usuário.
 - A primeira simulação da retag passou em MagicMirror e Mirror API e interrompeu no Power antes de alterar a instalação. O ajuste resolve os arquivos pelo Compose efetivo e compara as configurações renderizadas, mantendo a validação contra mudanças fora da tag.
+- **D11 respondida (14/12/2026)** — 13ª faixa = a do ano inteiro (`2026` ou `Ano 2026`); pasta `Aurora / Insights / Trilhas` no OpenCloud.
+- **Por usuário logado (14/12/2026)** — O usuário definiu que os insights mudam conforme o usuário logado. Foi registrada a seção "Regra geral" na Release 6.2:
+  - a identidade vem só da sessão do login único;
+  - Garmin, peso openGym, cache e preferências são separados por usuário;
+  - trilhas, página e ícone são comuns a todos;
+  - na troca de conta, os dados da tela são descartados;
+  - nada fica no cache do navegador ou do PWA.
+- **D8, D9 e D10 respondidas (14/12/2026):**
+  - **D8:** contas sem Garmin veem a soma de todos os usuários com Garmin. A soma não mostra nomes nem peso, exige pelo menos 2 pessoas e cada pessoa pode sair dela pela página `/garmin/`.
+  - **D9:** a média do maior valor do dia.
+  - **D10:** o seletor com os anos que têm dados.
+  - Todas as decisões da 6.2 (D8 a D11) estão respondidas. A release está pronta para o Codex depois da 6.1.1.
+- A segunda execução validou MagicMirror e Mirror API com os IDs originais. O Power ainda retornava HTTP 503 ao iniciar e a etapa restaurou a configuração anterior. O instalador passou a aguardar a primeira amostra do Power por até 45 segundos.
