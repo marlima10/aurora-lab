@@ -1,6 +1,7 @@
 """Private Garmin bridge authenticated by the existing openGym session."""
 import datetime as dt
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ from urllib.parse import urlsplit
 from mapping import convert, merge_records, enrich_calories
 from personal_api import PersonalAPI, PersonalAPIError, valid_secret
 from auto_sync import AutoSync, SyncError
+from wrapped import Wrapped
 os.umask(0o077)
 logging.disable(logging.CRITICAL)
 ROOT=Path(os.environ.get('DATA_DIR','/data'))
@@ -67,6 +69,7 @@ class User:
                 'connected':(self.path/'personal-api.json').exists() or (self.path/'tokens'/'garmin_tokens.json').exists(),
                 'provider':'personal' if (self.path/'personal-api.json').exists() else 'community' if (self.path/'tokens'/'garmin_tokens.json').exists() else None,
                 'activities':[{k:v for k,v in r.items() if k not in ('workout','exercise')}|{'imported':r['activity_id'] in done} for r in self.preview],
+                'insights_family_included':not (self.path/'insights-family-opt-out').exists(),
                 'truncated':self.truncated,'invalid':self.invalid,'auto':AUTO.view(self)}
 
 def user_for(uid):
@@ -206,6 +209,8 @@ def backfill_calories(u,records,headers):
 
 AUTO=AutoSync(ROOT,user_for,request_json,write_records,error_message)
 
+WRAPPED = Wrapped()
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def log_error(self,*args): pass
@@ -229,6 +234,22 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e: self.send(e.code if isinstance(e,(Problem,SyncError)) else 502,{'error':error_message(e)})
     def do_POST(self):
         try:
+            if self.path == '/internal/insights/wrapped':
+                key = os.environ.get('AURORA_SSO_SECRET', '')
+                supplied = self.headers.get('X-Aurora-Insights-Key', '')
+                if len(key) < 32 or not hmac.compare_digest(key.encode(), supplied.encode()):
+                    raise Problem(403, 'Insights não autorizado.')
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 8192:
+                    raise Problem(400, 'Solicitação inválida.')
+                data = json.loads(self.rfile.read(size))
+                uid, identities = data.get('identity'), data.get('family')
+                if (not isinstance(identities, list) or
+                        any(not isinstance(value, str) or not 1 <= len(value) <= 160 for value in identities)
+                        or (uid is not None and (not isinstance(uid, str) or not 1 <= len(uid) <= 160))):
+                    raise Problem(400, 'Solicitação inválida.')
+                status, body = WRAPPED.report(ROOT, uid, identities, data.get('year'))
+                return self.send(status, body)
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=65536: raise Problem(413,'Solicitação inválida.')
             raw=self.rfile.read(length)
@@ -270,6 +291,17 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=AUTO.run,args=(u,),daemon=True).start()
                 return self.send(202,{'ok':True})
             if path=='/garmin/import': return self.send(200,import_selected(u,body.get('ids'),headers))
+            if path=='/garmin/insights-sharing':
+                included = body.get('included')
+                if type(included) is not bool:
+                    raise Problem(400, 'Escolha incluir ou retirar seus dados da soma.')
+                marker = u.path / 'insights-family-opt-out'
+                with u.lock:
+                    if included:
+                        marker.unlink(missing_ok=True)
+                    else:
+                        marker.touch(mode=0o600)
+                return self.send(200, {'included': included})
             if path=='/garmin/disconnect':
                 with u.lock:
                     if u.busy: raise Problem(409,'Aguarde a operação atual.')

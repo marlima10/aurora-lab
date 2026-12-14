@@ -1,4 +1,5 @@
 """Read-only Garmin Personal API client; credentials never leave the official host."""
+import datetime as dt
 import json
 import urllib.error
 import urllib.parse
@@ -7,6 +8,8 @@ import urllib.request
 BASE = 'https://personal.connectapi.garmin.com'
 TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token'
 ACTIVITIES_PATH = '/activitylist-service/activities/search/activities'
+SLEEP_PATH = '/sleep-service/sleep/dailySleepSummariesByDate'
+BODY_BATTERY_PATH = '/wellness-service/wellness/bodyBattery/reports/daily'
 
 class PersonalAPIError(Exception):
     def __init__(self,message,http_status=None,phase=None):
@@ -46,8 +49,11 @@ class PersonalAPI:
                     if valid_secret(token): return token
                 raise
         except urllib.error.HTTPError as error:
-            phase='token' if path == TOKEN_PATH else 'activities'
-            step='gerar o token' if phase == 'token' else 'consultar atividades'
+            phase, step = {
+                TOKEN_PATH: ('token', 'gerar o token'),
+                SLEEP_PATH: ('sleep', 'consultar o sono'),
+                BODY_BATTERY_PATH: ('body-battery', 'consultar o Body Battery'),
+            }.get(path.partition('?')[0], ('activities', 'consultar atividades'))
             if error.code in (400, 401, 403):
                 message=f'A Garmin recusou o pedido ao {step} (HTTP {error.code}). Confira a chave pessoal e sua validade.'
             elif error.code == 429:
@@ -76,4 +82,26 @@ class PersonalAPI:
         result = self.request(ACTIVITIES_PATH + '?' + urllib.parse.urlencode(query), 'Bearer ' + self.access_token)
         if not isinstance(result, list) or any(not isinstance(row, dict) for row in result):
             raise PersonalAPIError('Resposta de atividades Garmin nao reconhecida.')
+        return result
+
+
+    def sleep_summaries(self, first, last):
+        return self._daily_reports(SLEEP_PATH, first, last)
+
+    def body_battery_reports(self, first, last):
+        return self._daily_reports(BODY_BATTERY_PATH, first, last)
+
+    def _daily_reports(self, path, first, last):
+        try:
+            first_date, last_date = dt.date.fromisoformat(first), dt.date.fromisoformat(last)
+        except (TypeError, ValueError):
+            raise PersonalAPIError('Período Garmin inválido.') from None
+        if not 0 <= (last_date - first_date).days < 31:
+            raise PersonalAPIError('Consulte até 31 dias por vez.', phase='date-range')
+        if self.access_token is None:
+            self.authenticate()
+        query = urllib.parse.urlencode({'startDate': first_date, 'endDate': last_date})
+        result = self.request(path + '?' + query, 'Bearer ' + self.access_token)
+        if not isinstance(result, list) or any(not isinstance(row, dict) for row in result):
+            raise PersonalAPIError('Resposta diária Garmin não reconhecida.')
         return result

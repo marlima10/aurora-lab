@@ -185,6 +185,14 @@ class Store:
                 'WHERE u.email=? AND u.enabled=1 AND u.deleted=0 AND g.app=?', (account, app)).fetchone()
             return row['identity'] if row else None
 
+    def active_opengym_identities(self):
+        with self.db() as db:
+            rows = db.execute("""SELECT DISTINCT gym.identity FROM grants gym
+                JOIN users u ON u.email=gym.email
+                JOIN grants portal ON portal.email=u.email AND portal.app='portal'
+                WHERE u.enabled=1 AND u.deleted=0 AND gym.app='opengym'""")
+            return [row['identity'] for row in rows]
+
     def logout(self, token):
         with self.db() as db:
             db.execute('DELETE FROM sessions WHERE hash=?', (digest(token),))

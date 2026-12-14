@@ -465,6 +465,24 @@ class DockerSimulation(unittest.TestCase):
         self.assertEqual(restore[2:], (pin[3], 'aurora-auth:stable'))
         self.assertLess(self.calls.index(restore), self.calls.index(self.recreations()[-1]))
 
+    def test_wrapped_module_may_be_added_only_by_its_selected_service(self):
+        self.prepare_package()
+        new = Path('docker/server/garmin/wrapped.py')
+        (self.package / new).parent.mkdir(parents=True)
+        (self.root / new).parent.mkdir(parents=True)
+        (self.package / new).write_bytes(b'fixture')
+        self.manifest[new.as_posix()] = hashlib.sha256(b'fixture').hexdigest()
+        manifest = ''.join(f'{digest}  {name}\n' for name, digest in self.manifest.items()).encode()
+        (self.package / 'SHA256SUMS').write_bytes(manifest)
+        checksum = hashlib.sha256(manifest).hexdigest()
+        with self.assertRaisesRegex(ValueError, 'ausente'):
+            deploy.deploy_package(self.root, ('auth',), '5.8.0', True, self.package, checksum)
+        with (patch.object(deploy, 'compose_services', return_value={}),
+              patch.object(deploy, 'running_images', return_value={}),
+              patch.object(deploy, 'data_paths', return_value=[])):
+            deploy.deploy_package(self.root, ('opengym-garmin',), '5.8.0', True, self.package, checksum)
+        self.assertFalse((self.root / new).exists())
+
     def test_package_dry_run(self):
         self.prepare_package()
         self.package_command(extra=['--dry-run'])

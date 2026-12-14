@@ -9,7 +9,9 @@ import threading
 from http.cookies import SimpleCookie, CookieError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
+import urllib.error
+import urllib.request
 
 from store import Store, AccessError, SESSION_SECONDS, username
 from mirror import query as mirror_query, upload as mirror_upload, image as mirror_image, MAX_IMAGE_BYTES
@@ -85,12 +87,11 @@ def handler(store, origin, assets=None, apps_config=None):
         def send(self, status, value=None, headers=None, content_type='application/json; charset=utf-8'):
             raw = value if isinstance(value, bytes) else json.dumps(value or {}, ensure_ascii=False).encode()
             self.send_response(status)
-            for name, val in {'Content-Type': content_type, 'Content-Length': str(len(raw)), 'Cache-Control': 'no-store',
+            response_headers = {'Content-Type': content_type, 'Content-Length': str(len(raw)), 'Cache-Control': 'no-store',
                               'Pragma': 'no-cache', 'X-Content-Type-Options': 'nosniff',
                               'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-                              'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}.items():
-                self.send_header(name, val)
-            for name, val in (headers or {}).items():
+                              'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
+            for name, val in (response_headers | (headers or {})).items():
                 self.send_header(name, val)
             self.end_headers()
             self.wfile.write(raw)
@@ -113,7 +114,7 @@ def handler(store, origin, assets=None, apps_config=None):
                 raise AccessError('Confirmação de sessão inválida. Recarregue a página.')
             path = urlsplit(self.path).path
             if session['username'] in tablets:
-                if path not in ('/auth/session', '/auth/logout', '/auth/familia', '/auth/family/agenda'):
+                if path not in ('/auth/session', '/auth/logout', '/auth/familia', '/auth/family/agenda', '/auth/insights/wrapped'):
                     raise AccessError('A conta do tablet tem acesso apenas ao painel Família.')
                 session = session | {'grants': {'portal': session['email']}, 'tablet': True}
             if admin and not session['admin']:
@@ -187,6 +188,33 @@ def handler(store, origin, assets=None, apps_config=None):
                     if len(parts) not in (5,6) or (len(parts)==6 and parts[5]!='thumb'):return self.send(404,{})
                     status,raw=mirror_image(self.current(),apps_config,parts[4],len(parts)==6)
                     return self.send(status,raw,content_type='image/jpeg')
+                if path == '/auth/insights/wrapped':
+                    session = self.current()
+                    if 'portal' not in session['grants']:
+                        raise AccessError('Portal não autorizado.')
+                    args = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    years = args.get('year', [])
+                    privacy = {'Cache-Control': 'private, no-store', 'Vary': 'Cookie'}
+                    if len(years) != 1 or not re.fullmatch(r'[0-9]{4}', years[0]):
+                        return self.send(400, {'error': 'Ano inválido.'}, privacy)
+                    key = apps_config.get('opengym', {}).get('secret', '')
+                    if len(key) < 32:
+                        return self.send(503, {'error': 'Insights ainda não configurado.'}, privacy)
+                    payload = {'year': int(years[0]), 'identity': session['grants'].get('opengym'),
+                               'family': store.active_opengym_identities()}
+                    request = urllib.request.Request('http://opengym-garmin:8080/internal/insights/wrapped',
+                              data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json',
+                                                                    'X-Aurora-Insights-Key': key})
+                    try:
+                        with urllib.request.urlopen(request, timeout=5) as response:
+                            result = json.loads(response.read(65536))
+                            return self.send(response.status, result, privacy)
+                    except urllib.error.HTTPError as error:
+                        if error.code == 400:
+                            return self.send(400, {'error': 'Ano inválido.'}, privacy)
+                        return self.send(503, {'error': 'Insights indisponível no momento.'}, privacy)
+                    except (OSError, ValueError):
+                        return self.send(503, {'error': 'Insights indisponível no momento.'}, privacy)
                 if path == '/auth/session':
                     session = self.current()
                     session['familyMember'] = session['username'] in members

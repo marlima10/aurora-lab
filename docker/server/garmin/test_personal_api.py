@@ -37,6 +37,30 @@ class OfficialAPI(unittest.TestCase):
         self.assertEqual(query['endDate'],['2026-10-21'])
         self.assertNotIn('synthetic',calls[0].full_url)
 
+    def test_health_queries_are_read_only_and_include_dates(self):
+        client = personal_api.PersonalAPI('synthetic-key')
+        client.access_token = 'synthetic-access'
+        with patch.object(client.opener, 'open', side_effect=[io.BytesIO(b'[]'), io.BytesIO(b'[]')]) as opener:
+            self.assertEqual(client.sleep_summaries('2026-01-01', '2026-01-31'), [])
+            self.assertEqual(client.body_battery_reports('2026-01-01', '2026-01-31'), [])
+        for call, expected in zip(opener.call_args_list, (personal_api.SLEEP_PATH, personal_api.BODY_BATTERY_PATH)):
+            request = call.args[0]
+            url = urlsplit(request.full_url)
+            self.assertEqual(url.hostname, 'personal.connectapi.garmin.com')
+            self.assertEqual(url.path, expected)
+            self.assertEqual(parse_qs(url.query), {'startDate': ['2026-01-01'], 'endDate': ['2026-01-31']})
+            self.assertEqual(request.method, 'GET')
+
+    def test_health_dates_and_response_shape_are_checked(self):
+        client = personal_api.PersonalAPI('synthetic-key')
+        client.access_token = 'synthetic-access'
+        with patch.object(client, 'request', return_value=[42]) as request:
+            with self.assertRaises(personal_api.PersonalAPIError):
+                client.sleep_summaries('2026-01-01', '2026-02-01')
+            request.assert_not_called()
+            with self.assertRaises(personal_api.PersonalAPIError):
+                client.body_battery_reports('2026-01-01', '2026-01-31')
+
     def test_token_endpoint_accepts_plain_text_and_json_string(self):
         for payload in (b'synthetic.jwt.token', b'"synthetic.jwt.token"'):
             client=personal_api.PersonalAPI('synthetic-key')

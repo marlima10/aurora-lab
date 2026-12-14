@@ -183,6 +183,7 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
         config = {
+            'opengym': {'secret': 'synthetic-only-insights-secret-123456'},
             'mealie': {'identities': {'person@example.test': 'person@example.test'}},
             'cockpit': {'identities': {'fixture-system': 'fixture-system'}},
             'homeassistant': {'ready': True, 'identities': {'b' * 32: '198.18.0.10'},
@@ -236,6 +237,31 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
             self.assertEqual(query.call_args.args[3]['members'], [])
         with patch('server.mirror_query', return_value=(200, {})):
             self.assertEqual(self.request('/auth/family/agenda', {}, headers | {'X-Aurora-CSRF': 'wrong'})[0], 403)
+
+    def test_wrapped_identity_is_derived_from_session_and_tablet_is_family_only(self):
+        import io
+        from unittest.mock import patch
+        key = self.issue(ADMIN_EMAIL, 'person@example.test', {'opengym': 'native-id'})
+        token, _ = self.login('person@example.test', key)
+        tablet_key = self.issue(ADMIN_EMAIL, 'tablet@example.test', {'opengym': 'tablet-id'})
+        tablet_token, _ = self.login('tablet@example.test', tablet_key)
+        path = '/auth/insights/wrapped?year=2026&usuario=attacker'
+        self.assertEqual(self.request(path)[0], 403)
+
+        class Reply(io.BytesIO):
+            status = 200
+
+        for session_token, expected in ((token, 'native-id'), (tablet_token, None)):
+            headers = {'Cookie': COOKIE + '=' + session_token, 'X-Aurora-Identity': 'attacker'}
+            with patch('server.urllib.request.urlopen', return_value=Reply(b'{"scope":"fixture"}')) as fetch:
+                status, response_headers, _ = self.request(path, headers=headers)
+                self.assertEqual(status, 200)
+                self.assertEqual(response_headers['Cache-Control'], 'private, no-store')
+                self.assertEqual(response_headers['Vary'], 'Cookie')
+                payload = json.loads(fetch.call_args.args[0].data)
+                self.assertEqual(payload['identity'], expected)
+                self.assertIn('native-id', payload['family'])
+                self.assertNotIn('attacker', json.dumps(payload))
 
     def test_ha_export_checks_secret_profile_and_revocation(self):
         path = '/auth/internal/ha-feed-identity'

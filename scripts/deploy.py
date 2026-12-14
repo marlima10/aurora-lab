@@ -359,7 +359,9 @@ def deploy_separate_project(root, name, version, dry_run, package, checksum):
 
 
 def deploy_package(root, names, version, dry_run, package, checksum):
-    files = package_files(root, package, checksum, version)
+    wrapped = Path('docker/server/garmin/wrapped.py')
+    new_file = wrapped if 'opengym-garmin' in names and not (root / wrapped).exists() else None
+    files = package_files(root, package, checksum, version, new_file=new_file)
     services = compose_services()
     migrate_monitor = 'monitor' in names and not services.get('monitor', {}).get('image')
     images = running_images(services, names, allow_legacy_monitor=migrate_monitor)
@@ -384,7 +386,7 @@ def deploy_package(root, names, version, dry_run, package, checksum):
         run('docker', 'tag', image, alias)
         rollback[tag] = alias
     (saved / 'images.json').write_text(json.dumps(rollback), encoding='utf-8')
-    for path in files:
+    for path in files.keys() - {new_file}:
         target = saved / 'files' / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(root / path, target)
@@ -426,7 +428,10 @@ def deploy_package(root, names, version, dry_run, package, checksum):
                 path.rename(saved / f'{path.name}-migrated')
                 restored.rename(path)
         for path in files:
-            (root / path).write_bytes((saved / 'files' / path).read_bytes())
+            if path == new_file:
+                (root / path).unlink(missing_ok=True)
+            else:
+                (root / path).write_bytes((saved / 'files' / path).read_bytes())
         for tag, alias in rollback.items():
             run('docker', 'tag', alias, tag)
         if stopped:

@@ -307,3 +307,39 @@
 - A terceira execução concluiu as retags, incluindo a retomada do Power. Todas as 11 imagens conservaram os IDs originais e as 12 imagens próprias ativas usam `6.1.0`. O instalador por pacote permanece como padrão para o projeto principal e os projetos próprios do OpenCloud e do Home Assistant.
 - O novo `aurora-diagnostico.sh` registrou 69,5 GiB (74.590.138.368 bytes) após os backups da implantação, ante 89 GiB no diagnóstico de 09/12. Após a retirada inicial o menor valor medido foi de 62,3 GiB. O total Docker passou de 115 imagens no diagnóstico de 09/12 para 35. O journal passou de 2,9 GB para 446 MB. Não há contêiner de teste nem volume órfão. O Portainer publica apenas no loopback, o firewall está ativo e o SSH está com root remoto e X11 desativados. A interface gráfica foi preservada por decisão de Rafael.
 - A restauração isolada final validou `auroralab-data-20261214-164844.tar.gz`. Monitor HTTP 200 e OpenCloud e Home Assistant saudáveis. Cópias principais em `/var/backups/aurora-cleanup061.0op2fdn4`, `/var/backups/aurora-scripts61.rw9v20z3` e `/var/backups/aurora-retag-*`. A inspeção final não encontrou scripts `aurora-*.sh` soltos em `/var/backups`. A retenção preserva os retornos recentes e os dados designados, incluindo os legados do Jarvis e as impressões. AUR-061 e AUR-062 concluídas.
+
+## 14/12/2026 — Início da Release 6.2
+
+- **Responsável:** OpenAI Codex. **Etapa:** AUR-064, revisão do contrato Garmin e dos requisitos de métricas no DEV. Arquivos previstos: `docs/HANDOFF.md` e a seção AUR-064 do `docs/TASKS.md`. O rascunho local da 6.2 é preservado. A conferência da conta em produção será feita com autorização e registrará somente nomes de campos e contagens.
+- **Preparação no DEV:** `docker/server/garmin/personal_api.py` e `docker/server/garmin/test_personal_api.py` receberão as consultas somente leitura de sono e Body Battery, validadas com respostas sintéticas. Nenhuma consulta à conta real nesta etapa.
+
+### Contrato Garmin para o Insights
+
+A [especificação pública da API pessoal](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) documenta os formatos abaixo. A disponibilidade na conta do Aurora permanece pendente.
+
+Métrica | Endpoint | Campos e regra
+--- | --- | ---
+Atividades | `/activitylist-service/activities/search/activities` | `movingDuration`, `duration`, `distance`, `activityType.typeKey` e `startTimeLocal`. O conector atual usa páginas de 25 e informa truncamento ao chegar a 1.000. Confirmar a disponibilidade de `movingDuration` e os códigos de esporte da conta.
+Sono | `/sleep-service/sleep/dailySleepSummariesByDate` | `calendarDate` e `sleepTimeSeconds`, em segundos e sem cochilos. Janelas inclusivas de até 31 dias.
+Body Battery | `/wellness-service/wellness/bodyBattery/reports/daily` | `date`, `bodyBatteryValuesArray` e descritores de coluna. Localizar `bodyBatteryLevel` pelo índice do descritor, obter o maior valor válido por dia e calcular a média desses máximos. Janelas inclusivas de até 31 dias.
+
+O cliente ganhou consultas GET de sono e Body Battery, com validação de janela e formato da resposta. Os 47 testes do conector passaram no DEV. As consultas novas ainda não estão ligadas a uma rota do Aurora. A AUR-064 segue em andamento até a conferência da conta real por metadados, sem armazenar respostas brutas.
+- Rafael autorizou a conferência Garmin em modo somente leitura. Será preparado `scripts/garmin_schema_probe.py`, executado pelo titular no contêiner existente. O coletor confirma a seleção de perfil e emite apenas nomes de campos, códigos de modalidade, contagens e erros sem corpo remoto.
+
+### Conferência autorizada da conta Garmin
+
+- Atividades: 301 registros em 13 páginas, consulta concluída. Contagem 301 para cada um dos campos `activityId`, `movingDuration`, `duration`, `distance`, `startTimeLocal` e `activityType.typeKey`. Códigos observados: `indoor_cycling` 103, `running` 88, `strength_training` 33, `treadmill_running` 75, `indoor_cardio` 1 e `virtual_run` 1.
+- Body Battery: 31 registros com `date`, `bodyBatteryValuesArray` e `bodyBatteryValueDescriptorDTOList`. Os descritores `timestamp` e `bodyBatteryLevel` apareceram nos 31.
+- Sono: 31 registros. No primeiro nível, `calendarDate` e `sleepTimeSeconds` tiveram contagem zero. A AUR-064 continua em andamento até identificar a estrutura retornada.
+- Mudança prevista no DEV: `scripts/garmin_schema_probe.py` ganha uma consulta focada no sono, que conta nomes de campos sem emitir seus valores.
+- Conferência complementar do sono: 31 registros, com presença de `calendarDate` e `sleepTimeSeconds` nos 31. `napTimeSeconds`, `awakeSleepSeconds`, `deepSleepSeconds`, `lightSleepSeconds`, `remSleepSeconds` e `unmeasurableSleepSeconds` também apareceram nos 31. Esta consulta contou presença de chaves; a primeira contou valores não nulos e retornou zero nos campos de sono esperados. A agregação deve informar dados indisponíveis quando o valor for nulo. AUR-064 concluída.
+
+## 14/12/2026 — AUR-065 em andamento
+
+- **Responsável:** OpenAI Codex. **Etapa:** agregação do Wrapped e validação sintética no DEV. Arquivos previstos: conector Garmin (módulo Wrapped, server, Dockerfile, preferências), autenticação (roteamento, identidades e testes), `compose.auth.yaml`, `docs/TASKS.md` e `docs/HANDOFF.md`. A AUR-064 fica preservada. Nenhuma operação em produção nesta etapa.
+
+- O endpoint autenticado `GET /auth/insights/wrapped?year=2026` entrega somente agregados. O login central resolve a identidade openGym e as identidades ativas no servidor. Contas sem Garmin pessoal recebem a soma de pelo menos dois perfis incluídos. A preferência de inclusão já pode ser alterada em `/garmin/`.
+- O cache local usa diretórios privados por perfil e ano, dura até uma hora e guarda apenas somas, contagens, dias com atividade, modalidade e data da atividade mais longa. A soma familiar é calculada a partir desses agregados, sem cache público ou respostas brutas. A rota devolve `private, no-store` e `Vary: Cookie`. O service worker já ignora `/auth/`.
+- O índice de `bodyBatteryLevel` vem dos descritores. A média usa o maior valor válido de cada dia. O sono usa apenas segundos preenchidos, com **Dados indisponíveis** quando falta amostra. Em empate, o mês mais forte é o primeiro no calendário e a atividade mais longa usa a data mais antiga, seguida da ordem alfabética de modalidade. Erros de paginação impedem que totais parciais sejam apresentados como completos.
+- Validação no DEV: 52 testes Garmin, 42 testes de autenticação, validação do Compose e sintaxe JS. Uma tentativa inicial da suíte de autenticação sofreu um reset de conexão no teste antigo de upload no Windows; a suíte completa passou na repetição. A AUR-065 permanece em andamento até CI e validação real da nova rota. Nenhum pacote foi implantado.
+- **AUR-065, validação autorizada:** pacote provisório 6.1.2 apenas para `auth` e `opengym-garmin`. Arquivos adicionais previstos: `scripts/deploy.py`, `scripts/test_deploy.py`, `VERSION` e os Compose dos serviços. O instalador precisa aceitar a criação de `wrapped.py` no pacote e desfazê-la no retorno. A versão 6.2.0 fica reservada ao fechamento da release completa.
