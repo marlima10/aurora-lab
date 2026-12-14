@@ -160,7 +160,9 @@ def package_files(root, package, checksum, version, new_file=None):
         path = Path(name)
         allowed = (name == 'VERSION' or re.fullmatch(r'compose(?:\.[\w-]+)?\.yaml', name)
                    or path.parts[0] in ('docker', 'site'))
-        if not allowed or path.as_posix() != name or any(part.startswith('.') for part in path.parts):
+        hidden = any(part.startswith('.') for part in path.parts)
+        if (not allowed or path.as_posix() != name
+                or (hidden and name != 'docker/server/garmin/.dockerignore')):
             raise ValueError(f'Caminho não permitido no pacote: {name}')
         source, target = package / path, root / path
         valid_target = (not target.exists() if path == new_file

@@ -472,6 +472,10 @@ class DockerSimulation(unittest.TestCase):
         (self.root / new).parent.mkdir(parents=True)
         (self.package / new).write_bytes(b'fixture')
         self.manifest[new.as_posix()] = hashlib.sha256(b'fixture').hexdigest()
+        ignore = new.parent / '.dockerignore'
+        (self.package / ignore).write_bytes(b'!wrapped.py\n')
+        (self.root / ignore).write_bytes(b'*\n')
+        self.manifest[ignore.as_posix()] = hashlib.sha256(b'!wrapped.py\n').hexdigest()
         manifest = ''.join(f'{digest}  {name}\n' for name, digest in self.manifest.items()).encode()
         (self.package / 'SHA256SUMS').write_bytes(manifest)
         checksum = hashlib.sha256(manifest).hexdigest()
