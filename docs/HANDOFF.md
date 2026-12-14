@@ -258,3 +258,4 @@
 ## 14/12/2026 — Fechamento da AUR-059
 
 - Rafael confirmou que o desligamento crítico por bateria baixa foi simulado. A simulação e os avisos de desconexão e retorno de energia no ntfy concluem a AUR-059. O procedimento obrigatório de implantação por pacote foi registrado no AGENTS.md como parte da AUR-062.
+- A auditoria de 14/12 atribuiu 45 GiB a `/var/lib/containerd`, 6,2 GiB aos backups do Aurora LAB e 3,7 GiB a `/var/backups`. A restauração isolada de 13/12 passou e o relatório inclui Home Assistant e OpenCloud. A cópia verificada tinha 408,4 MiB.
