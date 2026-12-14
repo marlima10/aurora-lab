@@ -20,4 +20,5 @@ A memória compartilhada tem cinco arquivos. Os quatro arquivos centrais da roti
 - O PC Windows é DEV. O Aurora Server é PROD. Restrinja o trabalho ao diretório autorizado.
 - Não acesse credenciais, chaves SSH, dados pessoais ou diretórios privados externos ao repositório. Não use dados reais de produção nos testes.
 - Commit, push, reset, checkout, pull, deploy e alterações em produção exigem autorização explícita.
+- Use `scripts/deploy.sh --package` para implantar correções nos serviços do Aurora LAB em produção. Siga o procedimento de aprovação, verificação do manifesto, backup e restauração isolada em [ATUALIZACAO.md](docs/ATUALIZACAO.md).
 - Na configuração inicial deste contexto, crie somente os cinco arquivos solicitados que estiverem ausentes. Preserve os arquivos existentes. Não instale dependências, execute scripts de implantação ou publique alterações.

@@ -254,3 +254,7 @@
 - Rafael executou a retirada reversível de `backend/`, `data/manyfold/`, `data/manyfold-redis/`, `data/samba/` e `data/fitness/`. O SHA-256 do arquivo foi validado e os originais estão em `/var/backups/aurora-legacy61.apeNvlRk`. Após a retirada, o Monitor e o OpenCloud responderam HTTP 200, e Mirror e Home Assistant encaminharam para a autenticação.
 - A limpeza seletiva retirou as imagens inativas do Javis e do Manyfold e três volumes locais vazios. Sete imagens foram preservadas porque as referências consultadas em produção não correspondiam à seleção. Um volume órfão também foi preservado porque continha arquivos. O arquivo de retorno verificado está em `/var/backups/aurora-docker61.boHPxNCj`. O uso do disco caiu de 87 para 85 GiB nas leituras arredondadas.
 - A segunda limpeza conferiu as tags e os digests exatos das sete imagens restantes da seleção. Nenhuma era referenciada por contêiner. Todas foram arquivadas, verificadas por SHA-256 e retiradas; os arquivos de retorno estão em `/var/backups/aurora-docker61-revisao.sfeNc247`. O disco segue perto de 86 GiB com os arquivos locais de recuperação.
+
+## 14/12/2026 — Fechamento da AUR-059
+
+- Rafael confirmou que o desligamento crítico por bateria baixa foi simulado. A simulação e os avisos de desconexão e retorno de energia no ntfy concluem a AUR-059. O procedimento obrigatório de implantação por pacote foi registrado no AGENTS.md como parte da AUR-062.

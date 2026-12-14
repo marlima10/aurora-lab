@@ -62,7 +62,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-056 | Release 6.1 · Portainer: retirar ou restringir ao Tailscale | Alta | OpenAI Codex | Decisão do usuário (D5) | Concluída |
 | AUR-057 | Release 6.1 · Firewall e portas: nada administrativo aberto para a rede local | Alta | OpenAI Codex | AUR-056 | Concluída |
 | AUR-058 | Release 6.1 · Acesso administrativo: `sudo` restrito, `PermitRootLogin no` e `X11Forwarding no` | Alta | OpenAI Codex | AUR-055 | Concluída |
-| AUR-059 | Release 6.1 · Energia: desligamento seguro com bateria baixa, aviso de falta de energia e causa do reinício de 06/12 | Média | OpenAI Codex | Nenhuma | Em andamento |
+| AUR-059 | Release 6.1 · Energia: desligamento seguro com bateria baixa, aviso de falta de energia e causa do reinício de 06/12 | Média | OpenAI Codex | Nenhuma | Concluída |
 | AUR-060 | Release 6.1 · Preservar a interface gráfica e verificar após as atualizações | Média | OpenAI Codex | Rafael confirmou que precisa manter a interface gráfica | Concluída |
 | AUR-061 | Release 6.1 · Limpeza: containers de teste, imagens, cache de build, sobras do Manyfold, Samba, Javis e Fitness, e journal | Média | OpenAI Codex | AUR-055 | Em andamento |
 | AUR-062 | Release 6.1 · Padronizar a operação: OpenCloud e HA no Compose principal, tags de imagem pela versão e correções só pelo `deploy.sh` | Média | OpenAI Codex | AUR-053 | Em andamento |
