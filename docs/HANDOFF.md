@@ -301,3 +301,9 @@
   - **D10:** o seletor com os anos que têm dados.
   - Todas as decisões da 6.2 (D8 a D11) estão respondidas. A release está pronta para o Codex depois da 6.1.1.
 - A segunda execução validou MagicMirror e Mirror API com os IDs originais. O Power ainda retornava HTTP 503 ao iniciar e a etapa restaurou a configuração anterior. O instalador passou a aguardar a primeira amostra do Power por até 45 segundos.
+
+## 14/12/2026 — Diagnóstico final da 6.1.1
+
+- A terceira execução concluiu as retags, incluindo a retomada do Power. Todas as 11 imagens conservaram os IDs originais e as 12 imagens próprias ativas usam `6.1.0`. O instalador por pacote permanece como padrão para o projeto principal e os projetos próprios do OpenCloud e do Home Assistant.
+- O novo `aurora-diagnostico.sh` registrou 69,5 GiB (74.590.138.368 bytes) após os backups da implantação, ante 89 GiB no diagnóstico de 09/12. Após a retirada inicial o menor valor medido foi de 62,3 GiB. O total Docker passou de 115 imagens no diagnóstico de 09/12 para 35. O journal passou de 2,9 GB para 446 MB. Não há contêiner de teste nem volume órfão. O Portainer publica apenas no loopback, o firewall está ativo e o SSH está com root remoto e X11 desativados. A interface gráfica foi preservada por decisão de Rafael.
+- A restauração isolada final validou `auroralab-data-20261214-164844.tar.gz`. Monitor HTTP 200 e OpenCloud e Home Assistant saudáveis. Cópias principais em `/var/backups/aurora-cleanup061.0op2fdn4`, `/var/backups/aurora-scripts61.rw9v20z3` e `/var/backups/aurora-retag-*`. A inspeção final não encontrou scripts `aurora-*.sh` soltos em `/var/backups`. A retenção preserva os retornos recentes e os dados designados, incluindo os legados do Jarvis e as impressões. AUR-061 e AUR-062 concluídas.

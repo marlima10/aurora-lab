@@ -2,7 +2,7 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
-## 6.1.1 — Em validação
+## 6.1.1 — 2026-12-14
 
 Padroniza as tags das imagens próprias com o mesmo conteúdo em execução. [Notas da versão](releases/RELEASE-6.1.1.md).
 

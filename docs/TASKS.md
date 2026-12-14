@@ -64,8 +64,8 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-058 | Release 6.1 · Acesso administrativo: `sudo` restrito, `PermitRootLogin no` e `X11Forwarding no` | Alta | OpenAI Codex | AUR-055 | Concluída |
 | AUR-059 | Release 6.1 · Energia: desligamento seguro com bateria baixa, aviso de falta de energia e causa do reinício de 06/12 | Média | OpenAI Codex | Nenhuma | Concluída |
 | AUR-060 | Release 6.1 · Preservar a interface gráfica e verificar após as atualizações | Média | OpenAI Codex | Rafael confirmou que precisa manter a interface gráfica | Concluída |
-| AUR-061 | Release 6.1 · Limpeza: containers de teste, imagens, cache de build, sobras do Manyfold, Samba, Javis e Fitness, e journal | Média | OpenAI Codex | AUR-055 | Em andamento |
-| AUR-062 | Release 6.1 · Padronizar a operação: OpenCloud e HA no Compose principal, tags de imagem pela versão e correções só pelo `deploy.sh` | Média | OpenAI Codex | AUR-053 | Em andamento |
+| AUR-061 | Release 6.1 · Limpeza: containers de teste, imagens, cache de build, sobras do Manyfold, Samba, Javis e Fitness, e journal | Média | OpenAI Codex | AUR-055 | Concluída |
+| AUR-062 | Release 6.1 · Padronizar a operação: OpenCloud e HA no Compose principal, tags de imagem pela versão e correções só pelo `deploy.sh` | Média | OpenAI Codex | AUR-053 | Concluída |
 | AUR-063 | Release 6.1 · Fechamento: diagnóstico comparativo, documentação e release `aurora-6.1.0` | Alta | OpenAI Codex | AUR-055 a AUR-062 e autorização do usuário | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
@@ -946,6 +946,8 @@ Com D6 = sem tela:
 5. O `restore_check.py` e o backup cobrem o OpenCloud (`data/opencloud`, com o snapshot diário de 396 MB) e o Home Assistant. Registrar o tamanho do backup e o crescimento local (3,8 GB em 09/12).
 
 **Aceite.** `docker compose ps` lista todos os serviços, nenhuma tag avulsa em uso e o AGENTS.md com a regra de implantação.
+
+**AUR-061 e AUR-062 concluídas em 14/12/2026.** Foram arquivadas e retiradas 73 imagens e o volume legado autorizado. O inventário final tem 35 imagens, sem contêiner de teste ou volume órfão, com 69,5 GiB em uso. As 11 retags por pacote mantiveram os IDs de origem; as 12 imagens próprias em execução usam `6.1.0`. As cópias de retorno, os dados designados para preservação e a retenção acordada constam no HANDOFF.
 
 ### AUR-063 — Fechamento da 6.1
 

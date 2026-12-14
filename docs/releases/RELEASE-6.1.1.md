@@ -6,4 +6,6 @@
 
 ## Validação
 
-Candidata em validação. Os resultados da implantação e do inventário final serão registrados antes da publicação.
+A implantação por pacote padronizou 11 serviços, um de cada vez, com o mesmo ID de imagem. O Monitor já usava a tag padronizada. O diagnóstico confirmou as 12 imagens próprias em `6.1.0`, Monitor HTTP 200 e OpenCloud e Home Assistant saudáveis. A última restauração isolada passou.
+
+Das 108 imagens inventariadas nesta rodada, 73 foram arquivadas com SHA-256 e retiradas. O volume do OctoPrint também foi arquivado e retirado. O inventário final confirmou 35 imagens, nenhum volume órfão e 69,5 GiB em uso, abaixo da meta de 70 GiB. Os scripts de implantação avulsos foram arquivados.
