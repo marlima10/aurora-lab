@@ -13,6 +13,84 @@ from unittest.mock import patch
 import deploy
 
 
+class RetagSimulation(unittest.TestCase):
+    def run_retag(self, topology_change=False, fail_recreate=False):
+        image = 'sha256:' + '1' * 64
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            overlay = Path('compose.auth.yaml')
+            (root / overlay).write_bytes(b'previous layout')
+            (root / 'VERSION').write_bytes(b'6.1.0\n')
+            files = {overlay: b'candidate layout', Path('VERSION'): b'6.1.1\n'}
+            previous = 'auroralab-auth:6.0-ha-sso'
+            target = 'auroralab-auth:6.1.0'
+
+            def container(name, expected):
+                self.assertEqual((name, expected), ('auth', image))
+                configured = target if (root / overlay).read_bytes() == files[overlay] else previous
+                return {'Config': {'Image': configured, 'Labels': {
+                    'com.docker.compose.project': 'auroralab',
+                    'com.docker.compose.project.config_files': str(root / overlay)}}}
+
+            def docker(*args, capture=False):
+                if 'config' in args:
+                    file = Path(args[args.index('-f')+1])
+                    candidate = file.read_bytes() == files[overlay]
+                    return json.dumps({'services': {'auth': {'image': target if candidate else previous,
+                        'network_mode': 'host' if candidate and topology_change else 'bridge'}}})
+                if args[:3] == ('docker', 'image', 'inspect'):
+                    return image
+                return ''
+
+            def recreate(name):
+                if fail_recreate and (root / overlay).read_bytes() == files[overlay]:
+                    raise RuntimeError('fixture erro no healthcheck')
+
+            temporary = tempfile.mkdtemp
+
+            def backup_directory(*args, **kwargs):
+                if kwargs.get('dir') == '/var/backups':
+                    kwargs['dir'] = root
+                return temporary(*args, **kwargs)
+
+            with (patch.object(deploy, 'package_files', return_value=files),
+                  patch.object(deploy, 'run', side_effect=docker) as run,
+                  patch.object(deploy, 'retag_container', side_effect=container),
+                  patch.object(deploy, 'deployment_health'),
+                  patch.object(deploy, 'prepare_backup', return_value='fixture') as backup,
+                  patch.object(deploy.tempfile, 'mkdtemp', side_effect=backup_directory),
+                  patch.object(deploy, 'recreate_services', side_effect=recreate) as recreate_mock):
+                if topology_change:
+                    with self.assertRaisesRegex(RuntimeError, 'só pode alterar'):
+                        deploy.deploy_retag(root, 'auth', '6.1.1', True, root, 'sha', image)
+                    backup.assert_not_called()
+                    recreate_mock.assert_not_called()
+                else:
+                    deploy.deploy_retag(root, 'auth', '6.1.1', True, root, 'sha', image)
+                    backup.assert_not_called()
+                    if fail_recreate:
+                        with self.assertRaisesRegex(RuntimeError, 'fixture erro'):
+                            deploy.deploy_retag(root, 'auth', '6.1.1', False, root, 'sha', image)
+                        self.assertEqual((root / overlay).read_bytes(), b'previous layout')
+                        self.assertEqual((root / 'VERSION').read_bytes(), b'6.1.0\n')
+                        self.assertEqual(recreate_mock.call_count, 2)
+                    else:
+                        deploy.deploy_retag(root, 'auth', '6.1.1', False, root, 'sha', image)
+                        self.assertEqual((root / 'VERSION').read_bytes(), files[Path('VERSION')])
+                        recreate_mock.assert_called_once_with('auth')
+                    backup.assert_called_once_with(root)
+                    run.assert_any_call('docker', 'image', 'tag', image, target)
+
+    def test_preserves_image_id_and_recreates_one_service(self):
+        self.run_retag()
+
+    def test_rejects_topology_change(self):
+        self.run_retag(topology_change=True)
+
+    def test_recovers_old_compose_and_version_on_failure(self):
+        self.run_retag(fail_recreate=True)
+
+
 class MonitorMigration(unittest.TestCase):
     def test_legacy_monitor_requires_a_live_probe_and_explicit_package_path(self):
         services = {'backup': {}, 'monitor': {'build': {'context': './monitor'}}}

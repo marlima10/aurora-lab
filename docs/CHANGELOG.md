@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.1.1 — Em validação
+
+Padroniza as tags das imagens próprias com o mesmo conteúdo em execução. [Notas da versão](releases/RELEASE-6.1.1.md).
+
 ## 6.1.0 — 2026-12-14
 
 Atualiza o Debian e restringe a exposição administrativa do Aurora Server. O Monitor usa healthcheck próprio e inclui avisos de energia. [Notas da versão](releases/RELEASE-6.1.md).

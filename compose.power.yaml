@@ -1,6 +1,7 @@
 # Opcional: sensores e controles locais de energia em um container dedicado.
 services:
   power:
+    image: auroralab-power:6.1.0
     build: {context: ./docker/server/power}
     network_mode: host
     read_only: true

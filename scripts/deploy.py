@@ -9,8 +9,10 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
+from urllib.request import urlopen
 from uuid import uuid4
 
 
@@ -437,6 +439,124 @@ def deploy_package(root, names, version, dry_run, package, checksum):
 
 
 
+def retag_container(name, image_id):
+    ids = run(*COMPOSE, 'ps', '--status', 'running', '-q', name, capture=True).splitlines()
+    if len(ids) != 1:
+        raise RuntimeError(f'{name} deve ter um único contêiner em execução.')
+    [details] = json.loads(run('docker', 'inspect', ids[0], capture=True))
+    health = details['State'].get('Health')
+    if details['Image'] != image_id or (health and health.get('Status') != 'healthy'):
+        raise RuntimeError(f'{name} não está saudável com o ID aprovado.')
+    if not health and name == 'auth-gateway':
+        run('docker', 'exec', ids[0], 'nginx', '-t')
+    if not health and name == 'power':
+        with urlopen('http://127.0.0.1:9110/api/power', timeout=5):
+            pass
+    return details
+
+
+def deployment_health():
+    with urlopen('http://127.0.0.1:9101/health', timeout=5) as response:
+        if response.status != 200:
+            raise RuntimeError('Monitor não saudável.')
+    for name in ('opencloud', 'homeassistant'):
+        ids = run(*COMPOSE, '-p', f'auroralab-{name}', '-f', f'compose.{name}.yaml',
+                  'ps', '--status', 'running', '-q', name, capture=True).splitlines()
+        if len(ids) != 1:
+            raise RuntimeError(f'{name} não está em execução.')
+        [details] = json.loads(run('docker', 'inspect', ids[0], capture=True))
+        if details['State'].get('Health', {}).get('Status') != 'healthy':
+            raise RuntimeError(f'{name} não passou no healthcheck.')
+
+
+def deploy_retag(root, name, version, dry_run, package, checksum, image_id):
+    files = package_files(root, package, checksum, version)
+    version_file = Path('VERSION')
+    overlays = files.keys() - {version_file}
+    if len(overlays) != 1 or not next(iter(overlays)).name.startswith('compose.'):
+        raise RuntimeError('A retag exige VERSION e um arquivo Compose.')
+    [overlay] = overlays
+    installed = (root / version_file).read_text(encoding='utf-8').strip()
+    if version != '6.1.1' or installed not in ('6.1.0', version):
+        raise RuntimeError('A retag da 6.1 exige instalação 6.1.0 ou 6.1.1.')
+    tag = f'auroralab-{name}:6.1.0'
+    previous_container = retag_container(name, image_id)
+    docker_config = previous_container['Config']
+    previous_image = docker_config.get('Image', '')
+    if not previous_image.startswith('auroralab-') or '@' in previous_image:
+        raise RuntimeError('A retag exige uma imagem própria do Aurora LAB.')
+    labels = docker_config.get('Labels') or {}
+    if labels.get('com.docker.compose.project') != 'auroralab':
+        raise RuntimeError('A retag exige um serviço do projeto auroralab.')
+    compose_paths = [Path(value) for value in
+                     labels.get('com.docker.compose.project.config_files', '').split(',') if value]
+    if (root / overlay not in compose_paths or any(
+            path.parent != root or not path.is_file() or path.resolve() != path for path in compose_paths)):
+        raise RuntimeError('Os arquivos Compose ativos diferem do pacote.')
+
+    def render(paths):
+        args = tuple(argument for path in paths for argument in ('-f', str(path)))
+        return json.loads(run(*COMPOSE, '--project-directory', str(root), '-p', 'auroralab',
+                              *args, 'config', '--format', 'json', capture=True))
+
+    previous = render(compose_paths)
+    with tempfile.TemporaryDirectory(prefix='aurora-retag-') as directory:
+        staged = Path(directory) / overlay
+        staged.write_bytes(files[overlay])
+        candidate = render([staged if path == root / overlay else path for path in compose_paths])
+    if candidate['services'][name].pop('image', None) != tag:
+        raise RuntimeError(f'O pacote deve selecionar {tag}.')
+    previous['services'][name].pop('image', None)
+    if candidate != previous:
+        raise RuntimeError('A retag só pode alterar a referência da imagem de um serviço.')
+    if run('docker', 'image', 'inspect', '--format', '{{.Id}}', previous_image, capture=True) != image_id:
+        raise RuntimeError('A referência de retorno não aponta para o ID aprovado.')
+    tags = json.loads(run('docker', 'image', 'ls', '--no-trunc', '--format', 'json', tag, capture=True) or '[]')
+    if tags and tags['ID'] != image_id:
+        raise RuntimeError(f'A tag {tag} já aponta para outro ID.')
+    deployment_health()
+    print(f'Retag {name}: {previous_image} → {tag} ({image_id})', flush=True)
+    if dry_run:
+        return
+
+    backup = prepare_backup(root)
+    saved = Path(tempfile.mkdtemp(prefix='aurora-retag-', dir='/var/backups'))
+    archive_path = saved / 'config.tar.gz'
+    originals = {path: (root / path).read_bytes() for path in files}
+    with tarfile.open(archive_path, 'w:gz') as archive:
+        for path in files:
+            archive.add(root / path, arcname=path.as_posix())
+    with tarfile.open(archive_path, 'r:gz') as archive:
+        for path, content in originals.items():
+            with archive.extractfile(path.as_posix()) as entry:
+                if entry.read() != content:
+                    raise RuntimeError('A cópia de retorno não confere.')
+    with archive_path.open('rb') as archive:
+        digest = hashlib.file_digest(archive, 'sha256').hexdigest()
+    (saved / 'SHA256SUMS').write_text(f'{digest}  {archive_path.name}\n', encoding='utf-8')
+    with archive_path.open('rb') as archive:
+        if hashlib.file_digest(archive, 'sha256').hexdigest() != digest:
+            raise RuntimeError('O SHA-256 da cópia de retorno divergiu.')
+    print(f'Backup e restauração: {backup}. Retorno: {saved}', flush=True)
+
+    run('docker', 'image', 'tag', image_id, tag)
+    try:
+        (root / overlay).write_bytes(files[overlay])
+        recreate_services(name)
+        details = retag_container(name, image_id)
+        if details['Config']['Image'] != tag:
+            raise RuntimeError('O contêiner não está usando a tag padronizada.')
+        deployment_health()
+        (root / version_file).write_bytes(files[version_file])
+    except (Exception, KeyboardInterrupt):
+        for path, content in originals.items():
+            (root / path).write_bytes(content)
+        recreate_services(name)
+        retag_container(name, image_id)
+        raise
+    print(f'Retag validada: {name} ({tag}).', flush=True)
+
+
 def main():
     import fcntl
 
@@ -444,6 +564,7 @@ def main():
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--package', type=Path, help='Diretório da release com SHA256SUMS')
     parser.add_argument('--manifest-sha256', help='SHA-256 publicado para o manifesto do pacote')
+    parser.add_argument('--retag-image-id', help='ID SHA-256 original para retag por pacote da 6.1')
     parser.add_argument('--bootstrap-overlay', action='store_true', help='Ativa um novo serviço isolado sem alterar VERSION')
     parser.add_argument('services', nargs='+')
     parser.add_argument('version')
@@ -456,6 +577,9 @@ def main():
         parser.error('--package e --manifest-sha256 devem ser usados juntos.')
     if args.bootstrap_overlay and (not args.package or len(args.services) != 1):
         parser.error('--bootstrap-overlay exige um pacote e exatamente um serviço.')
+    if args.retag_image_id and (not args.package or args.bootstrap_overlay or len(args.services) != 1
+                                 or not re.fullmatch(r'sha256:[a-f0-9]{64}', args.retag_image_id)):
+        parser.error('--retag-image-id exige um pacote, um serviço e um ID SHA-256 completo.')
     if args.manifest_sha256 and not re.fullmatch(r'[a-f0-9]{64}', args.manifest_sha256):
         parser.error('SHA-256 do manifesto inválido.')
     package = args.package.resolve() if args.package else None
@@ -471,7 +595,10 @@ def main():
                 raise RuntimeError('Outra implantação está em andamento.') from error
             signal.signal(signal.SIGTERM, signal.getsignal(signal.SIGINT))
             names = tuple(dict.fromkeys(args.services))
-            if args.bootstrap_overlay:
+            if args.retag_image_id:
+                deploy_retag(root, names[0], args.version, args.dry_run, package,
+                             args.manifest_sha256, args.retag_image_id)
+            elif args.bootstrap_overlay:
                 bootstrap_overlay(root, names[0], args.version, args.dry_run, package, args.manifest_sha256)
             elif package and SEPARATE_PROJECTS.intersection(names):
                 if len(names) != 1:

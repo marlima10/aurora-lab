@@ -184,3 +184,15 @@ Use um pacote por projeto e rode primeiro a simulação correspondente. Na execu
 O firewall é administrado por `aurora-firewall.service` e usa `/etc/aurora-firewall.nft`. Na rede local, o portal responde na porta 80 e o SSH na 22. O Portainer usa HTTPS pela porta 9443 do Tailscale. Antes de alterar as regras, mantenha uma sessão de recuperação e confirme a mudança em uma segunda conexão. Para reverter as regras do Aurora durante um incidente, execute `sudo systemctl disable --now aurora-firewall.service` no console ou por uma sessão administrativa já aberta.
 
 Para migrar o Monitor legado, o administrador instala primeiro o `scripts/deploy.py` validado da release no mesmo caminho da instalação. O pacote seleciona `monitor` e inclui o novo Compose, o código do Monitor e dos alertas e o arquivo `VERSION`. A implantação verifica uma coleta no contêiner antigo, preserva a imagem de retorno e exige o healthcheck na imagem versionada do pacote.
+
+
+### Padronizar uma tag sem trocar a imagem
+
+Na migração da 6.1 para a 6.1.1, o pacote de retag contém `VERSION` e um arquivo Compose. Selecione um serviço de cada vez e informe o ID SHA-256 completo da imagem aprovada no inventário.
+
+```sh
+sudo sh scripts/deploy.sh --dry-run --package "$PACOTE" --manifest-sha256 "$SHA256" --retag-image-id "$IMAGE_ID" "$SERVICO" 6.1.1
+sudo sh scripts/deploy.sh --package "$PACOTE" --manifest-sha256 "$SHA256" --retag-image-id "$IMAGE_ID" "$SERVICO" 6.1.1
+```
+
+O instalador valida que a única mudança efetiva no Compose é a tag, verifica a imagem original e exige backup e restauração isolada. Ele guarda o Compose de retorno com SHA-256 em `/var/backups`, aplica a nova tag ao mesmo ID e recria somente o serviço selecionado. A tag anterior fica disponível para retorno. A versão só é gravada depois dos testes de saúde.
