@@ -919,6 +919,8 @@ Com D6 = sem tela:
 
 ### AUR-061 — Limpeza
 
+**Etapa em andamento em 14/12:** OpenAI Codex prepara o inventário integral com `scripts/inventory_release61.py`. Após autorização, Rafael executará a coleta com backup e restauração isolada. A lista de descarte e as decisões do volume e da retenção serão submetidas antes de qualquer remoção.
+
 1. **Containers:** remover `mirror50-api-test`, `mirror50-web-test` e `mirror50-gateway-test` e a rede `auroralab-mirror50-preview`. Descobrir o que os reiniciou em 04/12 e impedir que voltem. Remover também os parados `php` e `cockpit` (o Cockpit roda pelo `aurora-cockpit-sso`, não por esse container), depois de confirmar.
 2. **Imagens:** manter a versão em uso e uma imagem de retorno por serviço. Remover as de releases antigas, `javis-os` (3,3 GB), as tags `staging`, `before-*` e `retorno-javis-*`, e as do Manyfold e do Samba. Depois, `docker builder prune` para o cache não usado. Registrar o espaço recuperado.
 3. **Redes e volumes:** `auroralab_javis`, `auroralab_javis-outbound` e os 4 volumes órfãos, depois de conferir que estão vazios.
@@ -934,6 +936,8 @@ Com D6 = sem tela:
 **Aceite.** Uso do disco abaixo de 70 GB (era 89 GB), no máximo duas imagens por serviço, nenhum container de teste, journal limitado e os arquivos retirados arquivados com hash.
 
 ### AUR-062 — Padronizar a operação
+
+**Etapa em andamento em 14/12:** OpenAI Codex registra os projetos separados e o backup em `AURORASERVER.md` e `ATUALIZACAO.md`. Os Compose e o instalador serão revisados após confirmar os IDs e os digests das imagens em execução.
 
 1. Incluir `compose.opencloud.yaml` e `compose.homeassistant.yaml` no `COMPOSE_FILE` principal, ou documentar e testar o `deploy.sh` com vários projetos. O `docker compose ps` principal precisa mostrar todos os serviços.
 2. As tags das imagens próprias seguem a versão do Aurora LAB (`auroralab-<serviço>:X.Y.Z`), sem sufixos avulsos. A AUR-053 (6.0.2) já começa assim.

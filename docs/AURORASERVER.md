@@ -4,6 +4,14 @@
 
 Guia do ambiente completo da versão 14.0.0. Para apagar uma instalação anterior e todos os seus dados antes de começar, siga primeiro [REINSTALACAO.md](REINSTALACAO.md). Os comandos partem da raiz do repositório. O caminho `~/srv/docker/aurora-lab` é um exemplo; use a pasta real do seu clone. A documentação não comprova que um serviço esteja instalado ou saudável em outra máquina.
 
+## Operação atual da Release 6.1
+
+Em produção, o Aurora LAB roda em `/srv/auroralab`. O projeto principal é `auroralab`. O OpenCloud e o Home Assistant usam projetos próprios, `auroralab-opencloud` e `auroralab-homeassistant`, com seus próprios arquivos Compose e dados persistentes.
+
+Use `sudo sh scripts/server-status.sh` na raiz da instalação para consultar os três projetos juntos. Para implantar OpenCloud ou Home Assistant, prepare um pacote por projeto e selecione somente o serviço correspondente. O instalador valida o manifesto, a imagem fixada por digest, o backup e a restauração isolada antes da troca. Siga os comandos e a aprovação descritos em [ATUALIZACAO.md](ATUALIZACAO.md).
+
+O backup principal inclui a configuração e o estado do Home Assistant e o snapshot do OpenCloud. O verificador `docker/server/restore_check.py` confere a configuração do Home Assistant e valida os arquivos e os metadados no snapshot do OpenCloud. O relatório da restauração isolada registra a cobertura de ambos.
+
 ## Requisitos e escolha de configuração
 
 - Linux amd64 (`uname -m` deve mostrar `x86_64`); as imagens fixadas devem corresponder à arquitetura do servidor.

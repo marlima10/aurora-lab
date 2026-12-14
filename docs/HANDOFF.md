@@ -265,3 +265,9 @@
 - O inventário de fechamento confirmou aproximadamente 65 GiB em uso, 108 imagens, 23 contêineres (19 em execução) e um volume órfão com arquivos, preservado. Todos os três manifestos de retorno foram validados, e o Monitor respondeu HTTP 200. O instalador para os projetos separados passou em 18 testes Linux e na CI de `22898d4`, incluindo retorno após falha no Home Assistant.
 - A simulação no Aurora Server passou para OpenCloud e Home Assistant. Os hashes do instalador e da consulta de status em produção correspondem ao Git. As imagens legadas em execução foram mantidas com suas referências para atualizações futuras.
 - A CI de `79c79dc` passou, a `main` foi avançada até esse commit e a [release 6.1.0](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.1.0) foi publicada como a mais recente. AUR-063 concluída.
+
+## 14/12/2026 — AUR-061 e AUR-062 em andamento
+
+- **Responsável:** OpenAI Codex. **Etapa:** preparação no DEV do inventário integral, da documentação e da validação de retag sem troca de conteúdo.
+- **Arquivos previstos nesta etapa:** `docs/HANDOFF.md`, `docs/TASKS.md`, `docs/AURORASERVER.md`, `docs/ATUALIZACAO.md` e o coletor de inventário em `scripts/`. Após o inventário e a aprovação, serão definidos os Compose, o instalador e os arquivos da Release 6.1.1 que precisarão mudar.
+- **Produção:** aguarda autorização explícita antes do backup com restauração isolada e da coleta. Nenhum descarte ou retag foi aprovado. Rafael executa os comandos com sudo.
