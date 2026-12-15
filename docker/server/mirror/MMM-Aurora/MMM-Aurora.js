@@ -1,4 +1,12 @@
 /* AuroraLAB home: a real MagicMirror module, isolated per central identity. */
+const wrappedReelPalettes = [
+  ['#b943d3','#6b267f','#250a35'], ['#118eaf','#284cb0','#0b153b'],
+  ['#db8516','#a04827','#38151b'], ['#21a984','#147053','#082e2c'],
+  ['#cb597f','#a52d66','#380e30'], ['#8361d6','#4a3897','#1b1238'],
+  ['#c89c28','#894c2c','#331b18'], ['#435875','#253448','#0b1220']
+];
+const wrappedSlideDuration = 7000;
+
 Module.register('MMM-Aurora', {
   defaults:{},
   getScripts(){return [this.file('backgrounds.js')]},
@@ -19,7 +27,6 @@ Module.register('MMM-Aurora', {
       <a href="/mirror/#">← Voltar ao Mirror</a>
       <h1 id="mirror-insights-title" tabindex="-1">Insights</h1>
       <div class="wrapped-audio-controls">
-        <button id="mirror-wrapped-sound" type="button" aria-pressed="false" disabled>Tocar com música</button>
         <button id="mirror-wrapped-tracks-refresh" type="button" hidden>Atualizar trilhas</button>
       </div>
       <p id="mirror-wrapped-audio-status" role="status"></p>
@@ -34,9 +41,18 @@ Module.register('MMM-Aurora', {
       <a id="mirror-wrapped-connect" href="/opengym" hidden>Abrir openGym</a>
       <button id="mirror-wrapped-retry" type="button" hidden>Tentar novamente</button>
       <div id="mirror-wrapped-deck" hidden aria-label="Slides do Wrapped">
-        <article id="mirror-wrapped-slide" tabindex="0" aria-labelledby="mirror-wrapped-caption" aria-describedby="mirror-wrapped-value mirror-wrapped-detail mirror-wrapped-source">
-          <h2 id="mirror-wrapped-caption"></h2><strong id="mirror-wrapped-value"></strong><p id="mirror-wrapped-detail"></p><canvas id="mirror-wrapped-weight-chart" width="864" height="210" role="img" hidden></canvas><small id="mirror-wrapped-source"></small>
-        </article>
+        <div id="mirror-wrapped-stage" class="wrapped-stage">
+          <div id="mirror-wrapped-progress" class="wrapped-progress" aria-hidden="true"></div>
+          <article id="mirror-wrapped-slide" tabindex="0" aria-labelledby="mirror-wrapped-caption" aria-describedby="mirror-wrapped-value mirror-wrapped-detail mirror-wrapped-source">
+            <div class="wrapped-card">
+              <h2 id="mirror-wrapped-caption"></h2><strong id="mirror-wrapped-value"></strong><p id="mirror-wrapped-detail"></p><canvas id="mirror-wrapped-weight-chart" width="864" height="210" role="img" hidden></canvas><small id="mirror-wrapped-source"></small>
+            </div>
+          </article>
+          <div class="wrapped-stage-controls" aria-label="Controles da apresentação">
+            <button id="mirror-wrapped-play" type="button" aria-label="Reproduzir apresentação" title="Reproduzir apresentação">▶</button>
+            <button id="mirror-wrapped-sound" type="button" aria-pressed="false" aria-label="Escutar trilha" title="Escutar trilha" disabled>🔇</button>
+          </div>
+        </div>
         <div class="insights-controls"><button id="mirror-wrapped-prev" type="button">Anterior</button><span id="mirror-wrapped-position" role="status"></span><button id="mirror-wrapped-next" type="button">Próximo</button></div>
         <div class="insights-controls wrapped-downloads">
           <button id="mirror-wrapped-png" type="button">Baixar slide (PNG)</button>
@@ -99,7 +115,7 @@ Module.register('MMM-Aurora', {
     this.el('form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;this.text('form-error','');try{const f=new FormData(e.target);let value=this.edit==='goals'?{action:'goals',sessions:Number(f.get('sessions')),minutes:Number(f.get('minutes')),calories:Number(f.get('calories'))}:{action:this.editItem?'edit':'add',...(this.editItem?{id:this.editItem.id}:{}),kind:this.edit,title:f.get('title'),day:f.get('day')||'',time:f.get('time')||''};await this.save(value);this.el('dialog').close()}catch(error){this.text('form-error',error.message)}finally{button.disabled=false}};
   },
   bindInsights(){
-    const slide=this.el('wrapped-slide'), deck=this.el('wrapped-deck');
+    const slide=this.el('wrapped-slide'), deck=this.el('wrapped-deck'), stage=this.el('wrapped-stage');
     const route=()=>{
       const visible=location.hash==='#insights'||(!location.hash&&new URLSearchParams(location.search).has('periodo'));
       const page=this.el('insights');
@@ -115,6 +131,7 @@ Module.register('MMM-Aurora', {
         this.selectWrappedPeriod(true);
       }else{
         this.wrappedRequest?.abort();
+        this.setWrappedPlayback(false);
         this.stopWrappedAudio();
         deck.hidden=true;
         this.wrappedSlides=[];
@@ -146,6 +163,7 @@ Module.register('MMM-Aurora', {
     };
     this.el('wrapped-report').onclick=this.el('wrapped-retry').onclick=()=>this.loadWrapped(true);
     this.el('wrapped-sound').onclick=()=>this.toggleWrappedAudio();
+    this.el('wrapped-play').onclick=()=>this.toggleWrappedPlayback();
     this.el('wrapped-tracks-refresh').onclick=async()=>{
       const button=this.el('wrapped-tracks-refresh');
       button.disabled=true;
@@ -157,6 +175,7 @@ Module.register('MMM-Aurora', {
       finally{button.disabled=false;}
     };
     document.addEventListener('visibilitychange',()=>{
+      this.scheduleWrappedFrame();
       if(document.hidden){
         this.wrappedFade?.abort();
         this.el('wrapped-audio').pause();
@@ -171,10 +190,25 @@ Module.register('MMM-Aurora', {
     this.el('wrapped-include-weight').onchange=()=>this.moveWrapped(0);
     this.el('wrapped-zip').onclick=()=>this.downloadWrapped(true);
     deck.addEventListener('keydown',event=>{
-      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      if(event.code==='Space'&&event.target===slide){
+        event.preventDefault();
+        this.toggleWrappedPlayback();
+        return;
+      }
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
       event.preventDefault();
-      this.moveWrapped(event.key==='ArrowLeft'?-1:1);
+      this.moveWrapped(['ArrowLeft','ArrowUp'].includes(event.key)?-1:1);
     });
+    let wheelTime=-Infinity;
+    stage.addEventListener('wheel',event=>{
+      if(event.ctrlKey||Math.abs(event.deltaY)<5)return;
+      const direction=Math.sign(event.deltaY);
+      if(!this.canMoveWrapped(direction))return;
+      event.preventDefault();
+      if(event.timeStamp-wheelTime<350)return;
+      wheelTime=event.timeStamp;
+      this.moveWrapped(direction);
+    },{passive:false});
     let touchStart=null;
     slide.addEventListener('pointerdown',event=>{
       if(!event.isPrimary||event.pointerType==='mouse')return;
@@ -186,8 +220,9 @@ Module.register('MMM-Aurora', {
       if(!touchStart)return;
       const dx=event.clientX-touchStart.x, dy=event.clientY-touchStart.y;
       touchStart=null;
-      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))this.moveWrapped(dx<0?1:-1);
-      else if(Math.abs(dx)<12&&Math.abs(dy)<12)this.moveWrapped(1);
+      const delta=Math.abs(dx)>Math.abs(dy)?dx:dy;
+      if(Math.abs(delta)>45)this.moveWrapped(delta<0?1:-1);
+      else if(Math.abs(delta)<12)this.toggleWrappedPlayback();
     });
     route();
   },
@@ -206,6 +241,7 @@ Module.register('MMM-Aurora', {
     this.wrappedRequest?.abort();
     const request=new AbortController();
     this.wrappedRequest=request;
+    this.setWrappedPlayback(false);
     const period=this.wrappedPeriod||'ano';
     const year=this.el('wrapped-year').value;
     this.selectWrappedTrack(period,year);
@@ -264,7 +300,11 @@ Module.register('MMM-Aurora', {
         this.renderWrappedCheck(this.wrappedSlides);
         this.text('wrapped-status',report.scope==='family'?'Relatório da família':'Relatório individual');
         this.el('wrapped-deck').hidden=false;
+        this.wrappedElapsed=0;
+        this.wrappedFinished=false;
+        this.el('wrapped-progress').replaceChildren(...this.wrappedSlides.map(()=>document.createElement('span')));
         this.moveWrapped(0);
+        this.setWrappedPlayback(!matchMedia('(prefers-reduced-motion: reduce)').matches);
         if(focus)this.el('wrapped-slide').focus();
         return;
       }
@@ -327,8 +367,10 @@ Module.register('MMM-Aurora', {
     const enabled=this.wrappedSoundWanted===true&&this.wrappedTrackReady===true;
     button.disabled=!this.wrappedTrackReady;
     button.setAttribute('aria-pressed',String(enabled));
-    button.textContent=enabled?'Silenciar':this.wrappedPreferSound?'Retomar música':'Tocar com música';
-    button.setAttribute('aria-label',enabled?'Silenciar trilha dos Insights':'Tocar trilha dos Insights');
+    button.textContent=enabled?'🔊':'🔇';
+    const label=enabled?'Silenciar trilha':'Escutar trilha';
+    button.setAttribute('aria-label',label);
+    button.title=label;
   },
   toggleWrappedAudio(){
     if(!this.wrappedTrackReady)return;
@@ -361,7 +403,7 @@ Module.register('MMM-Aurora', {
       if(this.wrappedTrack!==query||!this.wrappedSoundWanted||document.hidden)return;
       this.wrappedSoundWanted=false;
       this.updateWrappedSound();
-      this.text('wrapped-audio-status','Toque em Tocar com música para iniciar a trilha.');
+      this.text('wrapped-audio-status','Toque no controle de som para iniciar a trilha.');
     });
   },
   async replaceWrappedAudio(query){
@@ -501,7 +543,6 @@ Module.register('MMM-Aurora', {
     const request=this.wrappedRequest;
     const palette=getComputedStyle(this.el('wrapped-slide'));
     const ink=palette.color;
-    const colors=Array.from({length:5},(_,index)=>palette.getPropertyValue('--wrapped-color-'+index).trim());
     const buttons=[this.el('wrapped-png'),this.el('wrapped-zip')];
     this.wrappedExporting=true;
     buttons.forEach(button=>{button.disabled=true});
@@ -512,7 +553,7 @@ Module.register('MMM-Aurora', {
         if(request.signal.aborted)return;
         const slide=slides[index];
         const detail=[slide.detail,includeWeight?slide.weightDetail:''].filter(Boolean).join(' · ');
-        const png=await this.wrappedPng({...slide,detail},colors[index%colors.length],ink);
+        const png=await this.wrappedPng({...slide,detail},wrappedReelPalettes[index%wrappedReelPalettes.length],ink);
         files.push({name:prefix+'-'+String(index+1).padStart(2,'0')+'.png',png});
       }
       const blob=all?await this.wrappedZip(files):files[0].png;
@@ -571,19 +612,10 @@ Module.register('MMM-Aurora', {
     canvas.width=1080;
     canvas.height=1920;
     const context=canvas.getContext('2d');
-    context.fillStyle=background;
+    const gradient=context.createRadialGradient(210,330,0,210,330,1750);
+    background.forEach((color,index)=>gradient.addColorStop([0,.48,1][index],color));
+    context.fillStyle=gradient;
     context.fillRect(0,0,1080,1920);
-    context.save();
-    context.strokeStyle=ink;
-    context.globalAlpha=.09;
-    context.lineWidth=54;
-    context.beginPath();
-    context.arc(-55,60,440,0,Math.PI*2);
-    context.stroke();
-    context.translate(1050,1830);
-    context.rotate(28*Math.PI/180);
-    context.strokeRect(-350,-350,700,700);
-    context.restore();
 
     const layout=[[slide.title,64,750],[slide.value,144,900],[slide.detail,54,400],[slide.source,44,400]];
     const blocks=layout.filter(([text])=>text).map(([text,size,weight])=>{
@@ -604,7 +636,15 @@ Module.register('MMM-Aurora', {
     const chartHeight=slide.months?.length?210+gap:0;
     const height=blocks.reduce((total,{lines,lineHeight})=>total+lines.length*lineHeight,0)+gap*(blocks.length-1)+chartHeight;
     const scale=Math.min(1,1440/height);
-    context.translate(540,(1920-height*scale)/2);
+    const center=(1920-height*scale)/2;
+    context.beginPath();
+    context.roundRect(72,center-72,936,height*scale+144,54);
+    context.fillStyle='rgba(9,12,20,.62)';
+    context.fill();
+    context.strokeStyle='rgba(255,255,255,.24)';
+    context.lineWidth=2;
+    context.stroke();
+    context.translate(540,center);
     context.scale(scale,scale);
     context.fillStyle=ink;
     context.textAlign='center';
@@ -619,6 +659,7 @@ Module.register('MMM-Aurora', {
         top+=chartHeight;
       }
       context.font=font;
+      context.fillStyle=index===1?'#d9ff73':ink;
       for(const line of lines){
         context.fillText(line,0,top+lineHeight/2,864);
         top+=lineHeight;
@@ -668,12 +709,72 @@ Module.register('MMM-Aurora', {
     end.setUint32(16,position,true);
     return new Blob([...local,...directory,end.buffer],{type:'application/zip'});
   },
+  canMoveWrapped(offset){
+    const next=this.wrappedIndex+offset;
+    return next>=0&&next<(this.wrappedSlides?.length||0);
+  },
+  toggleWrappedPlayback(){
+    if(this.wrappedFinished){
+      this.moveWrapped(-this.wrappedIndex);
+      this.wrappedFinished=false;
+      this.wrappedElapsed=0;
+    }
+    this.setWrappedPlayback(!this.wrappedPlaying);
+  },
+  setWrappedPlayback(playing){
+    this.wrappedPlaying=playing;
+    const button=this.el('wrapped-play');
+    const label=playing?'Pausar apresentação':this.wrappedFinished?'Repetir apresentação':'Reproduzir apresentação';
+    button.textContent=playing?'❚❚':this.wrappedFinished?'↻':'▶';
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    this.scheduleWrappedFrame();
+  },
+  scheduleWrappedFrame(){
+    cancelAnimationFrame(this.wrappedFrame);
+    if(!this.wrappedPlaying||document.hidden||this.el('wrapped-deck').hidden)return;
+    let previous=performance.now();
+    const frame=now=>{
+      this.wrappedElapsed+=Math.max(0,now-previous);
+      previous=now;
+      if(this.wrappedElapsed>=wrappedSlideDuration){
+        if(this.canMoveWrapped(1)){
+          this.moveWrapped(1);
+          return;
+        }
+        this.wrappedElapsed=wrappedSlideDuration;
+        this.renderWrappedProgress();
+        this.wrappedFinished=true;
+        this.setWrappedPlayback(false);
+        return;
+      }
+      this.renderWrappedProgress();
+      this.wrappedFrame=requestAnimationFrame(frame);
+    };
+    this.wrappedFrame=requestAnimationFrame(frame);
+  },
+  renderWrappedProgress(){
+    const segments=this.el('wrapped-progress').children;
+    for(let index=0;index<segments.length;index++){
+      const fraction=index<this.wrappedIndex?1:index===this.wrappedIndex?this.wrappedElapsed/wrappedSlideDuration:0;
+      segments[index].style.setProperty('--progress',String(fraction));
+    }
+  },
   moveWrapped(offset){
     const slides=this.wrappedSlides;
     if(!slides?.length)return;
-    this.wrappedIndex=Math.min(slides.length-1,Math.max(0,this.wrappedIndex+offset));
+    if(offset&&!this.canMoveWrapped(offset))return;
+    this.wrappedIndex+=offset;
+    if(offset){
+      this.wrappedElapsed=0;
+      this.wrappedFinished=false;
+      this.setWrappedPlayback(this.wrappedPlaying);
+    }
+    this.renderWrappedProgress();
     const index=this.wrappedIndex,{title,value,detail,source,weightDetail,months,unit}=slides[index];
-    this.el('wrapped-slide').dataset.color=String(index%5);
+    const stage=this.el('wrapped-stage');
+    const colors=wrappedReelPalettes[index%wrappedReelPalettes.length];
+    for(const [number,color] of colors.entries())stage.style.setProperty('--reel-color-'+number,color);
     this.text('wrapped-caption',title);
     this.text('wrapped-value',value);
     this.text('wrapped-detail',[detail,weightDetail].filter(Boolean).join(' · '));

@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.2 — 2026-12-15
+
+- Apresentação vertical dos Insights com avanço automático, pausa, gestos e controle da trilha. [Notas da versão](releases/RELEASE-6.3.2.md).
+
 ## 6.3.1 — 2026-12-15
 
 - Insights do openGym com distância calculada por modalidade e cobertura em Semana, Mês atual e Ano. [Notas da versão](releases/RELEASE-6.3.1.md).

@@ -430,3 +430,17 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 - AUR-073 implementada. Distância calculada a partir de séries concluídas com minutos e velocidade positiva. Contagem por modalidade e cobertura disponíveis no slide e nos downloads. 60 testes Garmin e sintaxe JS passaram. Pacote 6.3.1 preparado no Aurora Server. Falta o acionamento com sudo para comparar a amostra com os valores anotados nas importações e conferir os três períodos.
 
 - AUR-073 concluída em produção na 6.3.1. A amostra de 12 treinos importados ficou dentro da tolerância de arredondamento. Semana respondeu HTTP 200 e ficou sem slide de distância por falta de dados suficientes. Mês atual e Ano responderam HTTP 200 com totais por modalidade e cobertura coerentes. Mirror e conector saudáveis. Monitor HTTP 200.
+
+## AUR-074
+
+OpenAI Codex. Novo visual e apresentação dos Insights no MMM-Aurora.js e aurora-mirror.css. A referência é o HTML fornecido pelo usuário. Os slides usam as métricas do openGym, com progresso, navegação vertical e controles de apresentação e trilha.
+
+Implementação validada no Chrome em dois tamanhos de celular e em desktop com dados de teste. Conferidos gestos verticais, roda do mouse, progresso, pausa, retomada, repetição, controles por hover e alternância da trilha. Passaram as verificações de configurações, PWA, agenda e fundos do Mirror. Guia de Insights atualizado. Implantação e publicação pendentes.
+
+## Publicação da AUR-074 em andamento
+
+OpenAI Codex. Preparação da 6.3.2 em VERSION, compose.mirror.yaml, CHANGELOG.md e notas da versão. Pacote limitado ao MagicMirror. A validação em produção antecede a CI e a publicação.
+
+Pacote 6.3.2 enviado e os quatro arquivos conferidos por SHA-256 no servidor. O Compose do pacote deriva da cópia ativa em produção e preserva o relay das trilhas. O Aurora Server ainda informa 6.3.1. A sessão SSH autoriza somente o acionamento da unidade de implantação após aprovação de root. Falta o operador executar a implantação pelo deploy.sh, seguida da validação dos controles e da trilha.
+
+6.3.2 ativa no Aurora Server. No Chrome autenticado, pausa manteve o slide, play retomou o avanço e o controle da trilha alternou entre escutar e silenciar com indicador de áudio no navegador.
