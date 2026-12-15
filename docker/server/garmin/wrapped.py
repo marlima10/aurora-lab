@@ -367,3 +367,93 @@ class Wrapped:
                           or not (profile / 'personal-api.json').is_file() for profile in profiles):
             return 202, {'status': 'pending', 'scope': 'family'}
         return 200, render(reports, first, last, family, period)
+
+
+def opengym_rows(state, field):
+    rows = state.get(field)
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+
+
+def opengym_report(states, first, last, period, family=False):
+    workouts, contributors = [], 0
+    years = Counter()
+    for state in states:
+        days = [(day, row) for row in opengym_rows(state, 'workouts')
+                if (day := day_in(row.get('d'), dt.date.min, dt.date.max))]
+        weight_days = [day for row in opengym_rows(state, 'bodyweight')
+                       if (day := day_in(row.get('d'), dt.date.min, dt.date.max))
+                       and type(row.get('w')) in (int, float) and 0 < row['w'] < math.inf]
+        years.update({day.year for day, _ in days} | (set() if family else {day.year for day in weight_days}))
+        selected = [(day, row) for day, row in days if first <= day <= last]
+        contributors += bool(selected)
+        workouts.extend(selected)
+    available = sorted((year for year,count in years.items() if count >= (2 if family else 1)), reverse=True)
+    report = {'source': 'openGym · registros de treino', 'scope': 'family' if family else 'individual',
+              'period': {'start': first.isoformat(), 'end': last.isoformat()}, 'years': available}
+    if family and contributors < 2:
+        return report | {'status': 'unavailable',
+                         'message': 'Ainda não há treinos de dois perfis participantes neste período.'}
+
+    buckets, sports = Counter(), Counter()
+    longest = None
+    seconds = calories = duration_count = calories_count = reps = loads = strength_sets = 0
+    for day, row in workouts:
+        meta = row.get('garminActivity')
+        entries = opengym_rows(row, 'entries')
+        sets = [item for entry in entries for item in opengym_rows(entry, 'sets')
+                if item.get('done') is not False]
+        has_strength = False
+        for item in sets:
+            repetition = bool(number(item.get('r'), 10000))
+            load = bool(number(item.get('w'), 10000))
+            reps += repetition
+            loads += load
+            strength_sets += repetition or load
+            has_strength |= repetition or load
+        code = meta.get('sport') if isinstance(meta, dict) else None
+        sport = sport_of({'activityType': {'typeKey': code}}) if code else (
+            'musculação' if has_strength else 'cardio' if any(entry.get('mode') == 'cardio' for entry in entries)
+            else 'outra modalidade')
+        sports[sport] += 1
+        kcal = number(meta.get('calories') if isinstance(meta, dict) else row.get('calories'), 100000)
+        if kcal is not None:
+            calories += kcal
+            calories_count += 1
+        start, end = number(row.get('start'), 1e16), number(row.get('end'), 1e16)
+        elapsed = (end-start)/1000 if start is not None and end is not None else 0
+        if 0 < elapsed <= 604800:
+            seconds += elapsed
+            duration_count += 1
+            buckets[activity_bucket(day, first, period)] += elapsed
+            candidate = (-elapsed, day, sport)
+            longest = candidate if longest is None else min(longest, candidate)
+    days = sorted({day for day, _ in workouts})
+    streak = best = 0
+    previous = None
+    for day in days:
+        streak = streak+1 if previous and day-previous == dt.timedelta(days=1) else 1
+        best = max(best, streak)
+        previous = day
+    peak = min(buckets, key=lambda key: (-buckets[key], key), default=None)
+    report.update(activity_count=len(workouts), contributors=contributors,
+                  duration_label=duration_label(seconds) if duration_count else None,
+                  missing_duration_count=len(workouts)-duration_count, longest_streak_days=best,
+                  first_activity_date=days[0].isoformat() if days else None,
+                  sports=[{'sport': sport, 'count': count} for sport,count in
+                          sorted(sports.items(), key=lambda entry: (-entry[1],entry[0]))],
+                  calories={'total': round(calories), 'count': calories_count},
+                  strength={'sets': strength_sets, 'reps': reps, 'load': loads})
+    if longest:
+        elapsed, day, sport = longest
+        report['longest'] = {'date': day.isoformat(), 'sport': sport, 'duration_label': duration_label(-elapsed)}
+    if peak and period == 'ano':
+        report['strongest_month'] = peak
+    elif peak and (period == 'mes' or len(days) > 1):
+        start = dt.date.fromisoformat(peak)
+        end = start if period == 'semana' else min(last, start + dt.timedelta(days=6-start.weekday()))
+        report['strongest_period'] = {'start': peak, 'end': end.isoformat(),
+                                      'duration_label': duration_label(buckets[peak])}
+    if not family:
+        report['weight'] = body_weight(states[0], first, last, annual=period=='ano')
+        report['routines'] = len(opengym_rows(states[0], 'routines'))
+    return report

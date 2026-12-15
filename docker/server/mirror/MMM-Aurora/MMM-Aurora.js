@@ -31,7 +31,7 @@ Module.register('MMM-Aurora', {
       </div>
       <div class="insights-reports"><button id="mirror-wrapped-report" type="button">Wrapped 2026</button><label id="mirror-wrapped-year-field">Ano <select id="mirror-wrapped-year"><option value="2026">2026</option></select></label></div>
       <p id="mirror-wrapped-status" role="status"></p><p id="mirror-wrapped-weight-notice" role="status" hidden></p>
-      <a id="mirror-wrapped-connect" href="/garmin/" hidden>Conectar Garmin</a>
+      <a id="mirror-wrapped-connect" href="/opengym" hidden>Abrir openGym</a>
       <button id="mirror-wrapped-retry" type="button" hidden>Tentar novamente</button>
       <div id="mirror-wrapped-deck" hidden aria-label="Slides do Wrapped">
         <article id="mirror-wrapped-slide" tabindex="0" aria-labelledby="mirror-wrapped-caption" aria-describedby="mirror-wrapped-value mirror-wrapped-detail mirror-wrapped-source">
@@ -45,9 +45,9 @@ Module.register('MMM-Aurora', {
         <label id="mirror-wrapped-weight-export" class="wrapped-weight-export" hidden><input id="mirror-wrapped-include-weight" type="checkbox"> Incluir peso nas imagens</label>
         <p id="mirror-wrapped-download-status" role="status"></p>
         <details class="wrapped-check">
-          <summary>Conferir no Garmin Connect</summary>
+          <summary>Conferir no openGym</summary>
           <ul id="mirror-wrapped-check-list"></ul>
-          <a href="https://connect.garmin.com/" target="_blank" rel="noopener noreferrer">Abrir Garmin Connect ↗</a>
+          <a href="/opengym" target="_blank" rel="noopener noreferrer">Abrir openGym ↗</a>
         </details>
       </div>
     </section><footer class="mirror-footer"><span id="mirror-status" role="status"></span><button id="installApp">⬇ Instalar app</button><a data-admin hidden href="/auth/mirror/configurar">Configurar tela</a><a data-admin href="/auth/admin">Gerenciar usuários</a><a href="/auth/">Minha conta</a><a id="mirror-portal-version" href="https://github.com/marlima10/aurora-lab" title="Repositório oficial no GitHub" hidden></a></footer>
@@ -133,7 +133,17 @@ Module.register('MMM-Aurora', {
         this.selectWrappedPeriod();
       };
     }
-    this.el('wrapped-year').onchange=()=>this.loadWrapped();
+    const year=this.el('wrapped-year');
+    const requested=new URLSearchParams(location.search).get('year');
+    const current=new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date());
+    const selected=/^[0-9]{4}$/.test(requested||'')&&Number(requested)<=Number(current)&&Number(requested)>=1900?requested:current;
+    year.replaceChildren(new Option(selected,selected));
+    year.onchange=()=>{
+      const url=new URL(location.href);
+      url.searchParams.set('year',year.value);
+      history.replaceState(null,'',url);
+      this.loadWrapped();
+    };
     this.el('wrapped-report').onclick=this.el('wrapped-retry').onclick=()=>this.loadWrapped(true);
     this.el('wrapped-sound').onclick=()=>this.toggleWrappedAudio();
     this.el('wrapped-tracks-refresh').onclick=async()=>{
@@ -226,9 +236,14 @@ Module.register('MMM-Aurora', {
         }
         const report=await response.json();
         if(request.signal.aborted)return;
+        if(Array.isArray(report.years)){
+          const years=report.years.filter(value=>Number.isInteger(value)&&value>=1900);
+          this.el('wrapped-year').replaceChildren(...[...new Set([Number(year),...years])]
+            .sort((a,b)=>b-a).map(value=>new Option(value,value,false,String(value)===year)));
+        }
         if(report.status==='unavailable'){
           this.text('wrapped-status',report.message||'Dados indisponíveis.');
-          this.el('wrapped-connect').hidden=report.message!=='Conecte seu Garmin.';
+          this.el('wrapped-connect').hidden=false;
           return;
         }
         const weight=report.scope==='individual'?report.weight:null;
@@ -237,9 +252,9 @@ Module.register('MMM-Aurora', {
         notice.textContent=weight?.status==='unavailable'?'Peso do openGym indisponível no momento.':
           weight?.invalid_count?'Registros de peso inválidos ignorados: '+weight.invalid_count+'.':'';
         notice.hidden=!notice.textContent;
-        if(!hasWeight&&!report.activity_count&&(period!=='ano'||(report.sleep?.status!=='available'&&report.body_battery?.status!=='available'))){
-          this.text('wrapped-status',report.unavailable?.activities?'Não foi possível consultar as atividades no Garmin.':'Nenhuma atividade encontrada no período selecionado.');
-          this.el('wrapped-retry').hidden=!report.unavailable?.activities;
+        if(!hasWeight&&!report.activity_count){
+          this.text('wrapped-status','Nenhum treino ou peso registrado neste período.');
+          this.el('wrapped-connect').hidden=false;
           return;
         }
         this.wrappedSlides=this.buildWrappedSlides(report,period,title);
@@ -395,33 +410,32 @@ Module.register('MMM-Aurora', {
     const source=[report.source,[date(report.period?.start),date(report.period?.end)].filter(Boolean).join(' a ')].filter(Boolean).join(' · ');
     const slides=[];
     const add=(title,value,detail='')=>slides.push({title,value,detail,source});
-    if(report.activity_count>0)add('Atividades no período',format.format(report.activity_count));
-    if(report.moving_label)add('Tempo em movimento',report.moving_label,report.missing_moving_count?
-      'Sem tempo em movimento em '+format.format(report.missing_moving_count)+' atividades.':'');
-    const sports=(report.sports||[]).filter(item=>Number.isFinite(item.kilometers));
-    if(sports.length){
-      const [first,...others]=sports;
-      const distance=item=>format.format(item.kilometers)+' km';
-      const details=[first.sport,...others.map(item=>item.sport+': '+distance(item))];
-      if(sports.some(item=>item.sport==='pedal'))details.push('Pedal inclui atividades virtuais');
-      add('Distância por esporte',distance(first),details.join(' · '));
+    if(report.activity_count>0)add('Treinos no período',format.format(report.activity_count));
+    if(report.duration_label)add('Duração dos treinos',report.duration_label,report.missing_duration_count?
+      format.format(report.missing_duration_count)+' treinos sem duração registrada.':'');
+    if(report.sports?.length){
+      const [main,...others]=report.sports;
+      add('Modalidades',format.format(main.count),[main.sport,...others.map(item=>item.sport+': '+format.format(item.count))].join(' · '));
     }
-    if(report.longest?.duration_label)add('Atividade mais longa',report.longest.duration_label,
+    if(report.longest?.duration_label)add('Treino mais longo',report.longest.duration_label,
       [report.longest.sport,date(report.longest.date)].filter(Boolean).join(' · '));
     const month=report.strongest_month;
     const strongest=month?new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z')):'';
     const peak=report.strongest_period;
     const peakLabel=period==='semana'?'Dia mais forte':'Semana mais forte';
     const range=peak&&[date(peak.start),...(peak.start===peak.end?[]:[date(peak.end)])].join(' a ');
-    const peakDetail=peak?peakLabel+': '+range+' · '+peak.moving_label:strongest?'Mês mais forte: '+strongest:'';
+    const peakDetail=peak?peakLabel+': '+range+' · '+peak.duration_label:strongest?'Mês mais forte: '+strongest:'';
     if(report.longest_streak_days>0)add('Maior sequência',format.format(report.longest_streak_days)+' dias',peakDetail);
-    else if(peak)add(peakLabel,peak.moving_label,range);
+    else if(peak)add(peakLabel,peak.duration_label,range);
     else if(strongest)add('Mês mais forte',strongest);
-    if(report.sleep?.status==='available'&&report.sleep.duration_label)add('Sono médio',report.sleep.duration_label);
-    if(report.body_battery?.status==='available'&&Number.isFinite(report.body_battery.average))add('Body Battery médio',format.format(report.body_battery.average));
-    const summary=[Number.isFinite(report.activity_count)?format.format(report.activity_count)+' atividades':'',
-      report.moving_label,peakDetail];
-    if(report.first_activity_date)summary.push('Primeira atividade: '+date(report.first_activity_date));
+    if(report.calories?.count>0)add('Calorias registradas',format.format(report.calories.total)+' kcal',
+      format.format(report.calories.count)+' de '+format.format(report.activity_count)+' treinos com calorias');
+    if(report.strength?.sets>0)add('Séries de força',format.format(report.strength.sets),
+      [report.strength.reps>0?format.format(report.strength.reps)+' com repetições':'',
+        report.strength.load>0?format.format(report.strength.load)+' com carga':''].filter(Boolean).join(' · '));
+    const summary=[report.activity_count>0?format.format(report.activity_count)+' treinos':'',report.duration_label,peakDetail];
+    if(report.first_activity_date)summary.push('Primeiro treino: '+date(report.first_activity_date));
+    if(report.routines>0)summary.push('Rotinas cadastradas: '+format.format(report.routines));
     const weight=report.scope==='individual'?report.weight:null;
     const weightFormat=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
     let weightDetail='';
@@ -448,17 +462,17 @@ Module.register('MMM-Aurora', {
   },
   renderWrappedCheck(slides){
     const instructions={
-      'Atividades no período':'Relatórios → Atividades. Conte as atividades no período do slide.',
-      'Tempo em movimento':'Relatórios → Atividades. Some o tempo em movimento das atividades com esse campo preenchido.',
-      'Distância por esporte':'Relatórios → Atividades. Some a distância de corrida, pedal (incluindo o virtual) e natação por modalidade.',
-      'Atividade mais longa':'Atividades. Compare o tempo em movimento e confira o esporte e a data da atividade de maior duração.',
-      'Maior sequência':'Calendário. Conte a maior sequência de datas com atividade. Para o dia, a semana ou o mês mais forte indicados no slide, compare o tempo em movimento desses intervalos em Relatórios → Atividades.',
-      'Dia mais forte':'Relatórios → Atividades. Compare a soma do tempo em movimento de cada dia.',
-      'Semana mais forte':'Relatórios → Atividades. Compare as somas de segunda a domingo, usando somente os dias do mês selecionado.',
-      'Mês mais forte':'Relatórios → Atividades. Compare as somas mensais de tempo em movimento.',
-      'Peso corporal':'openGym → Peso corporal. Compare o último peso do período e a diferença para o primeiro registro.',
-      'Sono médio':'Sono. Faça a média da duração das noites com dado no período.',
-      'Body Battery médio':'Body Battery. Veja o pico de cada dia com dados e compare a média desses picos.'
+      'Treinos no período':'Histórico. Conte os treinos nas datas do slide.',
+      'Duração dos treinos':'Histórico. Some a duração registrada entre o início e o fim de cada treino.',
+      'Modalidades':'Histórico. Confira as modalidades dos treinos importados e os exercícios dos treinos registrados no openGym.',
+      'Treino mais longo':'Histórico. Compare a duração registrada e confira o esporte e a data.',
+      'Maior sequência':'Histórico. Conte os dias seguidos com treino e compare as durações no intervalo indicado.',
+      'Dia mais forte':'Histórico. Compare a duração total dos treinos por dia.',
+      'Semana mais forte':'Histórico. Compare as durações de segunda a domingo dentro do mês.',
+      'Mês mais forte':'Histórico. Compare a duração total dos treinos por mês.',
+      'Calorias registradas':'Histórico. Some apenas as calorias presentes nos registros.',
+      'Séries de força':'Histórico. Conte as séries com carga ou repetições preenchidas.',
+      'Peso corporal':'Peso corporal. Compare o último peso e o primeiro registro do período.'
     };
     const items=slides.filter(({title})=>Object.hasOwn(instructions,title)).map(({title})=>{
       const item=document.createElement('li');

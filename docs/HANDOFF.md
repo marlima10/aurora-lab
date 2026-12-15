@@ -416,3 +416,9 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 - A pasta real tem 12 MP3 mensais com padrão número_mês e uma faixa Ano_2026. Ajuste em soundtrack.py e teste: inferir o ano dos nomes mensais quando houver uma única referência anual e validar a correspondência entre número e mês.
 
 - AUR-068 concluída em 15/12/2026. Release aurora-6.2.0 publicada no GitHub a partir do commit 1658684 na main, com CI 49606936571 verde. Produção 6.2.0 com Monitor HTTP 200. O Mirror API confirmou os 13 MP3 no cache e trilhas de Semana, Mês atual e Ano disponíveis, sem avisos. Os arquivos do OpenCloud foram preservados com os nomes originais.
+
+## AUR-072 em andamento
+
+- OpenAI Codex. Troca dos Insights para o estado openGym em modo GET. Etapas: agregação e teste em docker/server/garmin, interface no MMM-Aurora, documentação em INSIGHTS.md e pacote de produção. Distância fica fora.
+
+- AUR-072 concluída em produção. A 6.3.0 está ativa com opengym-garmin e magicmirror saudáveis, Monitor HTTP 200 e consultas individuais de Semana, Mês atual e Ano com HTTP 200 e fonte openGym. O caminho de leitura usa GET no openGym, sem consultar a API Garmin para gerar Insights. As consultas de validação não emitiram dados pessoais.

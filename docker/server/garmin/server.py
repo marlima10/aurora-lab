@@ -1,4 +1,5 @@
 """Private Garmin bridge authenticated by the existing openGym session."""
+from concurrent.futures import ThreadPoolExecutor, wait
 import datetime as dt
 import hashlib
 import hmac
@@ -16,7 +17,7 @@ from urllib.parse import urlsplit
 from mapping import convert, merge_records, enrich_calories
 from personal_api import PersonalAPI, PersonalAPIError, valid_secret
 from auto_sync import AutoSync, SyncError
-from wrapped import Wrapped, body_weight
+from wrapped import TIMEZONE, opengym_report, period_dates
 os.umask(0o077)
 logging.disable(logging.CRITICAL)
 ROOT=Path(os.environ.get('DATA_DIR','/data'))
@@ -209,7 +210,15 @@ def backfill_calories(u,records,headers):
 
 AUTO=AutoSync(ROOT,user_for,request_json,write_records,error_message)
 
-WRAPPED = Wrapped()
+INSIGHTS_READERS = ThreadPoolExecutor(max_workers=8)
+
+def read_insights_state(identity, key):
+    headers = {'X-Aurora-Identity': identity, 'X-Aurora-Proxy-Secret': key}
+    _, profile = request_json('/api/data', headers, method='GET', timeout=2)
+    state = profile.get('state') if isinstance(profile, dict) else None
+    if not isinstance(state, dict):
+        raise Problem(503, 'Dados do openGym indisponíveis.')
+    return state
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -248,21 +257,26 @@ class Handler(BaseHTTPRequestHandler):
                         any(not isinstance(value, str) or not 1 <= len(value) <= 160 for value in identities)
                         or (uid is not None and (not isinstance(uid, str) or not 1 <= len(uid) <= 160))):
                     raise Problem(400, 'Solicitação inválida.')
-                period = data.get('periodo', 'ano')
-                status, body = WRAPPED.report(ROOT, uid, identities, data.get('year'), period)
-                if status == 200 and uid and body.get('scope') == 'individual':
-                    try:
-                        headers = {'X-Aurora-Identity': uid, 'X-Aurora-Proxy-Secret': key}
-                        _, profile = request_json('/api/data', headers, method='GET', timeout=2)
-                        state = profile.get('state') if isinstance(profile, dict) else None
-                        dates = body['period']
-                        first = dt.date.fromisoformat(dates['start'])
-                        last = dt.date.fromisoformat(dates['end'])
-                        body['weight'] = body_weight(state if isinstance(state, dict) else {},
-                                                     first, last, annual=period == 'ano')
-                    except (Problem, OSError, ValueError):
-                        body['weight'] = {'status': 'unavailable'}
-                return self.send(status, body)
+                period, year = data.get('periodo', 'ano'), data.get('year')
+                today = dt.datetime.now(TIMEZONE).date()
+                if period not in ('ano','mes','semana') or type(year) is not int or not 1900 <= year <= today.year:
+                    raise Problem(400, 'Período inválido.')
+                first, last = period_dates(period, year, today)
+                profiles = [uid] if uid else [
+                    identity for identity in sorted(set(identities))
+                    if not (ROOT / hashlib.sha256(identity.encode()).hexdigest() / 'insights-family-opt-out').is_file()
+                ]
+                if uid:
+                    states = [read_insights_state(uid, key)]
+                else:
+                    jobs = [INSIGHTS_READERS.submit(read_insights_state, identity, key) for identity in profiles]
+                    _, pending = wait(jobs, timeout=4)
+                    for job in pending:
+                        job.cancel()
+                    if pending:
+                        raise Problem(503, 'Dados do openGym indisponíveis.')
+                    states = [job.result() for job in jobs]
+                return self.send(200, opengym_report(states, first, last, period, family=uid is None))
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=65536: raise Problem(413,'Solicitação inválida.')
             raw=self.rfile.read(length)

@@ -28,3 +28,9 @@ O próprio relatório lista onde conferir as métricas exibidas. Slides sem dado
 - **Baixar slide (PNG)** gera um arquivo de 1080 × 1920. **Baixar todos (ZIP)** reúne os slides no navegador. Marque **Incluir peso nas imagens** só quando quiser exportar esse dado.
 - **Tocar com música** inicia a trilha após o toque. Semana usa o mês da segunda-feira, Mês atual usa a faixa mensal e Ano usa a faixa anual. Use **Silenciar** para parar. A biblioteca privada é sincronizada em modo somente leitura a cada seis horas.
 - A configuração do OpenCloud e a implantação estão no [guia de atualização](ATUALIZACAO.md#trilhas-dos-insights-no-opencloud).
+
+## Fonte dos Insights a partir da 6.3.0
+
+Semana, Mês atual e Ano consultam somente os registros do perfil openGym. O seletor anual lista anos com treinos ou peso, e começa no ano corrente. Atividades importadas entram como registros já gravados no openGym. O relatório usa a duração registrada entre início e fim, contagem por modalidade, calorias preenchidas com a indicação de cobertura, sequência de dias e séries com carga ou repetições. Rotinas cadastradas aparecem no resumo individual como informação de planejamento. O peso individual mantém a proteção na exportação. Distância, sono e Body Battery ficam fora desta atualização.
+
+No painel **Conferir no openGym**, veja onde consultar os números. A visão familiar exclui peso e exige treinos de pelo menos dois perfis que participam do total. A sincronização e a importação Garmin permanecem disponíveis no openGym.

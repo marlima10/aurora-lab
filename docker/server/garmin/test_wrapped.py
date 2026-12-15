@@ -217,3 +217,39 @@ class WrappedTests(unittest.TestCase):
         })
         self.assertEqual(wrapped.body_weight(state, day + dt.timedelta(days=1), dt.date.max),
                          {'status': 'empty', 'invalid_count': 0})
+
+    def test_opengym_report_uses_recorded_duration_and_only_populated_metrics(self):
+        first,last = dt.date(2026,12,1),dt.date(2026,12,15)
+        state = {'unit':'kg', 'routines':[{}], 'bodyweight':[{'d':'2026-12-02','w':77}],
+                 'workouts':[
+                     {'d':'2026-12-01','start':1,'end':3_600_001,'name':'Private workout',
+                      'garminActivity':{'id':'PRIVATE','sport':'indoor_cycling','calories':220},
+                      'entries':[{'mode':'cardio','sets':[{'min':35,'speed':9}]}]},
+                     {'d':'2026-12-02','start':0,'end':1_800_000,
+                      'entries':[{'sets':[{'r':10,'w':30},{'r':5,'done':False},{'r':8}]}]},
+                     {'d':'2025-01-12','start':10,'end':1000},
+                 ]}
+        before=copy.deepcopy(state)
+        result=wrapped.opengym_report([state],first,last,'mes')
+        self.assertEqual(result['years'],[2026,2025])
+        self.assertEqual(result['activity_count'],2)
+        self.assertEqual(result['duration_label'],'1 h 30 min')
+        self.assertEqual(result['longest_streak_days'],2)
+        self.assertEqual(result['calories'],{'total':220,'count':1})
+        self.assertEqual(result['strength'],{'sets':2,'reps':2,'load':1})
+        self.assertEqual(result['weight']['latest'],77)
+        for key in ('sleep','body_battery','distance','moving_label'):
+            self.assertNotIn(key,result)
+        self.assertNotIn('Private',json.dumps(result))
+        self.assertEqual(state,before)
+
+    def test_opengym_family_requires_two_active_profiles_and_omits_weight(self):
+        day=dt.date(2026,12,15)
+        data={'unit':'kg','bodyweight':[{'d':'2026-12-15','w':80}],
+              'workouts':[{'d':'2026-12-15','start':0,'end':900000}]}
+        self.assertEqual(wrapped.opengym_report([data,{}],day,day,'semana',True)['status'],'unavailable')
+        result=wrapped.opengym_report([data,data],day,day,'semana',True)
+        self.assertEqual(result['activity_count'],2)
+        self.assertEqual(result['years'],[2026])
+        self.assertNotIn('weight',result)
+        self.assertNotIn('routines',result)

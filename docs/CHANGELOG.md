@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.0 — 2026-12-15
+
+- Os Insights de Semana, Mês atual e Ano passam a consultar os dados do openGym. O seletor anual lista os anos com registros. [Notas da versão](releases/RELEASE-6.3.md).
+
 ## 6.2.0 — 2026-12-15
 
 - Insights no Mirror com Semana, Mês atual e Ano, agregados Garmin, peso individual do openGym, PNG/ZIP e trilhas do OpenCloud.

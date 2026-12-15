@@ -75,6 +75,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-069 | Release 6.2 · Insights: seletor de período Semana / Mês atual / Ano, com as métricas adaptadas a cada período | Alta | OpenAI Codex | AUR-065 e AUR-066 | Concluída |
 | AUR-070 | Release 6.2 · Insights: peso corporal registrado no openGym, somente leitura, em todos os períodos | Alta | OpenAI Codex | AUR-065 e AUR-069 | Concluída |
 | AUR-071 | Release 6.2 · Insights: trilha sonora vinda do OpenCloud, uma música por mês e uma do ano | Média | OpenAI Codex | AUR-066, AUR-069 e as músicas no OpenCloud | Concluída |
+| AUR-072 | Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-068 | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1241,3 +1242,7 @@ Rodar o diagnóstico de novo, comparar com a tabela acima e publicar a release `
    - baixa os PNGs;
    - confere no Garmin Connect os números da lista e confirma que batem.
 4. Publicar a release `aurora-6.2.0`.
+
+### AUR-072 — Insights do openGym
+
+Trocar a fonte para openGym em Semana, Mês atual e Ano. Entregar treinos, duração registrada, sequência, modalidade, calorias com cobertura, peso individual e séries preenchidas. Selecionar os anos com dados. Distância fica fora. Validar por pacote no Aurora Server.

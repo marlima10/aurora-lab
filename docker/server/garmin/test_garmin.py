@@ -129,15 +129,13 @@ class Bridge(unittest.TestCase):
   self.addCleanup(http.shutdown)
   def report(uid):
    req=urllib.request.Request(f'http://127.0.0.1:{http.server_port}/internal/insights/wrapped',
-       data=json.dumps({'identity':uid,'family':['fixture-id'],'year':2026}).encode(),
+       data=json.dumps({'identity':uid,'family':[],'year':2026}).encode(),
        headers={'X-Aurora-Insights-Key':secret})
    with urllib.request.urlopen(req) as response:
     return json.load(response)
-  dates={'start':'2026-01-01','end':'2026-12-14'}
-  state={'unit':'kg','bodyweight':[{'d':'2026-12-01','w':78}]}
+  state={'unit':'kg','bodyweight':[{'d':'2026-01-01','w':78}]}
   before=copy.deepcopy(state)
   with patch.dict(os.environ,{'AURORA_SSO_SECRET':secret}), \
-       patch.object(server.WRAPPED,'report',side_effect=[(200,{'scope':'individual','period':dates}),(200,{'scope':'family','period':dates})]), \
        patch.object(server,'request_json',return_value=(200,{'state':state})) as read:
    self.assertEqual(report('fixture-id')['weight']['latest'],78)
    self.assertNotIn('weight',report(None))

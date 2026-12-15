@@ -37,7 +37,7 @@ services:
       driver: json-file
       options: {max-size: 10m, max-file: '3'}
   opengym-garmin:
-    image: auroralab-opengym-garmin:6.2.0
+    image: auroralab-opengym-garmin:6.3.0
     build: ./docker/server/garmin
     environment:
       PUBLIC_ORIGIN: ${OPENGYM_ORIGIN:?configure OPENGYM_ORIGIN}
