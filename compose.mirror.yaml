@@ -30,8 +30,8 @@ services:
       - './secrets/mirror.json:/run/secrets/mirror.json:ro'
       - './secrets/ha-calendar-token:/run/secrets/ha-calendar-token:ro'
       - './secrets/insights:/run/secrets/insights:ro'
-    extra_hosts: ['${AURORA_PRIVATE_HOST:-aurora.invalid}:${AURORA_OPENCLOUD_ROUTE_IP:-127.0.0.1}']
-    networks: [auth, opengym, mealie, mirror-outbound, homeassistant-calendar]
+    extra_hosts: ['${AURORA_PRIVATE_HOST:-aurora.invalid}:${AURORA_OPENCLOUD_BRIDGE_IPV4:-172.29.0.1}']
+    networks: [auth, opengym, mealie, mirror-outbound, homeassistant-calendar, opencloud-insights]
     read_only: true
     tmpfs: ['/tmp:size=16m,mode=1777']
     cap_drop: [ALL]
@@ -55,4 +55,7 @@ networks:
   mirror-outbound: {}
   homeassistant-calendar:
     name: auroralab-homeassistant_homeassistant
+    external: true
+  opencloud-insights:
+    name: auroralab-opencloud_opencloud
     external: true

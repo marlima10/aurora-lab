@@ -408,3 +408,5 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 ## 15/12/2026 — AUR-068 em andamento
 
 - OpenAI Codex. Etapa: consolidar AUR-064 a AUR-071 na 6.2.0, atualizar VERSION, overlays Auth/openGym/Mirror, cache PWA, README e guias, validar CI, implantar por pacote e publicar release.
+
+- 6.2.0 implantada com os serviços saudáveis, mas o cache de trilhas ficou vazio. Diagnóstico no contêiner retornou ConnectionRefusedError ao acessar o endpoint Tailscale. Correção em andamento em compose.mirror.yaml, scripts/deploy.py e testes: conexão ao relay HTTPS pela rede dedicada já existente do OpenCloud. Rascunho do GitHub preservado.

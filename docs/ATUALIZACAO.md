@@ -227,4 +227,4 @@ os.chmod(target, 0o640)
 
 O modo de criação exclusiva preserva um segredo que já exista. O Mirror API sincroniza na subida e a cada seis horas. Na tela Insights, **Atualizar trilhas** solicita uma sincronização como administrador. A cópia em `data/insights/trilhas` pode ser reconstruída a partir do OpenCloud. Após a implantação por pacote, valide o som mensal em **Semana** e **Mês atual**, a faixa anual em **Ano** e o botão **Silenciar**.
 
-Se o servidor não usar MagicDNS, configure `AURORA_OPENCLOUD_ROUTE_IP` com o IPv4 do Aurora Server no Tailscale. O mapeamento vale só para o Mirror API. A URL WebDAV continua usando o nome HTTPS do servidor para validar o certificado.
+O Mirror API usa o relay HTTPS na rede dedicada do projeto OpenCloud. Configure `AURORA_OPENCLOUD_BRIDGE_IPV4` com o IPv4 do relay nessa rede. A URL WebDAV continua usando o nome HTTPS para validar o certificado.

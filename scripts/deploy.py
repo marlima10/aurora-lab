@@ -360,7 +360,7 @@ def deploy_separate_project(root, name, version, dry_run, package, checksum):
     print(f'Versão {version} implantada. Projeto saudável: auroralab-{name}.', flush=True)
 
 
-def deploy_package(root, names, version, dry_run, package, checksum):
+def deploy_package(root, names, version, dry_run, package, checksum, reapply=False):
     additions = {'opengym-garmin': Path('docker/server/garmin/wrapped.py'),
                  'mirror-api': Path('docker/server/mirror/soundtrack.py')}
     new_files = {path for service, path in additions.items() if service in names and not (root / path).exists()}
@@ -372,8 +372,10 @@ def deploy_package(root, names, version, dry_run, package, checksum):
     current_version = (root / 'VERSION').read_text(encoding='utf-8').strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', current_version):
         raise RuntimeError('O arquivo VERSION da instalação é inválido.')
+    if reapply and version != current_version:
+        raise RuntimeError('--reapply exige a versão atual da instalação.')
     if tuple(map(int, version.split('.'))) <= tuple(map(int, current_version.split('.'))):
-        if not dry_run or version != current_version:
+        if version != current_version or not (dry_run or reapply):
             raise RuntimeError('O pacote deve atualizar para uma versão superior.')
     print(f'Pacote {version} | Instalação {current_version} | Serviços: {", ".join(names)}', flush=True)
     if dry_run:
@@ -604,6 +606,7 @@ def main():
     parser.add_argument('--manifest-sha256', help='SHA-256 publicado para o manifesto do pacote')
     parser.add_argument('--retag-image-id', help='ID SHA-256 original para retag por pacote da 6.1')
     parser.add_argument('--bootstrap-overlay', action='store_true', help='Ativa um novo serviço isolado sem alterar VERSION')
+    parser.add_argument('--reapply', action='store_true', help='Reaplica a mesma versão por pacote, com backup e retorno')
     parser.add_argument('services', nargs='+')
     parser.add_argument('version')
     args = parser.parse_args()
@@ -618,6 +621,9 @@ def main():
     if args.retag_image_id and (not args.package or args.bootstrap_overlay or len(args.services) != 1
                                  or not re.fullmatch(r'sha256:[a-f0-9]{64}', args.retag_image_id)):
         parser.error('--retag-image-id exige um pacote, um serviço e um ID SHA-256 completo.')
+    if args.reapply and (not args.package or args.bootstrap_overlay or args.retag_image_id
+                         or SEPARATE_PROJECTS.intersection(args.services)):
+        parser.error('--reapply exige um pacote de serviços do projeto principal.')
     if args.manifest_sha256 and not re.fullmatch(r'[a-f0-9]{64}', args.manifest_sha256):
         parser.error('SHA-256 do manifesto inválido.')
     package = args.package.resolve() if args.package else None
@@ -643,7 +649,7 @@ def main():
                     raise RuntimeError('Selecione um único projeto separado por pacote.')
                 deploy_separate_project(root, names[0], args.version, args.dry_run, package, args.manifest_sha256)
             elif package:
-                deploy_package(root, names, args.version, args.dry_run, package, args.manifest_sha256)
+                deploy_package(root, names, args.version, args.dry_run, package, args.manifest_sha256, reapply=args.reapply)
             else:
                 deploy(root, names, args.version, args.dry_run)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
