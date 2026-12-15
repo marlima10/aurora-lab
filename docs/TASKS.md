@@ -77,6 +77,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-071 | Release 6.2 · Insights: trilha sonora vinda do OpenCloud, uma música por mês e uma do ano | Média | OpenAI Codex | AUR-066, AUR-069 e as músicas no OpenCloud | Concluída |
 | AUR-072 | Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-068 | Concluída |
 | AUR-073 | Distância nos Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-072 | Concluída |
+| AUR-074 | Insights com visual vertical, avanço automático e controles de apresentação e som | Alta | OpenAI Codex | AUR-073 | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
