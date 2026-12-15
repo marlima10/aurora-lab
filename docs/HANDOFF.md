@@ -444,3 +444,17 @@ OpenAI Codex. O pacote do MagicMirror foi conferido por SHA-256 e implantado no 
 A 6.3.2 está ativa em produção. No Chrome autenticado, a pausa manteve o slide, o play retomou o avanço e o controle da trilha alternou entre escutar e silenciar. O navegador indicou reprodução de áudio.
 
 As quatro verificações da CI passaram, o [PR #60](https://github.com/marlima10/aurora-lab/pull/60) foi integrado à main e a [release Aurora LAB 6.3.2](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.2) foi publicada.
+
+## Planejamento da 6.3.3
+
+OpenAI Codex. Etapa de proposta. AUR-075 a AUR-078 previstas em TASKS.md. Arquivos desta rodada: TASKS.md e HANDOFF.md. Implementação aguarda a priorização do usuário.
+
+Proposta registrada com quatro tarefas pendentes. Conferidos os IDs e as dependências no TASKS. A rodada alterou somente a documentação local.
+
+## AUR-075 a AUR-078 em andamento
+
+OpenAI Codex. Execução autorizada. Arquivos previstos: MMM-Aurora.js, aurora-mirror.css, verificação dos Insights na CI, README, INSIGHTS.md, VERSION, compose.mirror.yaml, CHANGELOG, notas da 6.3.3 e TASKS.md.
+
+AUR-075 a AUR-077 implementadas. Chrome com dados sintéticos passou em cinco dimensões, incluindo celular e tablet em paisagem, e confirmou rolagem no primeiro e último slide. As cinco verificações do Mirror passaram. Pacote 6.3.3 enviado com os quatro SHA-256 conferidos, preservando a configuração de trilhas da produção. Falta operador executar o deploy.sh com sudo e validar antes da CI remota e da publicação.
+
+6.3.3 confirmada no Aurora Server pelo VERSION, Compose e rodapé do Mirror. No Chrome autenticado, os três períodos carregaram, a pausa manteve o slide e a retomada avançou. Com o som habilitado, foi conferida a troca da trilha mensal para a anual e o indicador de áudio do Chrome. O PNG iniciou download no relatório anual. AUR-075 a AUR-077 concluídas. AUR-078 segue para CI e publicação.
