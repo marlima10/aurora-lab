@@ -458,3 +458,7 @@ OpenAI Codex. Execução autorizada. Arquivos previstos: MMM-Aurora.js, aurora-m
 AUR-075 a AUR-077 implementadas. Chrome com dados sintéticos passou em cinco dimensões, incluindo celular e tablet em paisagem, e confirmou rolagem no primeiro e último slide. As cinco verificações do Mirror passaram. Pacote 6.3.3 enviado com os quatro SHA-256 conferidos, preservando a configuração de trilhas da produção. Falta operador executar o deploy.sh com sudo e validar antes da CI remota e da publicação.
 
 6.3.3 confirmada no Aurora Server pelo VERSION, Compose e rodapé do Mirror. No Chrome autenticado, os três períodos carregaram, a pausa manteve o slide e a retomada avançou. Com o som habilitado, foi conferida a troca da trilha mensal para a anual e o indicador de áudio do Chrome. O PNG iniciou download no relatório anual. AUR-075 a AUR-077 concluídas. AUR-078 segue para CI e publicação.
+
+## Publicação da 6.3.3 concluída
+
+AUR-078 concluída. CI verde no push e no [PR #61](https://github.com/marlima10/aurora-lab/pull/61), integrado à main. A [release Aurora LAB 6.3.3](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.3) foi publicada sobre o merge validado. A conferência em produção foi feita no Chrome desktop. Os gestos e o enquadramento em celular e tablet foram validados no Chrome com dimensões emuladas e dados sintéticos.

@@ -81,7 +81,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-075 | Insights com controles acessíveis e navegação confortável no celular e tablet | Alta | OpenAI Codex | AUR-074 | Concluída |
 | AUR-076 | Cobrir reprodução, trilhas e privacidade dos Insights na CI | Alta | OpenAI Codex | AUR-075 | Concluída |
 | AUR-077 | Alinhar guia de Insights e README ao comportamento atual | Média | OpenAI Codex | AUR-074 | Concluída |
-| AUR-078 | Validar e fechar a próxima release | Alta | OpenAI Codex | AUR-075 a AUR-077 e autorização do usuário | Em andamento |
+| AUR-078 | Validar e fechar a próxima release | Alta | OpenAI Codex | AUR-075 a AUR-077 e autorização do usuário | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
