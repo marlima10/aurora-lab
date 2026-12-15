@@ -435,12 +435,12 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 
 OpenAI Codex. Novo visual e apresentação dos Insights no MMM-Aurora.js e aurora-mirror.css. A referência é o HTML fornecido pelo usuário. Os slides usam as métricas do openGym, com progresso, navegação vertical e controles de apresentação e trilha.
 
-Implementação validada no Chrome em dois tamanhos de celular e em desktop com dados de teste. Conferidos gestos verticais, roda do mouse, progresso, pausa, retomada, repetição, controles por hover e alternância da trilha. Passaram as verificações de configurações, PWA, agenda e fundos do Mirror. Guia de Insights atualizado. Implantação e publicação pendentes.
+Implementação validada no Chrome em dois tamanhos de celular e em desktop com dados de teste. Conferidos gestos verticais, roda do mouse, progresso, pausa, retomada, repetição, controles por hover e alternância da trilha. Passaram as verificações de configurações, PWA, agenda e fundos do Mirror. Guia de Insights atualizado.
 
-## Publicação da AUR-074 em andamento
+## Publicação da 6.3.2 concluída (AUR-074)
 
-OpenAI Codex. Preparação da 6.3.2 em VERSION, compose.mirror.yaml, CHANGELOG.md e notas da versão. Pacote limitado ao MagicMirror. A validação em produção antecede a CI e a publicação.
+OpenAI Codex. O pacote do MagicMirror foi conferido por SHA-256 e implantado no Aurora Server. O Compose do pacote preservou o relay das trilhas.
 
-Pacote 6.3.2 enviado e os quatro arquivos conferidos por SHA-256 no servidor. O Compose do pacote deriva da cópia ativa em produção e preserva o relay das trilhas. O Aurora Server ainda informa 6.3.1. A sessão SSH autoriza somente o acionamento da unidade de implantação após aprovação de root. Falta o operador executar a implantação pelo deploy.sh, seguida da validação dos controles e da trilha.
+A 6.3.2 está ativa em produção. No Chrome autenticado, a pausa manteve o slide, o play retomou o avanço e o controle da trilha alternou entre escutar e silenciar. O navegador indicou reprodução de áudio.
 
-6.3.2 ativa no Aurora Server. No Chrome autenticado, pausa manteve o slide, play retomou o avanço e o controle da trilha alternou entre escutar e silenciar com indicador de áudio no navegador.
+As quatro verificações da CI passaram, o [PR #60](https://github.com/marlima10/aurora-lab/pull/60) foi integrado à main e a [release Aurora LAB 6.3.2](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.2) foi publicada.
