@@ -305,7 +305,10 @@ Module.register('MMM-Aurora', {
         this.el('wrapped-progress').replaceChildren(...this.wrappedSlides.map(()=>document.createElement('span')));
         this.moveWrapped(0);
         this.setWrappedPlayback(!matchMedia('(prefers-reduced-motion: reduce)').matches);
-        if(focus)this.el('wrapped-slide').focus();
+        if(focus)this.el('wrapped-slide').focus({preventScroll:true});
+        if(matchMedia('(max-height: 520px)').matches||focus){
+          this.el('wrapped-stage').scrollIntoView({block:'nearest'});
+        }
         return;
       }
       this.text('wrapped-status','O relatório ainda está sendo calculado.');
@@ -773,6 +776,7 @@ Module.register('MMM-Aurora', {
     this.renderWrappedProgress();
     const index=this.wrappedIndex,{title,value,detail,source,weightDetail,months,unit}=slides[index];
     const stage=this.el('wrapped-stage');
+    this.el('wrapped-slide').dataset.edge=slides.length===1?'only':index===0?'first':index===slides.length-1?'last':'inside';
     const colors=wrappedReelPalettes[index%wrappedReelPalettes.length];
     for(const [number,color] of colors.entries())stage.style.setProperty('--reel-color-'+number,color);
     this.text('wrapped-caption',title);

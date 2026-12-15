@@ -78,6 +78,10 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-072 | Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-068 | Concluída |
 | AUR-073 | Distância nos Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-072 | Concluída |
 | AUR-074 | Insights com visual vertical, avanço automático e controles de apresentação e som | Alta | OpenAI Codex | AUR-073 | Concluída |
+| AUR-075 | Insights com controles acessíveis e navegação confortável no celular e tablet | Alta | OpenAI Codex | AUR-074 | Concluída |
+| AUR-076 | Cobrir reprodução, trilhas e privacidade dos Insights na CI | Alta | OpenAI Codex | AUR-075 | Concluída |
+| AUR-077 | Alinhar guia de Insights e README ao comportamento atual | Média | OpenAI Codex | AUR-074 | Concluída |
+| AUR-078 | Validar e fechar a próxima release | Alta | OpenAI Codex | AUR-075 a AUR-077 e autorização do usuário | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1255,3 +1259,30 @@ Trocar a fonte para openGym em Semana, Mês atual e Ano. Entregar treinos, dura�
 - Testar a reconstrução por velocidade × minutos ÷ 60, mapear modalidades com evidência e evitar dupla contagem. Tratar ausência de dados como indisponibilidade. Identificar distância calculada e mostrar quantos treinos contribuíram.
 - Mostrar total e detalhamento por modalidade em Semana, Mês atual e Ano. Omitir o slide quando não houver distância válida e manter as regras de privacidade, exportação e soma familiar.
 - Validar casos sintéticos de unidade, dados ausentes e dupla contagem. No Aurora Server, comparar uma amostra de treinos com os dados do openGym e conferir os três períodos antes de fechar.
+
+## Proposta da próxima atualização do Aurora LAB (6.3.3)
+
+A 6.3.2 confirmou play, pausa e som no Chrome autenticado. A proposta concentra a próxima atualização na experiência de uso dos Insights e em testes repetíveis do novo visual. A versão 6.3.3 é sugerida porque o escopo preserva a fonte openGym e as métricas atuais.
+
+### AUR-075 — Controles e navegação em telas pequenas
+
+- Ajustar o enquadramento ao abrir o relatório para manter acessíveis as barras de progresso e os controles em telas baixas, principalmente em paisagem.
+- Refinar os gestos nas extremidades da apresentação. No primeiro e no último slide, deve ser possível continuar rolando a página no sentido sem slide, inclusive para alcançar os botões de exportação.
+- Preservar play e pause independentes do som, suporte a teclado, movimento reduzido e botões visíveis em telas de toque. Manter a revelação por mouse e foco em desktop.
+- **Aceite.** Validar em celular e tablet em retrato e paisagem e no Chrome desktop. Conferir avanço, pausa, repetição e acesso aos botões de exportação sem corte de controles.
+
+### AUR-076 — Testes automatizados da apresentação
+
+- Cobrir avanço, pausa e retomada, fim da apresentação, troca de período, movimento reduzido e aba em segundo plano. Usar dados sintéticos para os perfis individual e familiar.
+- Cobrir a troca entre trilha mensal e anual, faixa indisponível, silenciar e reativar. Conferir que PNG e ZIP excluem o peso por padrão e que a visão familiar exclui peso.
+- **Aceite.** Os cenários rodam na CI, com dados e áudio sintéticos e sem acesso ao Aurora Server ou ao OpenCloud de produção.
+
+### AUR-077 — Documentação dos Insights e do portal
+
+- Corrigir o README, que ainda apresenta o cabeçalho 5.6.0 e descreve os Insights como agregados Garmin. Consolidar o guia INSIGHTS.md para mostrar o openGym como fonte atual, explicar distância calculada e cobertura e registrar as regras de peso e da visão familiar.
+- **Aceite.** README e guia descrevem a mesma fonte, períodos, privacidade, controles e trilhas. A versão informada aponta para VERSION ou para a release vigente.
+
+### AUR-078 — Fechamento da próxima release
+
+- Executar as verificações locais e a CI. Com autorização, preparar a implantação seletiva pelo deploy.sh --package, com backup verificado e restauração isolada.
+- **Aceite.** Conferir Semana, Mês atual e Ano, play, pausa, trilha mensal e anual e exportação no servidor. Registrar os resultados no HANDOFF e publicar a release após a integração na main e a CI verde.

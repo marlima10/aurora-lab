@@ -1,4 +1,4 @@
-# AuroraLAB 5.6.0
+# Aurora LAB
 
 [![CI](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml/badge.svg?branch=rafael)](https://github.com/marlima10/aurora-lab/actions/workflows/ci.yml)
 
@@ -23,7 +23,7 @@ As capturas abaixo usam dados de demonstração. Veja também a [apresentação 
 
 - [MagicMirror](docs/MAGICMIRROR.md) reúne agenda, lembretes, treinos, refeições, fotos e clima.
 - [openGym](docs/OPENGYM.md) reúne treinos, métricas e importação opcional do Garmin.
-- [Insights](docs/INSIGHTS.md) reúne Semana, Mês atual e Ano no Mirror, com agregados Garmin, peso do openGym, exportação de slides e trilhas do OpenCloud.
+- [Insights](docs/INSIGHTS.md) reúne Semana, Mês atual e Ano no Mirror, com métricas do openGym, distância calculada por modalidade, exportação de slides e trilhas do OpenCloud. O peso é individual e opcional nas imagens exportadas.
 - O [login único](docs/LOGIN-UNICO.md) dá acesso aos aplicativos vinculados à conta.
 
 ## Escolha o ambiente
@@ -51,7 +51,7 @@ Abra [o portal](http://localhost:8088/). O portátil exibe o portal estático. O
 
 Para o servidor Debian, siga a [instalação completa](docs/AURORASERVER.md), inclusive a escolha entre Tailscale no host e no contêiner. Não use o comando do portátil para atualizar uma instalação completa.
 
-Novidades desta versão: [release 29](docs/releases/RELEASE-29.md); a migração e o novo ícone estão detalhados na [release 25](docs/releases/RELEASE-25.md).
+Veja as novidades no [histórico de versões](docs/CHANGELOG.md).
 
 ## Serviços e recursos
 

@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.3
+
+- Navegação dos Insights em telas pequenas, com rolagem para fora do primeiro e do último slide. Testes automatizados de reprodução, trilhas e exportação. [Notas da versão](releases/RELEASE-6.3.3.md).
+
 ## 6.3.2 — 2026-12-15
 
 - Apresentação vertical dos Insights com avanço automático, pausa, gestos e controle da trilha. [Notas da versão](releases/RELEASE-6.3.2.md).
