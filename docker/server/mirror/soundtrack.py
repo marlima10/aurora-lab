@@ -33,17 +33,28 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def track_key(stem):
+def track_key(stem, library_year=None):
     name = ''.join(c for c in normalize('NFKD', stem.casefold()) if not combining(c))
     name = name.strip()
     if re.fullmatch(r'[1-9][0-9]{3}', name):
         return name
     match = re.search(r'(?:^|[^a-z0-9])(ano|' + '|'.join(MONTHS) +
                       r')[\s_.-]+([1-9][0-9]{3})[)\] ]*$', name)
-    if not match:
-        return None
-    prefix, year = match.groups()
-    return f'{year}-{MONTHS.index(prefix)+1:02d}' if prefix in MONTHS else year
+    if match:
+        prefix, year = match.groups()
+        return f'{year}-{MONTHS.index(prefix)+1:02d}' if prefix in MONTHS else year
+    numbered = re.fullmatch(r'(0?[1-9]|1[0-2])[\s_.-]+(' + '|'.join(MONTHS) + r')', name)
+    if numbered and library_year:
+        number, month = numbered.groups()
+        index = MONTHS.index(month) + 1
+        if int(number) == index:
+            return f'{library_year}-{index:02d}'
+    return None
+
+
+def soundtrack_year(stems):
+    years = {key for stem in stems if (key := track_key(stem)) and len(key) == 4}
+    return years.pop() if len(years) == 1 else None
 
 
 def period_key(period, year, today=None):
@@ -137,6 +148,7 @@ class Soundtracks:
             raise ValueError('Listagem inválida')
         warnings, candidates, seen = Counter(), {}, set()
         parent = unquote(urlsplit(folder).path)
+        supported = []
         for response in tree.findall('d:response', DAV):
             href = unquote(urlsplit(response.findtext('d:href', '', DAV)).path)
             if not href.startswith(parent):
@@ -154,8 +166,14 @@ class Soundtracks:
                 continue
             file = Path(name)
             extension = file.suffix.lower()
-            key = track_key(file.stem)
-            if extension not in MIME or not key:
+            if extension not in MIME:
+                warnings['unsupported'] += 1
+                continue
+            supported.append((file, extension, prop))
+        year = soundtrack_year(file.stem for file, _, _ in supported)
+        for file, extension, prop in supported:
+            key = track_key(file.stem, year)
+            if not key:
                 warnings['unsupported'] += 1
                 continue
             if key in seen:
@@ -169,7 +187,7 @@ class Soundtracks:
                 continue
             checksum = ' '.join(prop.find('oc:checksums', DAV).itertext()) if prop.find('oc:checksums', DAV) is not None else ''
             digest = re.search(r'\bSHA-?256:([a-f0-9]{64})\b', checksum, re.I)
-            candidates[key] = (name, extension, int(length), digest[1].lower() if digest else None)
+            candidates[key] = (file.name, extension, int(length), digest[1].lower() if digest else None)
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         with self.lock:
             existing = self.local_tracks()

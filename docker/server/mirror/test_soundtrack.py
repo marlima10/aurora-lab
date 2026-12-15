@@ -11,7 +11,7 @@ import urllib.request
 from unittest.mock import Mock
 
 from api import handler
-from soundtrack import Soundtracks, period_key, track_key
+from soundtrack import Soundtracks, period_key, soundtrack_year, track_key
 
 
 # MPEG-1 Layer III frame headers with silent frame payloads.
@@ -50,6 +50,17 @@ class SoundtrackTests(unittest.TestCase):
         self.assertIsNone(track_key('Mix 2026'))
         self.assertEqual(period_key('semana','2026',dt.date(2026,12,1)),'2026-11')
         self.assertEqual(period_key('mes','2026',dt.date(2026,12,1)),'2026-12')
+
+    def test_numbered_tracks_require_a_unique_library_year_and_matching_month(self):
+        stems = [f'{number}_{name}' for number, name in enumerate(MONTHS, 1)]
+        year = soundtrack_year(stems + ['Ano_2026'])
+        self.assertEqual(year, '2026')
+        self.assertEqual([track_key(stem, year) for stem in stems],
+                         [f'2026-{number:02d}' for number in range(1, 13)])
+        self.assertIsNone(track_key('4_Marco', year))
+        self.assertIsNone(track_key('3_Marco'))
+        self.assertIsNone(soundtrack_year(stems + ['Ano_2026', 'Ano_2027']))
+        self.assertEqual(track_key('03_Marco', year),'2026-03')
 
     def test_sync_limits_duplicate_unsafe_names_and_preserves_audio_when_unavailable(self):
         checksum = hashlib.sha256(AUDIO).hexdigest()

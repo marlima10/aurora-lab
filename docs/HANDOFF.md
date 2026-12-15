@@ -412,3 +412,5 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 - 6.2.0 implantada com os serviços saudáveis, mas o cache de trilhas ficou vazio. Diagnóstico no contêiner retornou ConnectionRefusedError ao acessar o endpoint Tailscale. Correção em andamento em compose.mirror.yaml, scripts/deploy.py e testes: conexão ao relay HTTPS pela rede dedicada já existente do OpenCloud. Rascunho do GitHub preservado.
 
 - Relay HTTPS na rede dedicada validado em produção com HTTP 200. Mirror API saudável, mas o primeiro WebDAV rejeitou 13 arquivos pela regra de nome ou formato. AUR-068 segue em andamento. Ajuste reconhece mês/ano no fim do nome após um título, preservando rejeição de duplicatas e a faixa anual explícita.
+
+- A pasta real tem 12 MP3 mensais com padrão número_mês e uma faixa Ano_2026. Ajuste em soundtrack.py e teste: inferir o ano dos nomes mensais quando houver uma única referência anual e validar a correspondência entre número e mês.
