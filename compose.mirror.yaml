@@ -2,7 +2,7 @@
 services:
   magicmirror:
     build: {context: ./docker/server/mirror}
-    image: auroralab-magicmirror:6.1.0
+    image: auroralab-magicmirror:6.2.0
     volumes: ['./VERSION:/opt/magicmirror/modules/MMM-Aurora/portal-version.txt:ro']
     user: '1000:1000'
     read_only: true
@@ -22,9 +22,15 @@ services:
     logging: {driver: json-file, options: {max-size: 3m, max-file: '2'}}
   mirror-api:
     build: {context: ./docker/server/mirror, dockerfile: Dockerfile.api}
-    image: auroralab-mirror-api:6.1.0
+    image: auroralab-mirror-api:6.2.0
     user: '65534:65534'
-    volumes: ['./data/mirror:/data', './secrets/mirror.json:/run/secrets/mirror.json:ro', './secrets/ha-calendar-token:/run/secrets/ha-calendar-token:ro']
+    volumes:
+      - './data/mirror:/data'
+      - './data/insights:/data/insights'
+      - './secrets/mirror.json:/run/secrets/mirror.json:ro'
+      - './secrets/ha-calendar-token:/run/secrets/ha-calendar-token:ro'
+      - './secrets/insights:/run/secrets/insights:ro'
+    extra_hosts: ['${AURORA_PRIVATE_HOST:-aurora.invalid}:${AURORA_OPENCLOUD_ROUTE_IP:-127.0.0.1}']
     networks: [auth, opengym, mealie, mirror-outbound, homeassistant-calendar]
     read_only: true
     tmpfs: ['/tmp:size=16m,mode=1777']

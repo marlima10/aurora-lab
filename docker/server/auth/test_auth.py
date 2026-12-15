@@ -1,3 +1,4 @@
+import contextlib
 import concurrent.futures
 import hashlib
 import http.client
@@ -262,6 +263,37 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
                 self.assertEqual(payload['identity'], expected)
                 self.assertIn('native-id', payload['family'])
                 self.assertNotIn('attacker', json.dumps(payload))
+
+        headers = {'Cookie': COOKIE + '=' + token}
+        with patch('server.urllib.request.urlopen', return_value=Reply(b'{"status":"pending"}')) as fetch:
+            self.assertEqual(self.request(path + '&periodo=mes', headers=headers)[0], 200)
+            self.assertEqual(json.loads(fetch.call_args.args[0].data)['periodo'], 'mes')
+            self.assertEqual(self.request(path + '&periodo=semana&periodo=mes', headers=headers)[0], 400)
+            self.assertEqual(self.request(path + '&periodo=invalid', headers=headers)[0], 400)
+            self.assertEqual(fetch.call_count, 1)
+
+    def test_insights_audio_requires_session_and_forwards_byte_range(self):
+        import io
+        from unittest.mock import patch
+        key = self.issue(ADMIN_EMAIL, 'person@example.test', {'opengym':'native-id'})
+        token, _ = self.login('person@example.test', key)
+        path = '/auth/insights/trilha?periodo=ano&year=2026'
+        headers = {'Cookie': COOKIE + '=' + token, 'Range':'bytes=4-6'}
+        self.assertEqual(self.request(path)[0],403)
+
+        class Audio(io.BytesIO):
+            status = 206
+            headers = {'Content-Type':'audio/mpeg','Content-Length':'3','Content-Range':'bytes 4-6/20'}
+
+        with patch('server.urllib.request.urlopen',return_value=Audio(b'MP3')) as fetch:
+            with contextlib.closing(http.client.HTTPConnection(*self.http.server_address, timeout=5)) as connection:
+                connection.request('GET', path, headers=headers)
+                result = connection.getresponse()
+                self.assertEqual(result.status,206)
+                self.assertEqual(result.getheader('Content-Range'),'bytes 4-6/20')
+                self.assertEqual(result.getheader('Cache-Control'),'private, no-store')
+                self.assertEqual(result.read(),b'MP3')
+            self.assertEqual(fetch.call_args.args[0].get_header('Range'),'bytes=4-6')
 
     def test_ha_export_checks_secret_profile_and_revocation(self):
         path = '/auth/internal/ha-feed-identity'

@@ -73,6 +73,7 @@ def handler(store, origin, assets=None, apps_config=None):
         meal_accounts.add(username(family['mealAccount']))
 
     upload_slots=threading.BoundedSemaphore(1)
+    audio_slots=threading.BoundedSemaphore(3)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = 'AuroraAuth'
@@ -114,7 +115,7 @@ def handler(store, origin, assets=None, apps_config=None):
                 raise AccessError('Confirmação de sessão inválida. Recarregue a página.')
             path = urlsplit(self.path).path
             if session['username'] in tablets:
-                if path not in ('/auth/session', '/auth/logout', '/auth/familia', '/auth/family/agenda', '/auth/insights/wrapped'):
+                if path not in ('/auth/session', '/auth/logout', '/auth/familia', '/auth/family/agenda', '/auth/insights/wrapped', '/auth/insights/trilha', '/auth/insights/trilhas-status'):
                     raise AccessError('A conta do tablet tem acesso apenas ao painel Família.')
                 session = session | {'grants': {'portal': session['email']}, 'tablet': True}
             if admin and not session['admin']:
@@ -124,6 +125,70 @@ def handler(store, origin, assets=None, apps_config=None):
         def family_member(self, session):
             if session['username'] not in members or 'portal' not in session['grants']:
                 raise AccessError('Perfil individual da família não autorizado.')
+
+        def insights_audio(self, path):
+            session = self.current()
+            if 'portal' not in session['grants']:
+                raise AccessError('Portal não autorizado.')
+            key = apps_config.get('_mirror_secret', '')
+            if len(key) < 32:
+                return self.send(503, {})
+            args = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+            periods, years = args.get('periodo', ['ano']), args.get('year', [])
+            if (len(periods) != 1 or periods[0] not in ('ano', 'mes', 'semana') or len(years) != 1
+                    or not re.fullmatch(r'[1-9][0-9]{3}', years[0])):
+                return self.send(400, {})
+            headers = {'Authorization': 'Bearer ' + key}
+            range_header = self.headers.get('Range')
+            if path.endswith('/trilha') and range_header:
+                if len(range_header) > 32:
+                    return self.send(416, {})
+                headers['Range'] = range_header
+            upstream = urllib.request.Request('http://mirror-api:8000' + path.removeprefix('/auth') +
+                                              '?periodo=' + periods[0] + '&year=' + years[0], headers=headers)
+            if not audio_slots.acquire(False):
+                return self.send(503, {})
+            try:
+                try:
+                    response = urllib.request.urlopen(upstream, timeout=6)
+                except urllib.error.HTTPError as error:
+                    with error:
+                        if error.code == 416:
+                            headers = {'Cache-Control': 'private, no-store'}
+                            content_range = error.headers.get('Content-Range', '')
+                            if re.fullmatch(r'bytes \*/[0-9]{1,8}', content_range):
+                                headers['Content-Range'] = content_range
+                            return self.send(416, b'', headers)
+                        return self.send(error.code if error.code in (400, 404) else 503, {})
+                except OSError:
+                    return self.send(503, {})
+                with response:
+                    if path.endswith('-status'):
+                        raw = response.read(4097)
+                        return self.send(200, raw, {'Cache-Control': 'private, no-store'}) if len(raw) <= 4096 else self.send(503, {})
+                    content_type = response.headers.get('Content-Type', '')
+                    length = response.headers.get('Content-Length', '')
+                    content_range = response.headers.get('Content-Range', '')
+                    if (response.status not in (200, 206) or content_type not in
+                            ('audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg') or
+                            not re.fullmatch(r'[0-9]{1,8}', length) or not 0 < int(length) <= 30_000_000
+                            or response.status == 206 and not re.fullmatch(r'bytes [0-9]+-[0-9]+/[0-9]+', content_range)):
+                        return self.send(503, {})
+                    self.send_response(response.status)
+                    for name, value in {'Content-Type': content_type, 'Content-Length': length,
+                                        'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store',
+                                        'X-Content-Type-Options': 'nosniff'}.items():
+                        self.send_header(name, value)
+                    if response.status == 206:
+                        self.send_header('Content-Range', content_range)
+                    self.end_headers()
+                    try:
+                        while block := response.read(65536):
+                            self.wfile.write(block)
+                    except OSError:
+                        self.close_connection = True
+            finally:
+                audio_slots.release()
 
         def do_GET(self):
             path = urlsplit(self.path).path
@@ -188,6 +253,8 @@ def handler(store, origin, assets=None, apps_config=None):
                     if len(parts) not in (5,6) or (len(parts)==6 and parts[5]!='thumb'):return self.send(404,{})
                     status,raw=mirror_image(self.current(),apps_config,parts[4],len(parts)==6)
                     return self.send(status,raw,content_type='image/jpeg')
+                if path in ('/auth/insights/trilha', '/auth/insights/trilhas-status'):
+                    return self.insights_audio(path)
                 if path == '/auth/insights/wrapped':
                     session = self.current()
                     if 'portal' not in session['grants']:
@@ -197,11 +264,16 @@ def handler(store, origin, assets=None, apps_config=None):
                     privacy = {'Cache-Control': 'private, no-store', 'Vary': 'Cookie'}
                     if len(years) != 1 or not re.fullmatch(r'[0-9]{4}', years[0]):
                         return self.send(400, {'error': 'Ano inválido.'}, privacy)
+                    periods = args.get('periodo', ['ano'])
+                    if len(periods) != 1 or periods[0] not in ('semana', 'mes', 'ano'):
+                        return self.send(400, {'error': 'Período inválido.'}, privacy)
                     key = apps_config.get('opengym', {}).get('secret', '')
                     if len(key) < 32:
                         return self.send(503, {'error': 'Insights ainda não configurado.'}, privacy)
                     payload = {'year': int(years[0]), 'identity': session['grants'].get('opengym'),
                                'family': store.active_opengym_identities()}
+                    if periods[0] != 'ano':
+                        payload['periodo'] = periods[0]
                     request = urllib.request.Request('http://opengym-garmin:8080/internal/insights/wrapped',
                               data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json',
                                                                     'X-Aurora-Insights-Key': key})
@@ -320,6 +392,18 @@ def handler(store, origin, assets=None, apps_config=None):
                 data = json.loads(raw)
                 if not isinstance(data, dict):
                     raise ValueError('Corpo JSON inválido.')
+                if path == '/auth/insights/trilhas-atualizar':
+                    session = self.current(csrf=True, admin=True)
+                    key = apps_config.get('_mirror_secret', '')
+                    if 'portal' not in session['grants'] or len(key) < 32:
+                        return self.send(403, {})
+                    request = urllib.request.Request('http://mirror-api:8000/insights/trilhas-atualizar', data=b'{}',
+                              headers={'Authorization': 'Bearer ' + key, 'X-Aurora-Admin': '1'})
+                    try:
+                        with urllib.request.urlopen(request, timeout=4):
+                            return self.send(202, {'status': 'pending'})
+                    except OSError:
+                        return self.send(503, {})
                 if path == '/auth/login':
                     # Trusted gateway replaces this header; the auth container is never published.
                     token, csrf = store.authenticate(data.get('username'), data.get('password'), self.headers.get('X-Aurora-Client-IP', self.client_address[0]))

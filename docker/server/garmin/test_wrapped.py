@@ -1,3 +1,4 @@
+import copy
 import datetime as dt
 import hashlib
 import json
@@ -123,7 +124,8 @@ class WrappedTests(unittest.TestCase):
             year = today.year
             first = dt.date(year, 1, 1)
 
-            def profile_report(profile, start, end):
+            def profile_report(profile, start, end, period):
+                self.assertEqual(period, 'ano')
                 self.assertEqual((start, end), (first, today))
                 count = 1 if profile == profiles[0] else 2
                 missing = {'count': 0, 'sum': 0, 'error': None}
@@ -142,3 +144,76 @@ class WrappedTests(unittest.TestCase):
                 (profiles[0] / 'insights-family-opt-out').touch()
                 self.assertEqual(service.report(root, None, identities, year)[1]['status'], 'unavailable')
                 self.assertEqual(service.report(root, identities[0], identities, year)[1]['activity_count'], 1)
+
+
+    def test_current_period_boundaries(self):
+        sunday = dt.date(2027, 1, 3)
+        monday = dt.date(2027, 1, 4)
+        self.assertEqual(wrapped.period_dates('semana', 2026, sunday), (dt.date(2026, 12, 28), sunday))
+        self.assertEqual(wrapped.period_dates('semana', 2026, monday), (monday, monday))
+        self.assertEqual(wrapped.period_dates('mes', 2026, sunday), (dt.date(2027, 1, 1), sunday))
+
+    def test_short_periods_group_only_in_range_and_skip_single_day_peak(self):
+        class Client:
+            rows = [activity('2026-11-30', 1, movingDuration=18000),
+                    activity('2026-12-01', 2, movingDuration=3600),
+                    activity('2026-12-03', 3, movingDuration=1800),
+                    activity('2026-12-08', 4, movingDuration=7200)]
+            windows = []
+
+            def activities(self, offset, size, start, end):
+                return self.rows
+
+            def sleep_summaries(self, start, end):
+                self.windows.append((start,end))
+                return []
+
+            def body_battery_reports(self, start, end):
+                return []
+
+        def report(first, last, period):
+            return wrapped.render([wrapped.collect(Client(), first, last, period)],
+                                  first, last, period=period)
+
+        first, last = dt.date(2026, 12, 1), dt.date(2026, 12, 10)
+        full = report(first, last, 'mes')
+        self.assertEqual(full['activity_count'], 3)
+        self.assertEqual(full['strongest_period'],
+                         {'start':'2026-12-07','end':'2026-12-10','moving_label':'2 h 00 min'})
+        short = report(first, dt.date(2026, 12, 2), 'mes')
+        self.assertEqual(short['strongest_period']['start'], '2026-12-01')
+        self.assertEqual(short['strongest_period']['end'], '2026-12-02')
+        self.assertNotIn('strongest_period', report(first, first, 'semana'))
+        week = report(dt.date(2026, 11, 30), dt.date(2026, 12, 6), 'semana')
+        self.assertEqual(week['strongest_period']['start'], '2026-11-30')
+        self.assertEqual(report(last, last, 'semana')['activity_count'], 0)
+        self.assertIn(('2026-12-01','2026-12-10'), Client.windows)
+
+    def test_body_weight_validates_rows_and_picks_last_record_per_day_and_month(self):
+        first, last = dt.date(2026, 1, 1), dt.date(2026, 3, 5)
+        state = {'unit': 'kg', 'bodyweight': [
+            {'d': '2026-03-02', 'w': 98.3, 't': 90},
+            {'d': '2026-01-05', 'w': 101.4},
+            {'d': '2026-01-10', 'w': 100.9},
+            {'d': '2026-03-02', 'w': 99, 't': 89},
+            {'d': '2026-01-06', 'w': 0}, {'d': '2026-03-01', 'w': -2},
+            {'d': '2026-03-03', 'w': '98'}, {'d': '2026-02-30', 'w': 98},
+            {'d': '2025-12-31', 'w': 110}, {'d': '2026-03-06', 'w': 99},
+        ]}
+        before = copy.deepcopy(state)
+        self.assertEqual(wrapped.body_weight(state, first, last, True), {
+            'status': 'available', 'unit': 'kg', 'count': 3, 'invalid_count': 4,
+            'latest': 98.3, 'change': -3.1, 'first_date': '2026-01-05',
+            'months': [{'month': '2026-01', 'weight': 100.9}, {'month': '2026-03', 'weight': 98.3}],
+        })
+        self.assertEqual(state, before)
+
+    def test_body_weight_single_record_is_in_source_unit_without_change(self):
+        day = dt.date(2026, 3, 5)
+        state = {'unit': 'lb', 'bodyweight': [{'d': day.isoformat(), 'w': 190},
+                                             {'d': day.isoformat(), 'w': 191.3}]}
+        self.assertEqual(wrapped.body_weight(state, day, day), {
+            'status': 'available', 'unit': 'lb', 'count': 1, 'invalid_count': 0, 'latest': 191.3,
+        })
+        self.assertEqual(wrapped.body_weight(state, day + dt.timedelta(days=1), dt.date.max),
+                         {'status': 'empty', 'invalid_count': 0})

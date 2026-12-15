@@ -25,6 +25,13 @@ class SettingsTests(unittest.TestCase):
   with self.assertRaises(ValueError):
    settings.validate(saved)
 
+ def test_insights_is_enabled_for_legacy_preferences_and_retains_saved_choice(self):
+  saved = settings.defaults()
+  del saved['shortcuts']['insights']
+  self.assertTrue(settings.migrate(saved)['shortcuts']['insights'])
+  saved['shortcuts']['insights'] = False
+  self.assertFalse(settings.migrate(saved)['shortcuts']['insights'])
+
  def test_cannot_hide_every_widget(self):
   p=settings.defaults();p['widgets']={k:False for k in settings.WIDGETS}
   with self.assertRaises(ValueError):self.data.save_settings(p)

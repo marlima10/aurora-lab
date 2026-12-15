@@ -23,6 +23,7 @@ As capturas abaixo usam dados de demonstração. Veja também a [apresentação 
 
 - [MagicMirror](docs/MAGICMIRROR.md) reúne agenda, lembretes, treinos, refeições, fotos e clima.
 - [openGym](docs/OPENGYM.md) reúne treinos, métricas e importação opcional do Garmin.
+- [Insights](docs/INSIGHTS.md) reúne Semana, Mês atual e Ano no Mirror, com agregados Garmin, peso do openGym, exportação de slides e trilhas do OpenCloud.
 - O [login único](docs/LOGIN-UNICO.md) dá acesso aos aplicativos vinculados à conta.
 
 ## Escolha o ambiente

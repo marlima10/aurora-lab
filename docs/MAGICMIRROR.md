@@ -61,3 +61,7 @@ Nesta instalação, a pasta é `/srv/auroralab/data/mirror/backgrounds`. Também
 Desmarcar uma foto a retira da sequência, preservando o arquivo. Esta release não acrescenta exclusão definitiva pelo navegador. Arquivos inválidos, links simbólicos e itens além do limite não são disponibilizados na galeria. Uma foto retirada manualmente da pasta deixa de ser disponibilizada; se uma imagem selecionada não carregar, o aplicativo tenta outra ou usa o fundo original.
 
 A pasta e as preferências entram no backup Mirror já existente. Para retorno a código anterior à release 49, use o snapshot anterior do SQLite com suas imagens/código correspondentes: o esquema estrito anterior não reconhece os novos campos. Consulte ATUALIZACAO.md antes de restaurar sobre qualquer banco.
+
+## Insights e Wrapped
+
+Abra **Insights** na barra de aplicativos. Escolha **Semana**, **Mês atual** ou **Ano**. Consulte a navegação, os downloads, o peso individual e a trilha no [guia de Insights](INSIGHTS.md).

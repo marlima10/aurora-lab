@@ -120,4 +120,27 @@ class Bridge(unittest.TestCase):
    with urllib.request.urlopen(base+'/garmin/') as res:
     self.assertEqual(res.status,200);self.assertIn("frame-ancestors 'none'",res.headers['Content-Security-Policy'])
   finally:http.shutdown();http.server_close();thread.join()
+ def test_wrapped_weight_reads_only_the_individual_profile(self):
+  secret='synthetic-insights-key-at-least-32-characters'
+  http=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
+  thread=threading.Thread(target=http.serve_forever,daemon=True);thread.start()
+  self.addCleanup(thread.join)
+  self.addCleanup(http.server_close)
+  self.addCleanup(http.shutdown)
+  def report(uid):
+   req=urllib.request.Request(f'http://127.0.0.1:{http.server_port}/internal/insights/wrapped',
+       data=json.dumps({'identity':uid,'family':['fixture-id'],'year':2026}).encode(),
+       headers={'X-Aurora-Insights-Key':secret})
+   with urllib.request.urlopen(req) as response:
+    return json.load(response)
+  dates={'start':'2026-01-01','end':'2026-12-14'}
+  state={'unit':'kg','bodyweight':[{'d':'2026-12-01','w':78}]}
+  before=copy.deepcopy(state)
+  with patch.dict(os.environ,{'AURORA_SSO_SECRET':secret}), \
+       patch.object(server.WRAPPED,'report',side_effect=[(200,{'scope':'individual','period':dates}),(200,{'scope':'family','period':dates})]), \
+       patch.object(server,'request_json',return_value=(200,{'state':state})) as read:
+   self.assertEqual(report('fixture-id')['weight']['latest'],78)
+   self.assertNotIn('weight',report(None))
+  read.assert_called_once_with('/api/data',{'X-Aurora-Identity':'fixture-id','X-Aurora-Proxy-Secret':secret},method='GET',timeout=2)
+  self.assertEqual(state,before)
 if __name__=='__main__':unittest.main()

@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from mapping import convert, merge_records, enrich_calories
 from personal_api import PersonalAPI, PersonalAPIError, valid_secret
 from auto_sync import AutoSync, SyncError
-from wrapped import Wrapped
+from wrapped import Wrapped, body_weight
 os.umask(0o077)
 logging.disable(logging.CRITICAL)
 ROOT=Path(os.environ.get('DATA_DIR','/data'))
@@ -27,13 +27,13 @@ GUARD=threading.Lock();USERS={}
 class Problem(Exception):
     def __init__(self,code,message): self.code=code;self.message=message
 
-def request_json(path,headers,body=None,method=None):
+def request_json(path,headers,body=None,method=None,timeout=30):
     h=dict(headers)
     if body is not None: h.update({'Content-Type':'application/json','Origin':ORIGIN})
     req=urllib.request.Request(API+path,data=json.dumps(body).encode() if body is not None else None,
         headers=h,method=method or ('PUT' if body is not None else 'GET'))
     try:
-        with urllib.request.urlopen(req,timeout=30) as response: return response.status,json.load(response)
+        with urllib.request.urlopen(req,timeout=timeout) as response: return response.status,json.load(response)
     except urllib.error.HTTPError as e:
         if e.code==409: return 409,{}
         raise Problem(401 if e.code in (401,403) else 502,'Entre novamente no openGym.' if e.code in (401,403) else 'O openGym não respondeu. Nenhum novo envio será tentado automaticamente.')
@@ -248,7 +248,20 @@ class Handler(BaseHTTPRequestHandler):
                         any(not isinstance(value, str) or not 1 <= len(value) <= 160 for value in identities)
                         or (uid is not None and (not isinstance(uid, str) or not 1 <= len(uid) <= 160))):
                     raise Problem(400, 'Solicitação inválida.')
-                status, body = WRAPPED.report(ROOT, uid, identities, data.get('year'))
+                period = data.get('periodo', 'ano')
+                status, body = WRAPPED.report(ROOT, uid, identities, data.get('year'), period)
+                if status == 200 and uid and body.get('scope') == 'individual':
+                    try:
+                        headers = {'X-Aurora-Identity': uid, 'X-Aurora-Proxy-Secret': key}
+                        _, profile = request_json('/api/data', headers, method='GET', timeout=2)
+                        state = profile.get('state') if isinstance(profile, dict) else None
+                        dates = body['period']
+                        first = dt.date.fromisoformat(dates['start'])
+                        last = dt.date.fromisoformat(dates['end'])
+                        body['weight'] = body_weight(state if isinstance(state, dict) else {},
+                                                     first, last, annual=period == 'ano')
+                    except (Problem, OSError, ValueError):
+                        body['weight'] = {'status': 'unavailable'}
                 return self.send(status, body)
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=65536: raise Problem(413,'Solicitação inválida.')

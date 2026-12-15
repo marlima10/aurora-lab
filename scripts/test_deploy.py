@@ -510,3 +510,38 @@ class DockerSimulation(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class SoundtrackCacheMigration(unittest.TestCase):
+    def test_only_the_empty_soundtrack_cache_may_extend_existing_data_paths(self):
+        for occupied in (False, True):
+            with self.subTest(occupied=occupied), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                data = root / 'data' / 'mirror'
+                data.mkdir(parents=True)
+                cache = root / 'data' / 'insights'
+                cache.mkdir()
+                if occupied:
+                    (cache / 'unexpected').touch()
+                (root / 'VERSION').write_text('6.1.6')
+                current = {'mirror-api': {}}
+                candidate = {'mirror-api': {'volumes': [{'source': str(cache), 'target': '/data/insights'}]}}
+                build_error = subprocess.CalledProcessError(1, ['docker', 'compose', 'build'])
+
+                def run(*command):
+                    if command[:3] == ('docker', 'compose', 'build'):
+                        raise build_error
+
+                with (patch.object(deploy, 'package_files', return_value={Path('VERSION'): b'6.1.7'}),
+                      patch.object(deploy, 'compose_services', side_effect=[current, candidate]),
+                      patch.object(deploy, 'running_images', return_value={}),
+                      patch.object(deploy, 'data_paths', side_effect=[[data], [cache, data]]),
+                      patch.object(deploy, 'prepare_backup', return_value='fixture'),
+                      patch.object(deploy, 'run', side_effect=run)):
+                    if occupied:
+                        with self.assertRaisesRegex(RuntimeError, 'caminhos de dados'):
+                            deploy.deploy_package(root, ('mirror-api',), '6.1.7', False, root, '')
+                    else:
+                        with self.assertRaises(subprocess.CalledProcessError) as error:
+                            deploy.deploy_package(root, ('mirror-api',), '6.1.7', False, root, '')
+                        self.assertIs(error.exception, build_error)
+                self.assertEqual((root / 'VERSION').read_text(), '6.1.6')

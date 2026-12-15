@@ -14,8 +14,43 @@ Module.register('MMM-Aurora', {
       <section class="glass goals" data-widget="goals"><header><h2>METAS DE EXERCÍCIOS</h2><button id="mirror-goals" aria-label="Configurar metas semanais">⚙</button></header><div id="mirror-rings">Carregando…</div><small>Semana atual · <span id="mirror-range"></span></small></section>
       <section class="glass history" data-widget="history"><h2>HISTÓRICO DE EXERCÍCIOS</h2><div id="mirror-chart">Carregando…</div><p id="mirror-totals"></p><small>Últimos 7 dias · minutos de exercício · openGym / Garmin</small></section>
       <section class="glass news" data-widget="news"><header><h2>FEED DE NOTÍCIAS</h2><button id="mirror-refresh" aria-label="Atualizar notícias e dados">↻</button></header><div id="mirror-news" aria-live="polite">Carregando notícias…</div><small id="mirror-news-stamp">Google Notícias</small></section>
-      <nav class="glass dock" aria-label="Aplicativos"><a class="brand" href="/mirror/">AURORA LABS</a><a data-app="opengym" data-shortcut="opengym" href="/opengym"><span>🏋</span>OPENGYM</a><a data-app="mealie" data-shortcut="mealie" href="/mealie"><span>♨</span>MEALIE</a><button data-shortcut="reminders" id="mirror-notes"><span>☷</span>LEMBRETES</button><button data-shortcut="calendar" id="mirror-calendar-link"><span>▦</span>CALENDÁRIO</button><a data-app="actual" data-shortcut="actual" href="/actual"><span>▤</span>FINANÇAS</a><a data-shortcut="monitor" href="/monitor-processos.html"><span>⚙</span>MONITOR</a><a id="mirror-homeassistant" href="/homeassistant"><span aria-hidden="true">⌂</span>HOME ASSISTANT</a><a id="mirror-opencloud" hidden><span aria-hidden="true">☁</span>OPENCLOUD</a></nav>
-    </div><footer class="mirror-footer"><span id="mirror-status" role="status"></span><button id="installApp">⬇ Instalar app</button><a data-admin hidden href="/auth/mirror/configurar">Configurar tela</a><a data-admin href="/auth/admin">Gerenciar usuários</a><a href="/auth/">Minha conta</a><a id="mirror-portal-version" href="https://github.com/marlima10/aurora-lab" title="Repositório oficial no GitHub" hidden></a></footer>
+      <nav class="glass dock" aria-label="Aplicativos"><a class="brand" href="/mirror/">AURORA LABS</a><a data-app="opengym" data-shortcut="opengym" href="/opengym"><span>🏋</span>OPENGYM</a><a data-app="mealie" data-shortcut="mealie" href="/mealie"><span>♨</span>MEALIE</a><button data-shortcut="reminders" id="mirror-notes"><span>☷</span>LEMBRETES</button><button data-shortcut="calendar" id="mirror-calendar-link"><span>▦</span>CALENDÁRIO</button><a data-app="actual" data-shortcut="actual" href="/actual"><span>▤</span>FINANÇAS</a><a data-shortcut="monitor" href="/monitor-processos.html"><span>⚙</span>MONITOR</a><a id="mirror-homeassistant" href="/homeassistant"><span aria-hidden="true">⌂</span>HOME ASSISTANT</a><a id="mirror-opencloud" hidden><span aria-hidden="true">☁</span>OPENCLOUD</a><a data-shortcut="insights" href="/mirror/#insights"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16v-4m6 4V8m6 8V4"/></svg>INSIGHTS</a></nav>
+    </div><section id="mirror-insights" class="mirror-insights glass" aria-labelledby="mirror-insights-title" hidden>
+      <a href="/mirror/#">← Voltar ao Mirror</a>
+      <h1 id="mirror-insights-title" tabindex="-1">Insights</h1>
+      <div class="wrapped-audio-controls">
+        <button id="mirror-wrapped-sound" type="button" aria-pressed="false" disabled>Tocar com música</button>
+        <button id="mirror-wrapped-tracks-refresh" type="button" hidden>Atualizar trilhas</button>
+      </div>
+      <p id="mirror-wrapped-audio-status" role="status"></p>
+      <audio id="mirror-wrapped-audio" preload="none" loop></audio>
+      <div class="insights-controls wrapped-periods" role="group" aria-label="Período do Wrapped">
+        <button type="button" data-wrapped-period="semana" aria-pressed="false">Semana</button>
+        <button type="button" data-wrapped-period="mes" aria-pressed="false">Mês atual</button>
+        <button type="button" data-wrapped-period="ano" aria-pressed="true">Ano</button>
+      </div>
+      <div class="insights-reports"><button id="mirror-wrapped-report" type="button">Wrapped 2026</button><label id="mirror-wrapped-year-field">Ano <select id="mirror-wrapped-year"><option value="2026">2026</option></select></label></div>
+      <p id="mirror-wrapped-status" role="status"></p><p id="mirror-wrapped-weight-notice" role="status" hidden></p>
+      <a id="mirror-wrapped-connect" href="/garmin/" hidden>Conectar Garmin</a>
+      <button id="mirror-wrapped-retry" type="button" hidden>Tentar novamente</button>
+      <div id="mirror-wrapped-deck" hidden aria-label="Slides do Wrapped">
+        <article id="mirror-wrapped-slide" tabindex="0" aria-labelledby="mirror-wrapped-caption" aria-describedby="mirror-wrapped-value mirror-wrapped-detail mirror-wrapped-source">
+          <h2 id="mirror-wrapped-caption"></h2><strong id="mirror-wrapped-value"></strong><p id="mirror-wrapped-detail"></p><canvas id="mirror-wrapped-weight-chart" width="864" height="210" role="img" hidden></canvas><small id="mirror-wrapped-source"></small>
+        </article>
+        <div class="insights-controls"><button id="mirror-wrapped-prev" type="button">Anterior</button><span id="mirror-wrapped-position" role="status"></span><button id="mirror-wrapped-next" type="button">Próximo</button></div>
+        <div class="insights-controls wrapped-downloads">
+          <button id="mirror-wrapped-png" type="button">Baixar slide (PNG)</button>
+          <button id="mirror-wrapped-zip" type="button">Baixar todos (ZIP)</button>
+        </div>
+        <label id="mirror-wrapped-weight-export" class="wrapped-weight-export" hidden><input id="mirror-wrapped-include-weight" type="checkbox"> Incluir peso nas imagens</label>
+        <p id="mirror-wrapped-download-status" role="status"></p>
+        <details class="wrapped-check">
+          <summary>Conferir no Garmin Connect</summary>
+          <ul id="mirror-wrapped-check-list"></ul>
+          <a href="https://connect.garmin.com/" target="_blank" rel="noopener noreferrer">Abrir Garmin Connect ↗</a>
+        </details>
+      </div>
+    </section><footer class="mirror-footer"><span id="mirror-status" role="status"></span><button id="installApp">⬇ Instalar app</button><a data-admin hidden href="/auth/mirror/configurar">Configurar tela</a><a data-admin href="/auth/admin">Gerenciar usuários</a><a href="/auth/">Minha conta</a><a id="mirror-portal-version" href="https://github.com/marlima10/aurora-lab" title="Repositório oficial no GitHub" hidden></a></footer>
     <dialog id="mirror-dialog"><form id="mirror-form"><h2 id="mirror-dialog-title"></h2><div id="mirror-fields"></div><p id="mirror-form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="mirror-cancel">Cancelar</button><button type="submit">Salvar</button></div></form></dialog>`;
     if(location.hostname.endsWith('.ts.net')){
       const openCloud=root.querySelector('#mirror-opencloud');
@@ -55,12 +90,586 @@ Module.register('MMM-Aurora', {
   async save(value){const result=await this.api('mirror/save',value);Object.assign(this.state,result);this.agendaData=null;this.agendaPending=null;this.agendaRequest=(this.agendaRequest||0)+1;this.render();this.status('Alteração salva.')},
   bind(){
     this.backgroundRotation=new window.AuroraMirrorBackgrounds(this.root);
+    this.bindInsights();
     window.addEventListener('storage',e=>{if(e.key==='aurora.mirror.settings.updated')this.refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.refresh()});window.addEventListener('resize',()=>{clearTimeout(this.resizeTimer);this.resizeTimer=setTimeout(()=>this.calendar(),200)});
     this.el('add-reminder').onclick=()=>this.open('reminder');this.el('notes').onclick=()=>this.open('reminder');this.el('add-event').onclick=()=>this.open('event');this.el('goals').onclick=()=>this.open('goals');
     this.el('calendar-link').onclick=()=>{this.el('calendar').scrollIntoView({behavior:'smooth',block:'center'});this.el('add-event').focus()};
     this.el('source').onchange=e=>{this.agendaFilter=e.target.value;this.calendar()};this.el('today').onclick=()=>{this.month=new Date();this.calendar()};this.el('agenda').onclick=()=>this.showAgenda();this.el('prev').onclick=()=>this.shiftCalendar(-1);this.el('next').onclick=()=>this.shiftCalendar(1);this.el('view').onchange=e=>{this.calendarView=e.target.value;this.calendar()};
     this.el('refresh').onclick=()=>{this.refresh();this.news();if(this.state?.settings?.weatherLocation)this.weather()};this.el('cancel').onclick=()=>this.el('dialog').close();
     this.el('form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;this.text('form-error','');try{const f=new FormData(e.target);let value=this.edit==='goals'?{action:'goals',sessions:Number(f.get('sessions')),minutes:Number(f.get('minutes')),calories:Number(f.get('calories'))}:{action:this.editItem?'edit':'add',...(this.editItem?{id:this.editItem.id}:{}),kind:this.edit,title:f.get('title'),day:f.get('day')||'',time:f.get('time')||''};await this.save(value);this.el('dialog').close()}catch(error){this.text('form-error',error.message)}finally{button.disabled=false}};
+  },
+  bindInsights(){
+    const slide=this.el('wrapped-slide'), deck=this.el('wrapped-deck');
+    const route=()=>{
+      const visible=location.hash==='#insights'||(!location.hash&&new URLSearchParams(location.search).has('periodo'));
+      const page=this.el('insights');
+      if(visible&&!page.hidden){
+        this.selectWrappedPeriod();
+        return;
+      }
+      if(!visible&&page.hidden)return;
+      this.root.querySelector('.mirror-grid').hidden=visible;
+      page.hidden=!visible;
+      if(visible){
+        this.el('insights-title').focus();
+        this.selectWrappedPeriod(true);
+      }else{
+        this.wrappedRequest?.abort();
+        this.stopWrappedAudio();
+        deck.hidden=true;
+        this.wrappedSlides=[];
+        this.root.querySelector('[data-shortcut="insights"]').focus();
+      }
+    };
+    window.addEventListener('hashchange',route);
+    window.addEventListener('popstate',route);
+    for(const button of this.root.querySelectorAll('[data-wrapped-period]')){
+      button.onclick=()=>{
+        const url=new URL(location.href);
+        const value=button.dataset.wrappedPeriod;
+        if(value===this.wrappedPeriod)return;
+        url.searchParams.set('periodo',value);
+        history.pushState(null,'',url);
+        this.selectWrappedPeriod();
+      };
+    }
+    this.el('wrapped-year').onchange=()=>this.loadWrapped();
+    this.el('wrapped-report').onclick=this.el('wrapped-retry').onclick=()=>this.loadWrapped(true);
+    this.el('wrapped-sound').onclick=()=>this.toggleWrappedAudio();
+    this.el('wrapped-tracks-refresh').onclick=async()=>{
+      const button=this.el('wrapped-tracks-refresh');
+      button.disabled=true;
+      try{
+        await this.api('insights/trilhas-atualizar',{});
+        this.text('wrapped-audio-status','Atualização das trilhas solicitada.');
+        this.checkWrappedTrack(this.wrappedTrack,30);
+      }catch{this.text('wrapped-audio-status','Não foi possível solicitar a atualização.');}
+      finally{button.disabled=false;}
+    };
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){
+        this.wrappedFade?.abort();
+        this.el('wrapped-audio').pause();
+      }else if(!this.el('insights').hidden){
+        if(this.wrappedSoundWanted&&this.wrappedTrackReady)this.playWrappedAudio();
+        this.checkWrappedTrack(this.wrappedTrack);
+      }
+    });
+    this.el('wrapped-prev').onclick=()=>this.moveWrapped(-1);
+    this.el('wrapped-next').onclick=()=>this.moveWrapped(1);
+    this.el('wrapped-png').onclick=()=>this.downloadWrapped(false);
+    this.el('wrapped-include-weight').onchange=()=>this.moveWrapped(0);
+    this.el('wrapped-zip').onclick=()=>this.downloadWrapped(true);
+    deck.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();
+      this.moveWrapped(event.key==='ArrowLeft'?-1:1);
+    });
+    let touchStart=null;
+    slide.addEventListener('pointerdown',event=>{
+      if(!event.isPrimary||event.pointerType==='mouse')return;
+      touchStart={x:event.clientX,y:event.clientY};
+      slide.setPointerCapture(event.pointerId);
+    });
+    slide.addEventListener('pointercancel',()=>{touchStart=null});
+    slide.addEventListener('pointerup',event=>{
+      if(!touchStart)return;
+      const dx=event.clientX-touchStart.x, dy=event.clientY-touchStart.y;
+      touchStart=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))this.moveWrapped(dx<0?1:-1);
+      else if(Math.abs(dx)<12&&Math.abs(dy)<12)this.moveWrapped(1);
+    });
+    route();
+  },
+  selectWrappedPeriod(force=false){
+    const value=new URLSearchParams(location.search).get('periodo');
+    const period=['semana','mes'].includes(value)?value:'ano';
+    if(!force&&period===this.wrappedPeriod)return;
+    this.wrappedPeriod=period;
+    for(const button of this.root.querySelectorAll('[data-wrapped-period]')){
+      button.setAttribute('aria-pressed',String(button.dataset.wrappedPeriod===period));
+    }
+    this.el('wrapped-year-field').hidden=period!=='ano';
+    this.loadWrapped();
+  },
+  async loadWrapped(focus=false){
+    this.wrappedRequest?.abort();
+    const request=new AbortController();
+    this.wrappedRequest=request;
+    const period=this.wrappedPeriod||'ano';
+    const year=this.el('wrapped-year').value;
+    this.selectWrappedTrack(period,year);
+    const month=new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'America/Sao_Paulo'}).format(new Date());
+    const title=period==='semana'?'Sua semana':period==='mes'?'Seu mês de '+month:'Seu '+year;
+    this.el('wrapped-report').textContent=title;
+    this.el('wrapped-deck').hidden=true;
+    this.el('wrapped-connect').hidden=true;
+    this.el('wrapped-retry').hidden=true;
+    this.text('wrapped-status','Carregando o Wrapped…');
+    this.text('wrapped-download-status','');
+    this.el('wrapped-include-weight').checked=false;
+    this.el('wrapped-weight-export').hidden=true;
+    this.el('wrapped-weight-notice').hidden=true;
+    try{
+      // Permit the initial refresh to finish without storing report data in the browser.
+      for(let attempt=0;attempt<30;attempt++){
+        const response=await fetch('/auth/insights/wrapped?'+new URLSearchParams({year,periodo:period}),{
+          credentials:'same-origin',cache:'no-store',signal:request.signal
+        });
+        if(request.signal.aborted)return;
+        if(!response.ok)throw Error(response.status===403?'Entre na sua conta para abrir o Wrapped.':'Insights indisponível no momento.');
+        if(response.status===202){
+          this.text('wrapped-status','O relatório está sendo calculado…');
+          await new Promise(resolve=>setTimeout(resolve,5000));
+          if(request.signal.aborted)return;
+          continue;
+        }
+        const report=await response.json();
+        if(request.signal.aborted)return;
+        if(report.status==='unavailable'){
+          this.text('wrapped-status',report.message||'Dados indisponíveis.');
+          this.el('wrapped-connect').hidden=report.message!=='Conecte seu Garmin.';
+          return;
+        }
+        const weight=report.scope==='individual'?report.weight:null;
+        const hasWeight=weight?.status==='available';
+        const notice=this.el('wrapped-weight-notice');
+        notice.textContent=weight?.status==='unavailable'?'Peso do openGym indisponível no momento.':
+          weight?.invalid_count?'Registros de peso inválidos ignorados: '+weight.invalid_count+'.':'';
+        notice.hidden=!notice.textContent;
+        if(!hasWeight&&!report.activity_count&&(period!=='ano'||(report.sleep?.status!=='available'&&report.body_battery?.status!=='available'))){
+          this.text('wrapped-status',report.unavailable?.activities?'Não foi possível consultar as atividades no Garmin.':'Nenhuma atividade encontrada no período selecionado.');
+          this.el('wrapped-retry').hidden=!report.unavailable?.activities;
+          return;
+        }
+        this.wrappedSlides=this.buildWrappedSlides(report,period,title);
+        this.wrappedPrefix=period==='ano'?'wrapped-'+year:'insights-'+period+'-'+report.period.start;
+        this.wrappedIndex=0;
+        this.el('wrapped-weight-export').hidden=!hasWeight;
+        this.renderWrappedCheck(this.wrappedSlides);
+        this.text('wrapped-status',report.scope==='family'?'Relatório da família':'Relatório individual');
+        this.el('wrapped-deck').hidden=false;
+        this.moveWrapped(0);
+        if(focus)this.el('wrapped-slide').focus();
+        return;
+      }
+      this.text('wrapped-status','O relatório ainda está sendo calculado.');
+    }catch(error){
+      if(request.signal.aborted)return;
+      this.text('wrapped-status',error instanceof TypeError?'Insights indisponível no momento.':error.message);
+    }
+    if(!request.signal.aborted)this.el('wrapped-retry').hidden=false;
+  },
+  selectWrappedTrack(period,year){
+    const query=new URLSearchParams({periodo:period,year}).toString();
+    if(this.wrappedTrack===query)return;
+    this.wrappedTrack=query;
+    this.wrappedTrackReady=false;
+    this.updateWrappedSound();
+    this.checkWrappedTrack(query);
+  },
+  async checkWrappedTrack(query,polls=0){
+    if(!query||query!==this.wrappedTrack)return;
+    try{
+      const session=this.session||await this.api('session');
+      if(query!==this.wrappedTrack)return;
+      const profile=session.username||null;
+      if(profile!==this.wrappedSoundProfile){
+        this.wrappedSoundProfile=profile;
+        try{this.wrappedPreferSound=profile&&localStorage.getItem('aurora.insights.sound.'+profile)==='on';}
+        catch{this.wrappedPreferSound=false;}
+      }
+      this.el('wrapped-tracks-refresh').hidden=session.admin!==true||session.tablet===true;
+    }catch{}
+    const endpoint='/auth/insights/trilhas-status?'+query;
+    let result={};
+    try{
+      const response=await fetch(endpoint,{credentials:'same-origin',cache:'no-store'});
+      if(response.ok)result=await response.json();
+    }catch{}
+    if(query!==this.wrappedTrack)return;
+    this.wrappedTrackReady=result.available===true;
+    const warnings=result.warnings||{};
+    const labels={unsupported:'nomes ou formatos não aceitos',duplicate:'faixas com nomes repetidos',size:'arquivos acima do limite'};
+    const notes=Object.entries(labels).filter(([code])=>warnings[code]>0)
+      .map(([code,label])=>warnings[code]+' '+label);
+    const availability=!this.wrappedTrackReady?(result.state==='unavailable'?'Fonte das trilhas indisponível.':'Sem trilha para este período.'):'';
+    const state=result.state==='syncing'?'Atualizando trilhas…':availability;
+    if(result.state==='syncing'&&polls>0){
+      clearTimeout(this.wrappedSoundPoll);
+      this.wrappedSoundPoll=setTimeout(()=>this.checkWrappedTrack(query,polls-1),6000);
+    }
+    this.text('wrapped-audio-status',[state,...notes].filter(Boolean).join(' · '));
+    this.updateWrappedSound();
+    if(this.wrappedSoundWanted&&!document.hidden&&this.wrappedTrackReady){
+      if(this.wrappedLoadedTrack!==query)await this.replaceWrappedAudio(query);
+    }else if(this.wrappedLoadedTrack!==query){
+      await this.replaceWrappedAudio(null);
+    }
+  },
+  updateWrappedSound(){
+    const button=this.el('wrapped-sound');
+    const enabled=this.wrappedSoundWanted===true&&this.wrappedTrackReady===true;
+    button.disabled=!this.wrappedTrackReady;
+    button.setAttribute('aria-pressed',String(enabled));
+    button.textContent=enabled?'Silenciar':this.wrappedPreferSound?'Retomar música':'Tocar com música';
+    button.setAttribute('aria-label',enabled?'Silenciar trilha dos Insights':'Tocar trilha dos Insights');
+  },
+  toggleWrappedAudio(){
+    if(!this.wrappedTrackReady)return;
+    const audio=this.el('wrapped-audio');
+    this.wrappedSoundWanted=!this.wrappedSoundWanted;
+    this.wrappedPreferSound=this.wrappedSoundWanted;
+    if(this.wrappedSoundProfile){
+      try{localStorage.setItem('aurora.insights.sound.'+this.wrappedSoundProfile,this.wrappedSoundWanted?'on':'off');}catch{}
+    }
+    this.updateWrappedSound();
+    if(!this.wrappedSoundWanted){
+      this.wrappedFade?.abort();
+      audio.pause();
+      return;
+    }
+    this.playWrappedAudio();
+  },
+  playWrappedAudio(){
+    const audio=this.el('wrapped-audio');
+    const query=this.wrappedTrack;
+    if(this.wrappedLoadedTrack!==query){
+      audio.src='/auth/insights/trilha?'+query;
+      this.wrappedLoadedTrack=query;
+    }
+    audio.volume=0;
+    audio.play().then(()=>{
+      if(this.wrappedSoundWanted&&this.wrappedTrack===query&&!document.hidden)this.fadeWrappedAudio(.6);
+      else audio.pause();
+    }).catch(()=>{
+      if(this.wrappedTrack!==query||!this.wrappedSoundWanted||document.hidden)return;
+      this.wrappedSoundWanted=false;
+      this.updateWrappedSound();
+      this.text('wrapped-audio-status','Toque em Tocar com música para iniciar a trilha.');
+    });
+  },
+  async replaceWrappedAudio(query){
+    const audio=this.el('wrapped-audio');
+    const requested=this.wrappedTrack;
+    if(!audio.paused)await this.fadeWrappedAudio(0);
+    if(this.wrappedTrack!==requested)return;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    this.wrappedLoadedTrack=null;
+    if(query&&this.wrappedSoundWanted&&!document.hidden)this.playWrappedAudio();
+  },
+  stopWrappedAudio(){
+    clearTimeout(this.wrappedSoundPoll);
+    this.wrappedSoundWanted=false;
+    this.wrappedTrack=null;
+    this.wrappedTrackReady=false;
+    this.replaceWrappedAudio(null);
+  },
+  fadeWrappedAudio(target){
+    this.wrappedFade?.abort();
+    const fade=new AbortController();
+    this.wrappedFade=fade;
+    const audio=this.el('wrapped-audio');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden){
+      audio.volume=target;
+      return Promise.resolve();
+    }
+    const from=audio.volume, start=performance.now();
+    return new Promise(resolve=>{
+      fade.signal.addEventListener('abort',resolve,{once:true});
+      const frame=now=>{
+        if(fade.signal.aborted)return;
+        const fraction=Math.min(1,(now-start)/1000);
+        audio.volume=from+(target-from)*fraction;
+        if(fraction<1)requestAnimationFrame(frame);
+        else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+  },
+  buildWrappedSlides(report,period='ano',title){
+    const format=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+    const date=value=>value?.split('-').reverse().join('/')||'';
+    const source=[report.source,[date(report.period?.start),date(report.period?.end)].filter(Boolean).join(' a ')].filter(Boolean).join(' · ');
+    const slides=[];
+    const add=(title,value,detail='')=>slides.push({title,value,detail,source});
+    if(report.activity_count>0)add('Atividades no período',format.format(report.activity_count));
+    if(report.moving_label)add('Tempo em movimento',report.moving_label,report.missing_moving_count?
+      'Sem tempo em movimento em '+format.format(report.missing_moving_count)+' atividades.':'');
+    const sports=(report.sports||[]).filter(item=>Number.isFinite(item.kilometers));
+    if(sports.length){
+      const [first,...others]=sports;
+      const distance=item=>format.format(item.kilometers)+' km';
+      const details=[first.sport,...others.map(item=>item.sport+': '+distance(item))];
+      if(sports.some(item=>item.sport==='pedal'))details.push('Pedal inclui atividades virtuais');
+      add('Distância por esporte',distance(first),details.join(' · '));
+    }
+    if(report.longest?.duration_label)add('Atividade mais longa',report.longest.duration_label,
+      [report.longest.sport,date(report.longest.date)].filter(Boolean).join(' · '));
+    const month=report.strongest_month;
+    const strongest=month?new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z')):'';
+    const peak=report.strongest_period;
+    const peakLabel=period==='semana'?'Dia mais forte':'Semana mais forte';
+    const range=peak&&[date(peak.start),...(peak.start===peak.end?[]:[date(peak.end)])].join(' a ');
+    const peakDetail=peak?peakLabel+': '+range+' · '+peak.moving_label:strongest?'Mês mais forte: '+strongest:'';
+    if(report.longest_streak_days>0)add('Maior sequência',format.format(report.longest_streak_days)+' dias',peakDetail);
+    else if(peak)add(peakLabel,peak.moving_label,range);
+    else if(strongest)add('Mês mais forte',strongest);
+    if(report.sleep?.status==='available'&&report.sleep.duration_label)add('Sono médio',report.sleep.duration_label);
+    if(report.body_battery?.status==='available'&&Number.isFinite(report.body_battery.average))add('Body Battery médio',format.format(report.body_battery.average));
+    const summary=[Number.isFinite(report.activity_count)?format.format(report.activity_count)+' atividades':'',
+      report.moving_label,peakDetail];
+    if(report.first_activity_date)summary.push('Primeira atividade: '+date(report.first_activity_date));
+    const weight=report.scope==='individual'?report.weight:null;
+    const weightFormat=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+    let weightDetail='';
+    if(weight?.status==='available'){
+      const amount=weightFormat.format(weight.latest)+' '+weight.unit;
+      const change=weight.count>1?new Intl.NumberFormat('pt-BR',{
+        minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'
+      }).format(weight.change)+' '+weight.unit+' desde '+date(weight.first_date):'';
+      weightDetail=['Peso no openGym: '+amount,change].filter(Boolean).join(' · ');
+      const detail=[change,weight.count===1?'1 registro no período':weight.count+' registros no período'];
+      slides.push({title:'Peso corporal',value:amount,detail:detail.filter(Boolean).join(' · '),
+        source:['openGym · peso registrado',[date(report.period?.start),date(report.period?.end)].join(' a ')].join(' · '),
+        weightOnly:true,months:weight.months||[],unit:weight.unit});
+    }
+    const onlyWeight=slides.length>0&&slides.every(slide=>slide.weightOnly);
+    add('Resumo do período',period==='ano'?report.period?.start?.slice(0,4)||'':title,summary.filter(Boolean).join(' · '));
+    const finalSlide=slides.at(-1);
+    finalSlide.weightDetail=weightDetail;
+    if(onlyWeight){
+      finalSlide.weightOnly=true;
+      finalSlide.source=slides[0].source;
+    }
+    return slides;
+  },
+  renderWrappedCheck(slides){
+    const instructions={
+      'Atividades no período':'Relatórios → Atividades. Conte as atividades no período do slide.',
+      'Tempo em movimento':'Relatórios → Atividades. Some o tempo em movimento das atividades com esse campo preenchido.',
+      'Distância por esporte':'Relatórios → Atividades. Some a distância de corrida, pedal (incluindo o virtual) e natação por modalidade.',
+      'Atividade mais longa':'Atividades. Compare o tempo em movimento e confira o esporte e a data da atividade de maior duração.',
+      'Maior sequência':'Calendário. Conte a maior sequência de datas com atividade. Para o dia, a semana ou o mês mais forte indicados no slide, compare o tempo em movimento desses intervalos em Relatórios → Atividades.',
+      'Dia mais forte':'Relatórios → Atividades. Compare a soma do tempo em movimento de cada dia.',
+      'Semana mais forte':'Relatórios → Atividades. Compare as somas de segunda a domingo, usando somente os dias do mês selecionado.',
+      'Mês mais forte':'Relatórios → Atividades. Compare as somas mensais de tempo em movimento.',
+      'Peso corporal':'openGym → Peso corporal. Compare o último peso do período e a diferença para o primeiro registro.',
+      'Sono médio':'Sono. Faça a média da duração das noites com dado no período.',
+      'Body Battery médio':'Body Battery. Veja o pico de cada dia com dados e compare a média desses picos.'
+    };
+    const items=slides.filter(({title})=>Object.hasOwn(instructions,title)).map(({title})=>{
+      const item=document.createElement('li');
+      const name=document.createElement('strong');
+      name.textContent=title;
+      item.append(name,document.createTextNode(' · '+instructions[title]));
+      return item;
+    });
+    this.el('wrapped-check-list').replaceChildren(...items);
+  },
+  async downloadWrapped(all){
+    const slides=this.wrappedSlides;
+    if(this.wrappedExporting||!slides?.length)return;
+    const includeWeight=this.el('wrapped-include-weight').checked;
+    const indices=(all?slides.map((_,index)=>index):[this.wrappedIndex]).filter(index=>includeWeight||!slides[index].weightOnly);
+    if(!indices.length)return;
+    const prefix=this.wrappedPrefix;
+    const request=this.wrappedRequest;
+    const palette=getComputedStyle(this.el('wrapped-slide'));
+    const ink=palette.color;
+    const colors=Array.from({length:5},(_,index)=>palette.getPropertyValue('--wrapped-color-'+index).trim());
+    const buttons=[this.el('wrapped-png'),this.el('wrapped-zip')];
+    this.wrappedExporting=true;
+    buttons.forEach(button=>{button.disabled=true});
+    this.text('wrapped-download-status','Preparando '+(all?'o ZIP…':'o PNG…'));
+    try{
+      const files=[];
+      for(const index of indices){
+        if(request.signal.aborted)return;
+        const slide=slides[index];
+        const detail=[slide.detail,includeWeight?slide.weightDetail:''].filter(Boolean).join(' · ');
+        const png=await this.wrappedPng({...slide,detail},colors[index%colors.length],ink);
+        files.push({name:prefix+'-'+String(index+1).padStart(2,'0')+'.png',png});
+      }
+      const blob=all?await this.wrappedZip(files):files[0].png;
+      if(request.signal.aborted||this.wrappedRequest!==request)return;
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;
+      link.download=all?prefix+'.zip':files[0].name;
+      this.root.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      this.text('wrapped-download-status','Download iniciado.');
+    }catch{
+      if(this.wrappedRequest===request&&!request.signal.aborted)this.text('wrapped-download-status','Não foi possível gerar o arquivo. Tente novamente.');
+    }finally{
+      this.wrappedExporting=false;
+      this.syncWrappedDownloads();
+    }
+  },
+  syncWrappedDownloads(){
+    const includeWeight=this.el('wrapped-include-weight').checked;
+    const slides=this.wrappedSlides||[];
+    this.el('wrapped-png').disabled=this.wrappedExporting||(!includeWeight&&Boolean(slides[this.wrappedIndex]?.weightOnly));
+    this.el('wrapped-zip').disabled=this.wrappedExporting||(!includeWeight&&slides.every(slide=>slide.weightOnly));
+  },
+  drawWrappedWeightChart(context,months,ink){
+    const weights=months.map(point=>point.weight);
+    const min=Math.min(...weights), max=Math.max(...weights);
+    const monthNames=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    context.fillStyle=ink;
+    context.strokeStyle=ink;
+    context.lineWidth=6;
+    context.font='36px system-ui, sans-serif';
+    context.textAlign='center';
+    context.textBaseline='middle';
+    let previous;
+    for(const {month,weight} of months){
+      const index=Number(month.slice(5))-1;
+      const x=32+index*800/11, y=max===min?78:142-(weight-min)/(max-min)*116;
+      if(previous&&index===previous.index+1){
+        context.beginPath();
+        context.moveTo(previous.x,previous.y);
+        context.lineTo(x,y);
+        context.stroke();
+      }
+      context.beginPath();
+      context.arc(x,y,10,0,2*Math.PI);
+      context.fill();
+      context.fillText(monthNames[index],x,184);
+      previous={x,y,index};
+    }
+  },
+  wrappedPng(slide,background,ink){
+    const canvas=document.createElement('canvas');
+    canvas.width=1080;
+    canvas.height=1920;
+    const context=canvas.getContext('2d');
+    context.fillStyle=background;
+    context.fillRect(0,0,1080,1920);
+    context.save();
+    context.strokeStyle=ink;
+    context.globalAlpha=.09;
+    context.lineWidth=54;
+    context.beginPath();
+    context.arc(-55,60,440,0,Math.PI*2);
+    context.stroke();
+    context.translate(1050,1830);
+    context.rotate(28*Math.PI/180);
+    context.strokeRect(-350,-350,700,700);
+    context.restore();
+
+    const layout=[[slide.title,64,750],[slide.value,144,900],[slide.detail,54,400],[slide.source,44,400]];
+    const blocks=layout.filter(([text])=>text).map(([text,size,weight])=>{
+      context.font=weight+' '+size+'px system-ui, sans-serif';
+      const lines=[];
+      let line='';
+      for(const word of text.split(/\s+/)){
+        const next=line?line+' '+word:word;
+        if(line&&context.measureText(next).width>864){
+          lines.push(line);
+          line=word;
+        }else line=next;
+      }
+      lines.push(line);
+      return {font:context.font,lines,lineHeight:size*1.22};
+    });
+    const gap=36;
+    const chartHeight=slide.months?.length?210+gap:0;
+    const height=blocks.reduce((total,{lines,lineHeight})=>total+lines.length*lineHeight,0)+gap*(blocks.length-1)+chartHeight;
+    const scale=Math.min(1,1440/height);
+    context.translate(540,(1920-height*scale)/2);
+    context.scale(scale,scale);
+    context.fillStyle=ink;
+    context.textAlign='center';
+    context.textBaseline='middle';
+    let top=0;
+    for(const [index,{font,lines,lineHeight}] of blocks.entries()){
+      if(chartHeight&&index===blocks.length-1){
+        context.save();
+        context.translate(-432,top);
+        this.drawWrappedWeightChart(context,slide.months,ink);
+        context.restore();
+        top+=chartHeight;
+      }
+      context.font=font;
+      for(const line of lines){
+        context.fillText(line,0,top+lineHeight/2,864);
+        top+=lineHeight;
+      }
+      top+=gap;
+    }
+    return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG indisponível')),'image/png'));
+  },
+  async wrappedZip(files){
+    // The PNGs are already compressed. Store them directly in a standard ZIP.
+    const local=[], directory=[];
+    const encoder=new TextEncoder();
+    const table=Uint32Array.from({length:256},(_,value)=>{
+      for(let bit=0;bit<8;bit++)value=(value>>>1)^((value&1)?0xedb88320:0);
+      return value;
+    });
+    let position=0, directorySize=0;
+    for(const {name,png} of files){
+      const nameBytes=encoder.encode(name);
+      const data=new Uint8Array(await png.arrayBuffer());
+      let crc=0xffffffff;
+      for(const byte of data)crc=(crc>>>8)^table[(crc^byte)&255];
+      crc^=0xffffffff;
+      const header=new DataView(new ArrayBuffer(30));
+      header.setUint32(0,0x04034b50,true);
+      header.setUint16(4,20,true);
+      header.setUint16(12,0x21,true);
+      header.setUint32(14,crc,true);
+      header.setUint32(18,data.length,true);
+      header.setUint32(22,data.length,true);
+      header.setUint16(26,nameBytes.length,true);
+      const entry=new DataView(new ArrayBuffer(46));
+      entry.setUint32(0,0x02014b50,true);
+      entry.setUint16(4,20,true);
+      new Uint8Array(entry.buffer,6,26).set(new Uint8Array(header.buffer,4,26));
+      entry.setUint32(42,position,true);
+      local.push(header.buffer,nameBytes,png);
+      directory.push(entry.buffer,nameBytes);
+      position+=header.byteLength+nameBytes.length+data.length;
+      directorySize+=entry.byteLength+nameBytes.length;
+    }
+    const end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);
+    end.setUint16(8,files.length,true);
+    end.setUint16(10,files.length,true);
+    end.setUint32(12,directorySize,true);
+    end.setUint32(16,position,true);
+    return new Blob([...local,...directory,end.buffer],{type:'application/zip'});
+  },
+  moveWrapped(offset){
+    const slides=this.wrappedSlides;
+    if(!slides?.length)return;
+    this.wrappedIndex=Math.min(slides.length-1,Math.max(0,this.wrappedIndex+offset));
+    const index=this.wrappedIndex,{title,value,detail,source,weightDetail,months,unit}=slides[index];
+    this.el('wrapped-slide').dataset.color=String(index%5);
+    this.text('wrapped-caption',title);
+    this.text('wrapped-value',value);
+    this.text('wrapped-detail',[detail,weightDetail].filter(Boolean).join(' · '));
+    const chart=this.el('wrapped-weight-chart');
+    chart.hidden=!months?.length;
+    const context=chart.getContext('2d');
+    context.clearRect(0,0,chart.width,chart.height);
+    if(months?.length){
+      this.drawWrappedWeightChart(context,months,getComputedStyle(this.el('wrapped-slide')).color);
+      const format=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+      chart.setAttribute('aria-label','Último peso de cada mês: '+months.map(
+        ({month,weight})=>month.slice(5)+'/'+month.slice(0,4)+', '+format.format(weight)+' '+unit).join('; '));
+    }
+    this.syncWrappedDownloads();
+    this.text('wrapped-source',source);
+    this.text('wrapped-position','Slide '+(index+1)+' de '+slides.length);
+    this.el('wrapped-prev').ariaDisabled=String(index===0);
+    this.el('wrapped-next').ariaDisabled=String(index===slides.length-1);
   },
   open(kind,item=null,selectedDay=''){if(!this.session||!this.state){this.status('Aguarde a conexão com sua conta.');return}this.edit=kind;this.editItem=item;this.text('form-error','');this.text('dialog-title',kind==='goals'?'Metas semanais':(item?'Editar ':'Novo ')+(kind==='event'?'compromisso':'lembrete'));const fields=this.el('fields');fields.replaceChildren();
     const field=(label,name,type,value,min,max,required=true)=>{const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');Object.assign(input,{name,type,required,value:value??''});if(min)input.min=min;if(max)input.max=max;if(type==='text')input.maxLength=160;l.append(input);fields.append(l)};
@@ -72,7 +681,7 @@ Module.register('MMM-Aurora', {
     const custom=prefs.fontScale!==100||prefs.order.join()!==standard.join()||Object.values(prefs.widgets).some(v=>!v);
     this.root.classList.toggle('settings-custom',custom);
     for(const key of prefs.order){const node=this.root.querySelector('[data-widget="'+key+'"]');if(node){node.hidden=!prefs.widgets[key];grid.insertBefore(node,dock)}}
-    for(const e of this.root.querySelectorAll('[data-shortcut]')){const app=e.dataset.app;const allowed=(!app||Object.hasOwn(this.session.grants,app))&&(!e.hasAttribute('data-admin')||this.session.admin);e.hidden=!allowed||!prefs.shortcuts[e.dataset.shortcut]}
+    for(const e of this.root.querySelectorAll('[data-shortcut]')){const app=e.dataset.app;const allowed=(!app||Object.hasOwn(this.session.grants,app))&&(!e.hasAttribute('data-admin')||this.session.admin);e.hidden=!allowed||(prefs.shortcuts[e.dataset.shortcut]??(e.dataset.shortcut==='insights'))===false}
     for(const [key,value] of Object.entries({'--mirror-dim':prefs.backgroundDim/100,'--mirror-panel':prefs.panelOpacity/100,'--mirror-blur':prefs.blur+'px','--mirror-scale':prefs.fontScale/100}))this.root.style.setProperty(key,value);
     if(this.refreshMinutes!==prefs.refreshMinutes){this.refreshMinutes=prefs.refreshMinutes;clearInterval(this.timer);this.timer=setInterval(()=>{this.refresh();if(this.state.settings.widgets.news)this.news();if(this.state.settings.weatherLocation&&this.state.settings.widgets.weather)this.weather()},prefs.refreshMinutes*60000)}
     if(this.calendarPreference!==prefs.calendarView){this.calendarPreference=prefs.calendarView;this.calendarView=prefs.calendarView}

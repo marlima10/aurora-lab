@@ -352,3 +352,59 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 - O pacote provisório 6.1.2 foi implantado em produção após backup e restauração isolada. Auth e Garmin passaram nos healthchecks. Monitor HTTP 200, OpenCloud e Home Assistant saudáveis. Via Tailscale, a rota do Wrapped devolveu HTTP 403 e Cache-Control: no-store sem sessão. CI 49361807798 concluída com sucesso, incluindo a inicialização da imagem Garmin com o módulo de origem em modo 0600. Falta validar a resposta de agregados em sessão real para fechar a AUR-065.
 
 - AUR-065 concluída em 14/12/2026. Em sessão real no Aurora Server 6.1.2, Rafael confirmou que o Wrapped passou de pending para o relatório individual e devolveu somente os agregados previstos, incluindo atividade, sono e Body Battery. O caso de sono nulo foi validado com dados sintéticos. O fechamento não inclui valores pessoais nem respostas brutas do Garmin.
+
+## 14/12/2026 — AUR-066 em andamento
+
+- OpenAI Codex. Etapa DEV: página Insights no módulo e CSS do Mirror, preferências em settings.py e na configuração de atalhos do Auth, testes com dados sintéticos. Etapa PROD prevista pelo instalador por pacote.
+
+- A interface abre em /mirror/#insights e o atalho não exige uma permissão de aplicativo. O servidor continua decidindo o escopo. Wrapped 2026 é o ano publicado no seletor. Chrome headless confirmou a proporção 9:16, foco, seta, deslize e omissão de dados sintéticos indisponíveis em 390×844 e 1024×768, nos temas claro e escuro. A suíte Mirror passou (45 testes, um pulado). Duas execuções locais da suíte Auth no Windows tiveram falhas de conexão em testes preexistentes de concorrência e upload, respectivamente. Pacote provisório 6.1.3 preparado para auth, magicmirror e mirror-api. Aguardando execução com sudo e validação autenticada no servidor.
+
+- Implantação da AUR-066 registrada no Aurora Server como 6.1.3. Após a execução, o Monitor respondeu HTTP 200. Via Tailscale, o Mirror e o módulo redirecionaram para o login sem sessão (302) e a API Wrapped bloqueou a consulta (403). Falta conferir o ícone e os slides em sessões individual e de tablet para fechar o aceite.
+
+- AUR-066 concluída. Rafael confirmou no Aurora Server 6.1.3 que o ícone Insights apareceu nas contas individual e de tablet e que os slides funcionaram nas duas.
+
+## 14/12/2026 — AUR-067 em andamento
+
+- OpenAI Codex. Etapa DEV: módulo MMM-Aurora, aurora-mirror.css e validação sintética de PNG, ZIP e painel Garmin Connect. As alterações locais da AUR-066 estão preservadas.
+
+- AUR-067 pronta para aceite. O Mirror gera PNG do slide atual e ZIP de todos no navegador. O painel Garmin Connect mostra a origem das métricas presentes. Chrome headless validou celular e tablet nos dois temas, navegação, seis PNGs de 1080×1920, paleta, margens com valores longos, nome e CRC dos arquivos no ZIP. Pacote provisório 6.1.4 preparado apenas para magicmirror. Falta implantar com sudo e validar o download e o enquadramento nos stories em um celular real.
+
+- AUR-067 concluída na 6.1.4. O ZIP baixado continha oito PNGs íntegros de 1080×1920. Rafael confirmou o enquadramento inteiro na prévia dos Stories no celular.
+
+## AUR-069 em andamento
+
+- OpenAI Codex. Etapa DEV: API Auth e Garmin, agregação e cache por período, seletor e exportação no Mirror e testes sintéticos.
+
+- AUR-069 implementada em DEV. Semana e mês têm limites do calendário de São Paulo, cache de agregados separado e pico por dia ou semana. O Mirror sincroniza o período com a URL e usa as datas nos nomes dos PNGs. Passaram 54 testes Garmin, o teste da rota Wrapped no Auth e Chrome headless em 390×844 e 1024×768 nos dois temas, incluindo link direto, navegação sem recarregar e prefixos. Pacote provisório 6.1.5 preparado e hashes verificados no Aurora Server. Aguardando implantação com sudo e conferência de totais no Garmin Connect.
+
+- AUR-069 implantada no Aurora Server 6.1.5. Monitor HTTP 200. As consultas Semana, Mês atual e Ano responderam 403 sem sessão. Falta a comparação autenticada de Semana e Mês atual com o Garmin Connect para fechar o aceite.
+
+- AUR-069 concluída na 6.1.5. Rafael confirmou o aceite em produção após a conferência dos links e dos totais de Semana e Mês atual com o Garmin Connect. Os valores pessoais ficaram fora deste registro.
+
+## AUR-070 em andamento
+
+- OpenAI Codex. Etapa DEV: leitura de /api/data pelo conector Garmin, agregação do peso no Wrapped, apresentação e opt-in de exportação no Mirror, testes sintéticos. O contrato do código-fonte do openGym usa bodyweight, unit e os campos d, w, t. Conferência em sessão real pendente.
+
+- AUR-070 implementada. O peso é lido pelo conector com GET /api/data apenas para a identidade da sessão com relatório individual. O estado é processado em memória. Peso recente, variação, contagem e gráfico anual são agregados por intervalo. O opt-in de imagens começa desmarcado e protege tanto o slide dedicado quanto o resumo. Passaram 57 testes Garmin e testes Chrome headless nos dois tamanhos e temas, incluindo exclusão do peso no ZIP padrão e na visão familiar. Pacote 6.1.6 preparado e manifesto conferido no servidor. Implantação com sudo e aceite em sessão real pendentes.
+
+- AUR-070 implantada no Aurora Server 6.1.6. Monitor respondeu 200 e a API anual dos Insights respondeu 403 sem sessão. Falta conferir o slide em sessão individual e comparar os períodos com registro no openGym, sem guardar valores pessoais.
+
+- AUR-070 concluída na 6.1.6. Rafael confirmou nos três períodos que o peso bateu com o openGym onde havia registro. Nenhum valor pessoal foi registrado.
+
+## AUR-071 em andamento
+
+- OpenAI Codex. Etapa DEV: cliente WebDAV e cache no Mirror API, rota autenticada no Auth, controles de áudio no Mirror, Compose, procedimento do segredo e testes sintéticos.
+
+- AUR-071 implementada no DEV. A pasta WebDAV é fixa e a sincronização usa apenas PROPFIND/GET, limites de tamanho, verificação de integridade e trocas atômicas. A entrega por sessão suporta Range e a reprodução só inicia por interação. Passaram 48 testes Mirror (um pulado), o teste do proxy autenticado, 23 testes do instalador em Linux com dados sintéticos e a simulação de controles de áudio no Chrome. A biblioteca e o token real ainda precisam ser preparados pelo usuário conforme ATUALIZACAO.md. Implantação e audição real pendentes.
+
+- Rafael informou que configurou o token WebDAV. Pacote provisório 6.1.7 preparado para auth, mirror-api e magicmirror, preservando os overlays ativos. O acionador valida permissões e faz uma listagem autenticada somente leitura antes de alterar serviços. Em seguida exige backup, restauração isolada e verificação do pacote. Aguardando o acionamento com sudo.
+
+- WebDAV autenticou e listou 13 áudios no OpenCloud após configurar o mapeamento HTTPS restrito ao Mirror API. O instalador retornou à 6.1.6 antes do build porque data_paths entrega listas. Correção feita para comparar conjuntos. Teste de regressão aceitou cache vazio, rejeitou cache ocupado e preservou a versão. Monitor respondeu 200. Pacote reapresentado para execução com sudo.
+
+- AUR-071 implantada na 6.1.7. WebDAV autenticou e identificou 13 áudios. Backup e restauração isolada passaram. Auth, Mirror API e MagicMirror saudáveis. O Monitor respondeu HTTP 200. A entrega de áudio sem sessão foi bloqueada. Falta conferir a reprodução e o botão Silenciar em sessão real.
+
+- AUR-071 concluída em 15/12/2026 na 6.1.7. Rafael confirmou o teste em sessão real após a implantação. A biblioteca do OpenCloud foi validada com 13 arquivos. O teste de aceite abrangeu faixa mensal em Semana e Mês atual, faixa anual em Ano e o controle Silenciar. Fechamento da release permanece na AUR-068.
+
+## 15/12/2026 — AUR-068 em andamento
+
+- OpenAI Codex. Etapa: consolidar AUR-064 a AUR-071 na 6.2.0, atualizar VERSION, overlays Auth/openGym/Mirror, cache PWA, README e guias, validar CI, implantar por pacote e publicar release.

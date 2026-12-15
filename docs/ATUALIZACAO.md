@@ -196,3 +196,35 @@ sudo sh scripts/deploy.sh --package "$PACOTE" --manifest-sha256 "$SHA256" --reta
 ```
 
 O instalador valida que a única mudança efetiva no Compose é a tag, verifica a imagem original e exige backup e restauração isolada. Ele guarda o Compose de retorno com SHA-256 em `/var/backups`, aplica a nova tag ao mesmo ID e recria somente o serviço selecionado. A tag anterior fica disponível para retorno. A versão só é gravada depois dos testes de saúde.
+
+### Trilhas dos Insights no OpenCloud
+
+No OpenCloud, compartilhe com uma conta dedicada de leitura o espaço que contém a pasta `Aurora/Insights/Trilhas`. Crie um token de aplicativo para essa conta e copie o URL WebDAV da raiz desse espaço. O token herda as permissões da conta. A integração só faz `PROPFIND` e `GET` na pasta de trilhas. As 12 faixas mensais usam nomes como `Março 2026.mp3`. A faixa anual usa `Ano 2026.mp3` ou `2026.mp3`.
+
+No Aurora Server, prepare os diretórios e grave o segredo pelo terminal. Os dois valores sensíveis de acesso são lidos pelo programa diretamente do terminal. O token não aparece no histórico:
+
+```bash
+cd /srv/auroralab
+sudo install -d -o 65534 -g 65534 -m 0700 data/insights
+sudo install -d -o root -g 65534 -m 0750 secrets/insights
+sudo python3 -I -c '
+import getpass, json, os
+os.umask(0o077)
+values = {
+    "space_url": input("URL WebDAV da raiz do espaço: ").strip(),
+    "username": input("Usuário dedicado do OpenCloud: ").strip(),
+    "token": getpass.getpass("Token de aplicativo: ").strip(),
+}
+if not all(values.values()):
+    raise SystemExit("Preencha os três campos.")
+target = "secrets/insights/opencloud_insights_token"
+with open(target, "x", encoding="utf-8") as output:
+    json.dump(values, output)
+os.chown(target, 0, 65534)
+os.chmod(target, 0o640)
+'
+```
+
+O modo de criação exclusiva preserva um segredo que já exista. O Mirror API sincroniza na subida e a cada seis horas. Na tela Insights, **Atualizar trilhas** solicita uma sincronização como administrador. A cópia em `data/insights/trilhas` pode ser reconstruída a partir do OpenCloud. Após a implantação por pacote, valide o som mensal em **Semana** e **Mês atual**, a faixa anual em **Ano** e o botão **Silenciar**.
+
+Se o servidor não usar MagicDNS, configure `AURORA_OPENCLOUD_ROUTE_IP` com o IPv4 do Aurora Server no Tailscale. O mapeamento vale só para o Mirror API. A URL WebDAV continua usando o nome HTTPS do servidor para validar o certificado.

@@ -4,7 +4,7 @@ import math
 import re
 from holidays import REGIONS
 WIDGETS=('clock','weather','reminders','calendar','goals','history','news')
-SHORTCUTS=('opengym','mealie','reminders','calendar','actual','monitor')
+SHORTCUTS=('opengym','mealie','reminders','calendar','actual','monitor','insights')
 DEFAULTS={'widgets':{k:True for k in WIDGETS},'order':list(WIDGETS),'shortcuts':{k:True for k in SHORTCUTS},'clock24':True,'temperatureUnit':'C','backgroundDim':35,'panelOpacity':40,'blur':9,'fontScale':100,'refreshMinutes':5,'newsCount':5,'weatherLocation':None,'calendarView':'month','holidayRegion':'BR','backgroundMode':'default','backgroundImages':[],'backgroundSeconds':60}
 
 def defaults():return copy.deepcopy(DEFAULTS)
@@ -15,7 +15,9 @@ def migrate(value):
     preferences = defaults() | value
     shortcuts = preferences['shortcuts']
     if isinstance(shortcuts, dict):
-        preferences['shortcuts'] = {key: enabled for key, enabled in shortcuts.items() if key not in ('javis','manyfold')}
+        preferences['shortcuts'] = {'insights': True} | {
+            key: enabled for key, enabled in shortcuts.items() if key not in ('javis','manyfold')
+        }
     return validate(preferences)
 
 def validate(value):

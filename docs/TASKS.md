@@ -67,6 +67,14 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-061 | Release 6.1 · Limpeza: containers de teste, imagens, cache de build, sobras do Manyfold, Samba, Javis e Fitness, e journal | Média | OpenAI Codex | AUR-055 | Concluída |
 | AUR-062 | Release 6.1 · Padronizar a operação: OpenCloud e HA no Compose principal, tags de imagem pela versão e correções só pelo `deploy.sh` | Média | OpenAI Codex | AUR-053 | Concluída |
 | AUR-063 | Release 6.1 · Fechamento: diagnóstico comparativo, documentação e release `aurora-6.1.0` | Alta | OpenAI Codex | AUR-055 a AUR-062 e autorização do usuário | Concluída |
+| AUR-064 | Release 6.2 · Insights: decisões, conferência dos campos da API pessoal Garmin e regras de cálculo | Alta | OpenAI Codex | AUR-061 e AUR-062 (6.1.1) | Concluída |
+| AUR-065 | Release 6.2 · Insights: agregação somente leitura do Wrapped no servidor, sem dados de lugar, nome ou horário | Alta | OpenAI Codex | AUR-064 | Concluída |
+| AUR-066 | Release 6.2 · Insights: página e ícone no Mirror para todas as contas, com os slides do Wrapped 2026 | Alta | OpenAI Codex | AUR-065 | Concluída |
+| AUR-067 | Release 6.2 · Insights: PNG 1080×1920 de cada slide e lista do que conferir no Garmin Connect | Média | OpenAI Codex | AUR-066 | Concluída |
+| AUR-068 | Release 6.2 · Fechamento: documentação, testes, implantação e release `aurora-6.2.0` | Alta | OpenAI Codex | AUR-064 a AUR-067, AUR-069 a AUR-071 e autorização do usuário | Em andamento |
+| AUR-069 | Release 6.2 · Insights: seletor de período Semana / Mês atual / Ano, com as métricas adaptadas a cada período | Alta | OpenAI Codex | AUR-065 e AUR-066 | Concluída |
+| AUR-070 | Release 6.2 · Insights: peso corporal registrado no openGym, somente leitura, em todos os períodos | Alta | OpenAI Codex | AUR-065 e AUR-069 | Concluída |
+| AUR-071 | Release 6.2 · Insights: trilha sonora vinda do OpenCloud, uma música por mês e uma do ano | Média | OpenAI Codex | AUR-066, AUR-069 e as músicas no OpenCloud | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -954,3 +962,282 @@ Com D6 = sem tela:
 Rodar o diagnóstico de novo, comparar com a tabela acima e publicar a release `aurora-6.1.0`, com o que foi feito, o que ficou por decisão do usuário e os limites.
 
 **Concluída em 14/12/2026.** O inventário final confirmou a meta de disco, e o instalador dos projetos separados passou nas simulações de produção. A [release 6.1.0](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.1.0) foi publicada após a CI de `79c79dc`. A revisão de itens preservados da AUR-061 e a migração das tags antigas da AUR-062 seguem em aberto.
+
+## Release 6.2 — Insights: página de relatórios de treino, começando pelo Wrapped 2026 (AUR-064 a AUR-068)
+
+**Pedido do usuário (14/12/2026).** Criar no Aurora LAB uma página de relatórios de treino chamada **Insights**. O ícone fica **aberto e visível para todos** na página do Mirror. O primeiro relatório é o **"Wrapped" de treino de 2026**: uma retrospectiva do ano em slides, com os dados reais do Garmin.
+
+**Adaptação ao Aurora, registrada pelo Claude Code.** O prompt original foi escrito para um script no computador do usuário, lendo a chave do cofre do Windows ou do Mac e gerando um `wrapped.html` numa pasta. No Aurora LAB, a chave da **API pessoal oficial do Garmin** já fica no servidor, guardada pelo conector `opengym-garmin` ([GARMIN.md](GARMIN.md)). Por isso:
+- a chave é lida **só pelo conector, no servidor**, em memória, e nunca aparece em log, resposta, página, chat ou arquivo gerado;
+- ninguém pede, cola ou cria chave;
+- se a conta não tiver chave conectada, a página diz isso e aponta para `/garmin/`;
+- é só leitura: nada muda na conta Garmin nem no openGym.
+
+**Versão:** 6.2.0, tag `aurora-6.2.0`, conforme o [VERSOES.md](VERSOES.md).
+
+### Regras do relatório (vindas do prompt do usuário)
+
+1. **Só dados que existem na conta.** Se faltar um dado, o slide sai. Nada de estimativa, média preenchida ou valor de exemplo.
+2. **Métricas:**
+   - **Horas no ano:** soma do **tempo em movimento** (`movingDuration`) de todas as atividades. Se o campo não existir numa atividade, ela não entra nas horas, e a página avisa quantas ficaram de fora.
+   - **Número de atividades:** total no período.
+   - **Quilômetros por esporte:** corrida, pedal (inclui o virtual, como Zwift, dito no slide) e natação. O esporte com mais km é o número grande e os outros aparecem menores embaixo. Atividades sem distância entram só nas horas e no total.
+   - **Mês mais forte:** o mês com mais horas.
+   - **Atividade mais longa:** a de maior tempo em movimento, mostrando só o esporte, a duração e a data. **Sem o nome nem a descrição.**
+   - **Maior sequência de dias seguidos:** dias com pelo menos uma atividade de qualquer tipo, pela data local.
+   - **Média de sono:** média das noites com dado de sono no período.
+   - **Body Battery:** métrica definida na decisão D9.
+3. **Período:** se o ano não acabou, mostrar "1º de janeiro a <hoje>". Se a primeira atividade for depois de janeiro, informar a data dela no último slide.
+4. **Formato:** durações sempre como "X h YY min". **Fonte e período** embaixo de cada número (por exemplo, "Garmin · API pessoal · 01/01 a 14/12/2026").
+5. **Privacidade:** nada de nome ou descrição de atividade, cidade, mapa, rua, coordenada ou horário do dia. Só datas, totais, esportes e durações.
+6. **Sem conselhos de treino.** A página só mostra o que foi feito.
+7. **Slides:** de 6 a 8 verticais (9:16), um número grande por slide com uma frase curta embaixo. O último slide é o resumo do ano numa tela só.
+8. **Visual no estilo dos resumos de fim de ano** (Spotify Wrapped):
+   - cada slide com fundo chapado de cor forte (verde-limão, rosa, laranja, roxo, azul);
+   - formas geométricas grandes;
+   - letra sem serifa bem grossa e números gigantes;
+   - passa com toque, deslize ou seta;
+   - respeita `prefers-reduced-motion`.
+
+### Regra geral: o Insights muda conforme o usuário logado
+
+**Pedido do usuário (14/12/2026).** Os insights mudam de acordo com o usuário logado. Esta regra vale para as AUR-065 a AUR-071 e entra no aceite de cada uma.
+
+1. **Identidade.** O servidor decide de quem são os dados pela sessão do login único (o usuário autenticado no Mirror), nunca por parâmetro na URL, campo do formulário ou valor guardado no navegador. Não existe `?usuario=` nem forma de pedir os dados de outra pessoa.
+2. **O que é de cada usuário:**
+   - as atividades, o sono e o Body Battery da **chave Garmin dele**;
+   - o **peso do perfil openGym dele** (mapeamento identidade → perfil openGym da 5.9.1);
+   - o cache dos agregados, separado por usuário e período;
+   - a preferência de som e de "incluir peso nas imagens".
+3. **O que é comum a todos:** o ícone, a página, o visual e a biblioteca de trilhas do OpenCloud.
+4. **Contas sem Garmin próprio** (tablet e Família, ou quem ainda não conectou o Garmin). Pela D8, elas veem o **Insights da família**: os dados de todos os usuários com Garmin conectado, **somados**.
+   - **Quem entra na soma:** todo usuário com chave Garmin conectada. Cada um pode sair dela pela opção "Não incluir meus dados no total da família", na página `/garmin/`. A opção fica ligada por padrão, por decisão do usuário.
+   - **Como cada métrica vira família:**
+
+     | Métrica | Na família |
+     | --- | --- |
+     | horas, número de atividades e km por esporte | a soma de todos |
+     | período mais forte | calculado sobre as horas somadas |
+     | atividade mais longa | a maior entre todos: só o esporte, a duração e a data, **sem dizer de quem** |
+     | maior sequência | dias seguidos em que **alguém** da família treinou |
+     | sono médio e Body Battery (D9) | média das noites e dos dias de todos os que têm o dado |
+     | peso | **não aparece** (somar peso não faz sentido e é dado de saúde individual) |
+
+   - **Textos:** o título vira "A família em 2026", "A semana da família" e assim por diante. Embaixo de cada número aparece "Soma de N pessoas", **sem nomes**.
+   - **Uma pessoa só:** se só um usuário estiver na soma, a página mostra o aviso "Ainda não há dados suficientes para o total da família", com o link para `/garmin/`, porque o "total" seria o relatório dessa pessoa.
+   - **Sem ninguém:** sem nenhum usuário na soma, aparece o aviso "conecte seu Garmin".
+   - **Contas com Garmin próprio** continuam vendo só os próprios dados, nunca a soma.
+   - **Cache:** o da família é separado e guarda só agregados. Ninguém vê os dados individuais de outra pessoa por esse caminho.
+5. **Troca de usuário no mesmo aparelho** (por exemplo, o tablet do Mirror):
+   - ao sair ou trocar de conta, a página descarta na hora os dados que estão na tela e na memória;
+   - as respostas de `/api/insights/*` saem com `Cache-Control: private, no-store` e `Vary: Cookie`;
+   - o service worker do PWA **não** guarda nada de `/api/insights/` nem as imagens geradas;
+   - as preferências locais usam uma chave por usuário (um hash da identidade, nunca o e-mail em texto);
+   - PNGs já gerados não ficam guardados na página depois da troca.
+6. **Testes:**
+   - dois usuários sintéticos com dados diferentes, que veem cada um só os seus em Semana, Mês e Ano;
+   - troca de usuário na mesma aba, sem sobra de número do anterior;
+   - tentativa de forçar outro usuário pela URL ou pelo cabeçalho, que é ignorada;
+   - cache do servidor separado por usuário;
+   - service worker sem resposta de `/api/insights/` guardada;
+   - conta de tablet vendo a soma da família, sem nomes e sem peso;
+   - soma com uma pessoa só, que mostra o aviso e não os dados;
+   - usuário que saiu da soma, que não entra no total.
+
+### AUR-064 — Decisões e conferência dos campos
+
+**Decisões do usuário: respondidas em 14/12/2026.**
+- **D8:** contas sem Garmin veem o Insights de todo mundo somado (regra geral, item 4).
+- **D9:** a média do maior valor do dia.
+- **D10:** o seletor com os anos que têm dados.
+
+| ID | Decisão | Opções | Recomendação |
+| --- | --- | --- | --- |
+| D8 | O que contas sem Garmin próprio (tablet e Família) veem ao abrir Insights | (a) aviso "conecte seu Garmin", com link; (b) escolher uma pessoa da família que **autorizou** compartilhar o Wrapped; (c) nada além do ícone | **Escolhida:** soma de todos os usuários com Garmin, sem nomes e sem peso (regra geral, item 4) |
+| D9 | Qual número de Body Battery mostrar | (a) média do **maior valor do dia**; (b) média da **carga recebida** (charged) por dia; (c) maior valor do ano | **Escolhida: (a)**. A frase explica a métrica |
+| D10 | Anos disponíveis | (a) só o ano corrente; (b) seletor de ano com os anos que têm dados | **Escolhida: (b)**, com o ano corrente como padrão. O título de cada relatório é "Wrapped <ano>" |
+
+**Conferência na conta real**, só leitura, sem gravar resposta bruta, registrando no HANDOFF apenas nomes de campos e contagens:
+1. Atividades de 2026: confirmar `movingDuration`, `duration`, `distance`, `activityType.typeKey` e a data local. Listar os `typeKey` reais para mapear corrida, pedal (incluindo `virtual_ride` e indoor) e natação (piscina e águas abertas).
+2. Sono: o endpoint oficial de resumos diários (`/sleep-service/sleep/dailySleepSummariesByDate`, até 31 dias por chamada) e o campo da duração total.
+3. Body Battery: o endpoint de relatório diário (`/wellness-service/wellness/bodyBattery/reports/daily`, até 31 dias por chamada) e os campos da métrica escolhida em D9.
+4. Confirmar os limites de página e de período e o comportamento com erro. Lembrar que o conector usa páginas de 25 e no máximo 1.000 atividades por consulta. Se o ano passar disso, paginar com segurança, sem relatório parcial marcado como completo.
+
+**Aceite.** Tabela no HANDOFF com o campo, o endpoint e a disponibilidade de cada métrica, e as decisões D8, D9 e D10 respondidas.
+
+**Conferência concluída em 14/12/2026.** O HANDOFF registra os campos e a disponibilidade de atividades, Body Battery e sono. Em sono, o segundo diagnóstico confirmou as chaves `calendarDate` e `sleepTimeSeconds` em 31 registros. A consulta inicial teve zero valores não nulos nesses campos; a agregação tratará essa condição como ausência de dados.
+
+### AUR-065 — Agregação no servidor
+
+1. Novo endpoint somente leitura no conector `opengym-garmin` (ou num serviço `insights` próprio, se for mais limpo, com justificativa), protegido pelo login único. O mapeamento identidade → perfil openGym → chave Garmin é o mesmo da 5.9.1.
+   - Rota sugerida: `GET /api/insights/wrapped?year=2026`.
+   - Cada conta só vê o próprio relatório. A conta de tablet segue a D8.
+2. A resposta tem **só agregados**: totais, por mês, por esporte, a sequência, a atividade mais longa (esporte, duração e data), o sono, o Body Battery, o período, a data da primeira atividade, a fonte e a lista do que conferir. Nenhum nome, descrição, local, coordenada ou horário.
+3. Cache por usuário e ano de no máximo 1 hora, só com os agregados, em `data/garmin/<hash>/insights/`. O botão "Atualizar" respeita o cache mínimo. Os dados brutos não são guardados.
+4. **Erros:** sem chave, chave expirada (validade de até 1 ano), limite da API ou período incompleto. A resposta diz qual slide ficou sem dado, sem inventar valor.
+5. **Testes com dados sintéticos:**
+   - soma de `movingDuration`;
+   - mês mais forte com empate (o critério de desempate fica documentado);
+   - atividade mais longa;
+   - sequência atravessando a troca de mês e de ano;
+   - fuso de São Paulo;
+   - pedal virtual contado no pedal;
+   - atividade sem distância;
+   - sono e Body Battery ausentes, que fazem o slide sair;
+   - primeira atividade depois de janeiro;
+   - ano corrente "até hoje";
+   - formatação "X h YY min";
+   - confirmação de que a resposta não contém nenhum campo de nome, descrição, local ou horário;
+   - confirmação de que a chave nunca aparece em log nem na resposta.
+
+**Aceite.** Testes verdes na CI. Uma chamada real, feita pelo usuário, devolve só agregados.
+
+**Implementação no DEV:** rota `/auth/insights/wrapped`, cache privado e soma familiar com exclusão voluntária em `/garmin/`. A suíte local passou; faltam CI e a validação real da rota instalada.
+
+### AUR-066 — Página Insights e ícone no Mirror
+
+1. **Ícone "Insights"** na barra de aplicativos do Mirror (`MMM-Aurora.js`), **visível para todas as contas**, inclusive tablet e Família, e sem permissão especial. Se a configuração tiver o atalho, ele vem ligado por padrão (incluir `insights` em `SHORTCUTS`/`DEFAULTS` do `settings.py`, com migração que não quebre preferências salvas). Ícone SVG no padrão da AUR-017.
+2. **Página** em `/mirror/insights` (ou rota equivalente atrás do login único). Começa com a lista de relatórios, hoje só o "Wrapped 2026", e o seletor de ano da D10. A estrutura fica pronta para relatórios futuros.
+3. **Slides do Wrapped**, seguindo as regras 1 a 8:
+   - formato 9:16 centralizado no celular e no tablet;
+   - toque, deslize, setas do teclado e botões visíveis;
+   - indicador de posição;
+   - foco de teclado;
+   - leitura por leitor de tela, com cada número tendo um texto alternativo completo.
+4. **Estados:** carregando, sem Garmin conectado (com link para `/garmin/`), sem atividades no ano, API indisponível e slides omitidos por falta de dado (a página não mostra buracos).
+5. **Testes:** conferência visual no Chrome headless com dados sintéticos, a 390×844 e a 1024×768, nos temas claro e escuro, mais a navegação por teclado e por toque simulado.
+
+**Aceite.** Ícone visível para uma conta comum e para a de tablet. Slides passam com toque e seta. Nenhum slide com valor inventado.
+
+### AUR-067 — PNGs e conferência
+
+1. **"Baixar slides":** gera no navegador **um PNG por slide em 1080×1920**, pronto para os stories. Usar canvas, sem serviço externo e sem enviar a imagem a lugar nenhum. Nomes de arquivo `wrapped-2026-01.png`, `wrapped-2026-02.png` e assim por diante. Opção de baixar todos de uma vez, em zip montado no próprio navegador, se não precisar de dependência pesada.
+2. Os PNGs têm o mesmo conteúdo da tela, incluindo fonte e período, sem nenhum dado além do que o slide mostra.
+3. **"Conferir no Garmin Connect":** painel no último slide (ou ao lado) listando quais números o usuário confere e onde, por exemplo:
+   - total de atividades e horas em *Relatórios → Atividades*;
+   - km por esporte;
+   - sono médio em *Sono*;
+   - Body Battery.
+   Cada item diz a métrica exata usada.
+4. **Testes:** o PNG tem 1080×1920, o texto cabe sem corte nos maiores números e a cor de fundo é a do slide.
+
+**Aceite.** O usuário baixa os PNGs no celular e posta um de teste nos stories, sem corte.
+
+### AUR-069 — Períodos: Semana, Mês atual e Ano
+
+**Pedido do usuário (14/12/2026).** Dentro do Insights, escolher o período: **Semana**, **Mês atual** ou **Ano**.
+
+1. **Seletor fixo no topo do Insights**, com três botões: `Semana`, `Mês atual` e `Ano`. Ano é o padrão. A escolha fica na URL (`?periodo=semana|mes|ano`), para o link abrir no mesmo período. Acessível por teclado e com o estado marcado (`aria-pressed`).
+2. **Definição dos períodos**, no fuso de São Paulo:
+
+   | Período | De | Até |
+   | --- | --- | --- |
+   | Semana | segunda-feira da semana atual | hoje |
+   | Mês atual | dia 1 do mês atual | hoje |
+   | Ano | 1º de janeiro | hoje, ou 31/12 se o ano já acabou |
+
+   O seletor de anos da D10 vale só para "Ano". Semana e mês são sempre os atuais nesta versão.
+3. **Métricas por período.** Mesmas regras de cálculo, privacidade e formato da AUR-065, aplicadas ao intervalo escolhido:
+
+   | Métrica | Semana | Mês atual | Ano |
+   | --- | --- | --- | --- |
+   | Horas (tempo em movimento) | sim | sim | sim |
+   | Número de atividades | sim | sim | sim |
+   | Km por esporte | sim | sim | sim |
+   | Período mais forte | **dia** com mais horas | **semana** com mais horas (segunda a domingo, cortada no mês) | **mês** com mais horas |
+   | Atividade mais longa | sim | sim | sim |
+   | Maior sequência de dias seguidos | sim | sim | sim |
+   | Sono médio | sim | sim | sim |
+   | Body Battery (métrica da D9) | sim | sim | sim |
+   | Peso (AUR-070) | sim | sim | sim |
+
+   Na semana, o slide "dia mais forte" só aparece se houver pelo menos dois dias com atividade; com um dia só, ele sai (o número seria o mesmo da atividade mais longa).
+4. **Textos.** O título muda com o período: "Sua semana", "Seu mês de dezembro", "Seu 2026". Fonte e período embaixo de cada número, por exemplo "Garmin · API pessoal · 14/12 a 14/12/2026". O slide-resumo final vale para os três.
+5. **Cache e API.** `GET /api/insights/wrapped?periodo=semana|mes|ano&year=2026`. Cache por usuário e período de no máximo 1 hora. Sono e Body Battery respeitam o limite de 31 dias por chamada (a semana e o mês cabem numa só).
+6. **PNGs (AUR-067).** Funcionam nos três períodos, com o período no nome: `insights-semana-2026-12-14-01.png`, `insights-mes-2026-12-01.png`, `wrapped-2026-01.png`.
+7. **Testes sintéticos:** semana começando no domingo e na segunda, virada de mês no meio da semana, semana que atravessa o ano, mês com uma só atividade, período sem nenhuma atividade (estado vazio, sem slides inventados) e o "período mais forte" correto em cada um.
+
+**Aceite.** Os três botões trocam os slides sem recarregar a página, os totais da semana e do mês batem com o Garmin Connect, e o link com `?periodo=` abre no período certo.
+
+### AUR-070 — Peso corporal do openGym
+
+**Pedido do usuário (14/12/2026).** Mostrar no Insights o peso registrado no openGym.
+
+**Onde está o dado.** O estado do perfil openGym tem a lista `bodyweight` e a unidade `unit` (`kg` ou `lb`). O conector Garmin já lê esse estado pela API do openGym, sem alterá-lo (os testes `test_garmin.py` e `test_auto_sync.py` conferem que `bodyweight` fica intacto). O Insights usa a mesma leitura, **somente leitura**, com o mesmo mapeamento identidade → perfil openGym da 5.9.1.
+
+1. **Conferir o formato real** dos registros de `bodyweight` (campo do peso, como `w`, e campo da data) e registrar no HANDOFF só os nomes dos campos, sem valores. Registros sem data válida ou com peso não numérico, zero ou negativo ficam de fora e são contados num aviso.
+2. **Slide "Peso"** em cada período (Semana, Mês atual, Ano):
+   - número grande: o **último peso registrado no período**, na unidade do openGym, com uma casa decimal (por exemplo "82,4 kg");
+   - embaixo, menor: a **variação no período**, último menos primeiro registro do período (por exemplo "−1,6 kg desde 02/12"), e o **número de registros**;
+   - no Ano: uma linha simples do peso mês a mês, só com os meses que têm registro (sem ligar pontos inventados entre meses vazios);
+   - fonte e período embaixo: "openGym · peso registrado · 01/12 a 14/12/2026".
+3. **Regras.** Nada de meta, IMC, faixa "ideal", comentário ou conselho. Só o que foi registrado. Sem registro no período, o slide sai. Com um só registro, mostra o número e diz "1 registro no período", sem variação. Quando o peso veio de importação Garmin (RELEASE-45), ele conta como qualquer outro registro do openGym.
+4. **Slide-resumo.** Entra uma linha com o último peso e a variação, se houver.
+5. **Conferir.** A lista de conferência (AUR-067) ganha o item "Peso: openGym → Peso corporal".
+6. **Privacidade.** O peso é dado de saúde. Ele segue a mesma regra dos demais: cada conta vê só o próprio, e a conta de tablet ou Família segue a D8. O PNG do slide de peso só é gerado se o usuário marcar "incluir peso nas imagens", desmarcado por padrão.
+7. **Testes sintéticos:** kg e lb, um registro só, nenhum registro, registros fora de ordem, dois registros no mesmo dia (vale o último gravado), dados inválidos ignorados, e confirmação de que o estado do openGym fica igual depois da leitura.
+
+**Aceite.** O slide de peso aparece em Semana, Mês e Ano quando há registro, os números batem com o openGym, e nenhum dado é gravado no openGym.
+
+### AUR-071 — Trilha sonora do OpenCloud
+
+**Pedido do usuário (14/12/2026).** O usuário vai subir no OpenCloud uma biblioteca de **13 músicas**, cada uma com o nome do mês e o ano no final (por exemplo `Janeiro 2026`), para servir de trilha sonora do Insights.
+
+**Decisão do usuário: respondida em 14/12/2026.** D11 = (a). A 13ª faixa é a do ano inteiro (nome `2026` ou `Ano 2026`), e a pasta é `Aurora / Insights / Trilhas`.
+
+| ID | Decisão | Opções | Recomendação |
+| --- | --- | --- | --- |
+| D11 | O que é a 13ª música e a pasta onde ficam | (a) uma faixa do ano inteiro, por exemplo `2026` ou `Ano 2026`, tocada no período Ano; (b) dezembro do ano anterior ou janeiro do seguinte | **(a)**. A pasta sugerida é `Aurora / Insights / Trilhas` |
+
+1. **Origem, somente leitura.** O Insights lê só a pasta combinada no OpenCloud, por WebDAV, com um **token de aplicativo** criado pelo usuário só para isso.
+   - O token fica em `secrets/` (por exemplo `secrets/opencloud_insights_token`), montado como segredo do Docker.
+   - Nunca aparece em log, resposta, página ou chat. O Codex não lê nem imprime o valor.
+   - Nada é gravado, renomeado ou apagado no OpenCloud.
+2. **Cópia local controlada.** Um job (na subida e a cada 6 horas) lista a pasta e copia as faixas para `data/insights/trilhas/`, conferindo o tamanho e o SHA-256. Só troca uma faixa quando a cópia nova estiver completa.
+   - Formatos aceitos: `mp3`, `m4a`/`aac` e `ogg`/`opus`. Outros ficam de fora com aviso.
+   - Limite de 30 MB por faixa e 300 MB no total. Arquivo acima disso é ignorado com aviso.
+   - Se o OpenCloud estiver fora do ar, continua usando a cópia anterior.
+3. **Correspondência pelo nome, sem depender de maiúsculas, acentos ou extensão:**
+
+   | Nome do arquivo | Usada em |
+   | --- | --- |
+   | `Janeiro 2026` a `Dezembro 2026` (com `Março` ou `Marco`) | período **Mês atual** daquele mês e período **Semana** cuja segunda-feira cai naquele mês |
+   | faixa do ano, conforme a D11 | período **Ano** daquele ano |
+
+   Sem faixa para o período, o Insights abre **sem música**, sem trocar por outra faixa. Nomes repetidos ou fora do padrão aparecem num aviso na tela de status, sem quebrar a página.
+4. **Reprodução na página.**
+   - Os navegadores bloqueiam áudio automático. A música começa no **primeiro toque** ("Tocar com música") ou no botão de som, e nunca sozinha.
+   - O botão de som fica sempre visível no canto, com estado claro (tocando ou mudo) e `aria-label`.
+   - A preferência (com ou sem som) fica salva por pessoa no navegador, com `try/catch`.
+   - A faixa toca em loop, com entrada e saída suaves (cerca de 1 s) ao abrir, trocar de período e sair.
+   - Ao trocar de período, troca de faixa. Ao passar slides, a música continua.
+   - Pausa quando a aba fica em segundo plano e volta ao retornar.
+   - No Mirror, o volume começa em 60%.
+5. **Entrega do áudio.** Rota `GET /api/insights/trilha?periodo=…` atrás do login único, com suporte a `Range` (para o celular avançar e voltar), `Cache-Control` privado e tipo MIME correto. A rota não revela caminho nem nome de arquivo do OpenCloud, só a faixa do período.
+6. **PNGs.** Imagem não tem som, então a AUR-067 não muda. Um vídeo dos slides com a trilha fica fora desta versão e pode virar uma task futura.
+7. **Direitos.** As faixas são do usuário, para uso pessoal no Aurora. A página não publica nem compartilha áudio fora do login.
+8. **Testes sintéticos** (com arquivos de áudio curtos gerados no teste):
+   - correspondência dos 12 meses e do ano, com e sem acento;
+   - faixa ausente, que deixa a página sem som;
+   - formato não aceito e arquivo grande demais;
+   - OpenCloud fora do ar, que mantém a cópia anterior;
+   - `Range` devolvendo 206;
+   - token ausente da resposta e do log;
+   - nenhuma gravação no OpenCloud (só `PROPFIND` e `GET` no WebDAV).
+
+**Aceite.**
+- O usuário sobe as 13 faixas.
+- Em até 6 horas, ou com o botão "Atualizar trilhas", o Insights toca a faixa do mês em Semana e Mês atual e a do ano em Ano, só depois do primeiro toque.
+- O botão de som silencia na hora.
+
+### AUR-068 — Fechamento da 6.2
+
+1. **Documentação:** `docs/INSIGHTS.md` com as métricas, as fontes, a privacidade e o que conferir, mais README, GARMIN.md, MAGICMIRROR.md, CHANGELOG, `docs/releases/RELEASE-6.2.md` e o cache do PWA.
+2. **Implantação por pacote** (`deploy.sh --package`), com o segredo do token do OpenCloud criado pelo usuário antes, de `opengym-garmin` (ou `insights`), `mirror-api` e `magicmirror`, com backup antes, tags `6.2.0` e retorno automático.
+3. **Validação do usuário em produção:**
+   - abre Insights pelo Mirror e passa todos os slides em Semana, Mês atual e Ano;
+   - confere o slide de peso com o openGym;
+   - ouve a trilha do mês e a do ano, depois do primeiro toque;
+   - baixa os PNGs;
+   - confere no Garmin Connect os números da lista e confirma que batem.
+4. Publicar a release `aurora-6.2.0`.

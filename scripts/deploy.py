@@ -147,7 +147,7 @@ def deploy(root, names, version, dry_run):
     print(f'- Imagens de retorno: {rollback}.')
 
 
-def package_files(root, package, checksum, version, new_file=None):
+def package_files(root, package, checksum, version, new_file=None, new_files=()):
     manifest = (package / 'SHA256SUMS').read_bytes()
     if hashlib.sha256(manifest).hexdigest() != checksum:
         raise RuntimeError('SHA-256 do manifesto divergiu.')
@@ -165,7 +165,7 @@ def package_files(root, package, checksum, version, new_file=None):
                 or (hidden and name != 'docker/server/garmin/.dockerignore')):
             raise ValueError(f'Caminho não permitido no pacote: {name}')
         source, target = package / path, root / path
-        valid_target = (not target.exists() if path == new_file
+        valid_target = (not target.exists() if path == new_file or path in new_files
                         else target.is_file() and target.stat().st_nlink == 1)
         if (path in files or source.resolve() != source or not source.is_file()
                 or target.resolve() != target or not valid_target):
@@ -361,9 +361,10 @@ def deploy_separate_project(root, name, version, dry_run, package, checksum):
 
 
 def deploy_package(root, names, version, dry_run, package, checksum):
-    wrapped = Path('docker/server/garmin/wrapped.py')
-    new_file = wrapped if 'opengym-garmin' in names and not (root / wrapped).exists() else None
-    files = package_files(root, package, checksum, version, new_file=new_file)
+    additions = {'opengym-garmin': Path('docker/server/garmin/wrapped.py'),
+                 'mirror-api': Path('docker/server/mirror/soundtrack.py')}
+    new_files = {path for service, path in additions.items() if service in names and not (root / path).exists()}
+    files = package_files(root, package, checksum, version, new_files=new_files)
     services = compose_services()
     migrate_monitor = 'monitor' in names and not services.get('monitor', {}).get('image')
     images = running_images(services, names, allow_legacy_monitor=migrate_monitor)
@@ -388,7 +389,7 @@ def deploy_package(root, names, version, dry_run, package, checksum):
         run('docker', 'tag', image, alias)
         rollback[tag] = alias
     (saved / 'images.json').write_text(json.dumps(rollback), encoding='utf-8')
-    for path in files.keys() - {new_file}:
+    for path in files.keys() - new_files:
         target = saved / 'files' / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(root / path, target)
@@ -402,8 +403,19 @@ def deploy_package(root, names, version, dry_run, package, checksum):
         if {key: value for key, value in candidate.items() if key not in names} != {
                 key: value for key, value in services.items() if key not in names}:
             raise RuntimeError('O pacote altera a configuração de serviços fora da seleção.')
-        if data_paths(root, candidate, names) != paths:
-            raise RuntimeError('O pacote alterou os caminhos de dados dos serviços selecionados.')
+        candidate_paths = data_paths(root, candidate, names)
+        if candidate_paths != paths:
+            soundtrack_cache = root / 'data' / 'insights'
+            volumes = candidate.get('mirror-api', {}).get('volumes', [])
+            adds_empty_cache = (
+                'mirror-api' in names and set(candidate_paths) == set(paths) | {soundtrack_cache}
+                and not any(soundtrack_cache.iterdir())
+                and any(volume.get('source') == str(soundtrack_cache) and volume.get('target') == '/data/insights'
+                        for volume in volumes)
+            )
+            if not adds_empty_cache:
+                raise RuntimeError('O pacote alterou os caminhos de dados dos serviços selecionados.')
+            paths = candidate_paths
         if migrate_monitor and (not candidate['monitor'].get('image') or
                                 not candidate['monitor'].get('healthcheck', {}).get('test')):
             raise RuntimeError('A migração do Monitor exige tag explícita e healthcheck no pacote.')
@@ -430,7 +442,7 @@ def deploy_package(root, names, version, dry_run, package, checksum):
                 path.rename(saved / f'{path.name}-migrated')
                 restored.rename(path)
         for path in files:
-            if path == new_file:
+            if path in new_files:
                 (root / path).unlink(missing_ok=True)
             else:
                 (root / path).write_bytes((saved / 'files' / path).read_bytes())

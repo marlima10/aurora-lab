@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -54,13 +55,72 @@ def duration_label(seconds):
     return f'{hours} h {minutes:02d} min'
 
 
+def body_weight(state, first, last, annual=False):
+    unit = state.get('unit')
+    records = state.get('bodyweight')
+    if unit not in ('kg', 'lb') or not isinstance(records, list):
+        return {'status': 'unavailable'}
+
+    by_day = {}
+    invalid = 0
+    for record in records:
+        if not isinstance(record, dict):
+            invalid += 1
+            continue
+        raw_day, weight = record.get('d'), record.get('w')
+        day = day_in(raw_day, dt.date.min, dt.date.max)
+        if day is None or day.isoformat() != raw_day:
+            invalid += 1
+            continue
+        if not first <= day <= last:
+            continue
+        if type(weight) not in (int, float) or not 0 < weight < math.inf:
+            invalid += 1
+            continue
+        stamp = record.get('t')
+        stamp = stamp if type(stamp) in (int, float) and 0 < stamp < math.inf else 0
+        if day not in by_day or stamp >= by_day[day][0]:
+            by_day[day] = (stamp, weight)
+
+    if not by_day:
+        return {'status': 'empty', 'invalid_count': invalid}
+    days = sorted(by_day)
+    earliest, latest = by_day[days[0]][1], by_day[days[-1]][1]
+    result = {'status': 'available', 'unit': unit, 'count': len(days),
+              'invalid_count': invalid, 'latest': round(latest, 1)}
+    if len(days) > 1:
+        result.update(change=round(latest - earliest, 1), first_date=days[0].isoformat())
+    if annual:
+        months = {}
+        for day in days:
+            months[day.isoformat()[:7]] = round(by_day[day][1], 1)
+        result['months'] = [{'month': month, 'weight': value} for month, value in months.items()]
+    return result
+
+
 def metric_error(error):
     if error.http_status in (401, 403):
         return 'credencial_recusada'
     return 'limite_da_api' if error.http_status == 429 else 'dados_indisponiveis'
 
 
-def activities(client, first, last, year_start):
+def period_dates(period, year, today):
+    if period == 'semana':
+        return today - dt.timedelta(days=today.weekday()), today
+    if period == 'mes':
+        return today.replace(day=1), today
+    return dt.date(year, 1, 1), min(today, dt.date(year, 12, 31))
+
+
+def activity_bucket(day, first, period):
+    if period == 'semana':
+        return day.isoformat()
+    if period == 'mes':
+        return max(first, day - dt.timedelta(days=day.weekday())).isoformat()
+    return day.isoformat()[:7]
+
+
+def activities(client, first, last, year_start, period='ano'):
     result = {'count': 0, 'seconds': 0, 'missing_moving': 0, 'months': {},
               'meters': {}, 'days': [], 'longest': None, 'error': None}
     seen = set()
@@ -90,7 +150,7 @@ def activities(client, first, last, year_start):
                     result['missing_moving'] += 1
                     continue
                 result['seconds'] += moving
-                months[day.isoformat()[:7]] += moving
+                months[activity_bucket(day, first, period)] += moving
                 longest = result['longest']
                 if moving > 0 and (longest is None or (-moving, day.isoformat(), sport) <
                                    (-longest['seconds'], longest['date'], longest['sport'])):
@@ -138,9 +198,9 @@ def daily(query, first, last, date_field, read):
     return {'count': len(samples), 'sum': sum(samples.values()), 'error': None}
 
 
-def collect(client, first, last):
-    result = activities(client, first, last, first)
-    if not result['error'] and first.isoformat() in result['days'] and first.year > 1900:
+def collect(client, first, last, period='ano'):
+    result = activities(client, first, last, first, period)
+    if period == 'ano' and not result['error'] and first.isoformat() in result['days'] and first.year > 1900:
         previous = activities(client, dt.date(first.year - 1, 1, 1), first - dt.timedelta(days=1),
                               dt.date(first.year - 1, 1, 1))
         if previous['error']:
@@ -158,7 +218,7 @@ def collect(client, first, last):
     }
 
 
-def render(reports, first, last, family=False):
+def render(reports, first, last, family=False, period='ano'):
     result = {'source': SOURCE, 'period': {'start': first.isoformat(), 'end': last.isoformat()},
               'scope': 'family' if family else 'individual', 'contributors': len(reports),
               'unavailable': {}, 'check_in_garmin': []}
@@ -194,6 +254,17 @@ def render(reports, first, last, family=False):
                       sports=[{'sport': key, 'kilometers': round(value / 1000, 2)}
                               for key, value in sorted(meters.items(), key=lambda item: (-item[1], item[0]))],
                       longest=longest | {'duration_label': duration_label(longest['seconds'])} if longest else None)
+        if period != 'ano':
+            strongest = result.pop('strongest_month')
+            result.pop('months')
+            if strongest and (period == 'mes' or len(dates) >= 2):
+                start = dt.date.fromisoformat(strongest)
+                monday = start - dt.timedelta(days=start.weekday())
+                end = start if period == 'semana' else min(last, monday + dt.timedelta(days=6))
+                result['strongest_period'] = {
+                    'start': strongest, 'end': end.isoformat(),
+                    'moving_label': duration_label(months[strongest]),
+                }
         if any(row.get('streak_error') for row in rows):
             result['longest_streak_days'] = None
             result['unavailable']['streak'] = 'periodo_incompleto'
@@ -222,11 +293,14 @@ class Wrapped:
         self.lock = threading.Lock()
         self.pending = set()
 
-    def cached(self, directory, first, last):
+    def cached(self, directory, first, last, period='ano'):
         credential = directory / 'personal-api.json'
         stamp = credential.stat().st_mtime_ns
         cache = directory / 'insights' / f'{first.year}.json'
         marker = [stamp, last.isoformat()]
+        if period != 'ano':
+            cache = cache.with_name(f'{period}.json')
+            marker.append(first.isoformat())
         with self.lock:
             try:
                 data = json.loads(cache.read_text())
@@ -236,14 +310,14 @@ class Wrapped:
                 pass
             if cache not in self.pending and len(self.pending) < 8:
                 self.pending.add(cache)
-                self.worker.submit(self.refresh, credential, marker, cache, first, last)
+                self.worker.submit(self.refresh, credential, marker, cache, first, last, period)
         return None
 
-    def refresh(self, credential, marker, cache, first, last):
+    def refresh(self, credential, marker, cache, first, last, period='ano'):
         try:
             try:
                 client = PersonalAPI(json.loads(credential.read_text())['api_key'])
-                report = collect(client, first, last)
+                report = collect(client, first, last, period)
             except (OSError, ValueError, KeyError, TypeError, PersonalAPIError):
                 missing = {'count': 0, 'sum': 0, 'error': 'dados_indisponiveis'}
                 report = {'activities': {'error': 'dados_indisponiveis'}, 'sleep': missing,
@@ -261,11 +335,13 @@ class Wrapped:
             with self.lock:
                 self.pending.discard(cache)
 
-    def report(self, root, identity, family_identities, year):
+    def report(self, root, identity, family_identities, year, period='ano'):
         today = dt.datetime.now(TIMEZONE).date()
         if type(year) is not int or not 1900 <= year <= today.year:
             return 400, {'error': 'Ano inválido.'}
-        first, last = dt.date(year, 1, 1), min(today, dt.date(year, 12, 31))
+        if period not in ('semana', 'mes', 'ano'):
+            return 400, {'error': 'Período inválido.'}
+        first, last = period_dates(period, year, today)
 
         def directory(value):
             return root / hashlib.sha256(value.encode()).hexdigest()
@@ -282,7 +358,7 @@ class Wrapped:
         else:
             profiles = [own]
         try:
-            reports = [self.cached(profile, first, last) for profile in profiles]
+            reports = [self.cached(profile, first, last, period) for profile in profiles]
         except OSError:
             return 503, {'error': 'Insights indisponível no momento.'}
         if any(report is None for report in reports):
@@ -290,4 +366,4 @@ class Wrapped:
         if family and any((profile / 'insights-family-opt-out').exists()
                           or not (profile / 'personal-api.json').is_file() for profile in profiles):
             return 202, {'status': 'pending', 'scope': 'family'}
-        return 200, render(reports, first, last, family)
+        return 200, render(reports, first, last, family, period)

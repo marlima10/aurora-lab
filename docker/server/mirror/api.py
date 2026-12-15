@@ -4,6 +4,7 @@ import datetime as dt
 import settings
 import agenda
 import family
+import soundtrack
 import re
 import holidays
 from gallery import Gallery,MAX_BYTES
@@ -157,7 +158,7 @@ def news(data):
         return {'source':'Google Notícias','items':rows,'updatedAt':dt.datetime.now(dt.timezone.utc).isoformat()}
     return data.cached('news',600,load)
 
-def handler(data, cfg):
+def handler(data, cfg, tracks=None):
     slots=threading.BoundedSemaphore(8)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -181,11 +182,64 @@ def handler(data, cfg):
                         return self.calendar_feed(account)
                 return self.send(404, {})
             if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+cfg['token']):return self.send(403,{})
+            path = urllib.parse.urlsplit(self.path)
+            if path.path in ('/insights/trilha', '/insights/trilhas-status'):
+                return self.audio(path)
             parts=self.path.split('/')
             try:
                 if len(parts) not in (3,4) or parts[1]!='backgrounds' or (len(parts)==4 and parts[3]!='thumb'):return self.send(404,{})
                 return self.image(data.gallery.image(parts[2],len(parts)==4))
             except (ValueError,FileNotFoundError):return self.send(404,{})
+        def audio(self, path):
+            if tracks is None:
+                return self.send(404, {})
+            args = urllib.parse.parse_qs(path.query, keep_blank_values=True)
+            period, year = args.get('periodo', ['ano']), args.get('year', [''])
+            try:
+                if len(period) != 1 or len(year) != 1:
+                    raise ValueError
+                key = soundtrack.period_key(period[0], year[0])
+            except ValueError:
+                return self.send(400, {})
+            opened = tracks.open_track(key)
+            if path.path.endswith('-status'):
+                if opened:
+                    opened[0].close()
+                return self.send(200, tracks.status | {'available': opened is not None})
+            if not opened:
+                return self.send(404, {})
+            stream, mime = opened
+            with stream:
+                size = os.fstat(stream.fileno()).st_size
+                if not size:
+                    return self.send(404, {})
+                header = self.headers.get('Range')
+                try:
+                    first, last = soundtrack.byte_range(header, size)
+                except ValueError:
+                    self.send_response(416)
+                    self.send_header('Content-Range', f'bytes */{size}')
+                    self.send_header('Content-Length', '0')
+                    self.send_header('Cache-Control', 'private, no-store')
+                    self.end_headers()
+                    return
+                remaining = last - first + 1
+                self.send_response(206 if header else 200)
+                for name, value in {'Content-Type': mime, 'Content-Length': str(remaining),
+                                    'Cache-Control': 'private, no-store', 'Accept-Ranges': 'bytes',
+                                    'X-Content-Type-Options': 'nosniff'}.items():
+                    self.send_header(name, value)
+                if header:
+                    self.send_header('Content-Range', f'bytes {first}-{last}/{size}')
+                self.end_headers()
+                stream.seek(first)
+                try:
+                    while remaining and (block := stream.read(min(remaining, soundtrack.BLOCK))):
+                        self.wfile.write(block)
+                        remaining -= len(block)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
         def calendar_feed(self, account):
             if not slots.acquire(False):
                 return self.send(503, {})
@@ -218,6 +272,12 @@ def handler(data, cfg):
                     if self.headers.get('Content-Type') not in ('image/jpeg','image/png','image/webp'):return self.send(400,{'error':'Use JPG, PNG ou WebP.'})
                     try:return self.send(200,data.gallery.upload(self.rfile.read(size),urllib.parse.unquote(self.headers.get('X-Image-Name','imagem'))[:160]))
                     except ValueError as error:return self.send(400,{'error':str(error)})
+                if self.path == '/insights/trilhas-atualizar':
+                    if tracks is None or self.headers.get('X-Aurora-Admin') != '1' or size != 2:
+                        return self.send(403, {})
+                    self.rfile.read(size)
+                    tracks.request_refresh()
+                    return self.send(202, {'status': 'pending'})
                 if self.path!='/query' or self.headers.get('Transfer-Encoding') or not 0<size<=8192:raise ValueError('Conteúdo inválido.')
                 v=json.loads(self.rfile.read(size));owner=v.get('owner');action=v.get('action')
                 if not isinstance(owner,str) or not 1<=len(owner)<=254:raise ValueError('Perfil inválido.')
@@ -253,5 +313,7 @@ def run():
     if cfg.get('homeassistantCalendars'):
         cfg['homeassistantToken'] = Path('/run/secrets/ha-calendar-token').read_text().strip()
     data = Data('/data/mirror.sqlite3')
-    ThreadingHTTPServer(('0.0.0.0', 8000), handler(data, cfg)).serve_forever()
+    tracks = soundtrack.Soundtracks('/data/insights/trilhas', '/run/secrets/insights/opencloud_insights_token')
+    tracks.start()
+    ThreadingHTTPServer(('0.0.0.0', 8000), handler(data, cfg, tracks)).serve_forever()
 if __name__=='__main__':run()

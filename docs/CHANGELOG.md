@@ -2,6 +2,11 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.2.0 — 2026-12-15
+
+- Insights no Mirror com Semana, Mês atual e Ano, agregados Garmin, peso individual do openGym, PNG/ZIP e trilhas do OpenCloud.
+- Acesso pela sessão do Aurora LAB, dados familiares agregados e peso fora das imagens por padrão. [Notas da versão](releases/RELEASE-6.2.md).
+
 ## 6.1.1 — 2026-12-14
 
 Padroniza as tags das imagens próprias com o mesmo conteúdo em execução. [Notas da versão](releases/RELEASE-6.1.1.md).
