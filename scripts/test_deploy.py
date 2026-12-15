@@ -500,6 +500,18 @@ class DockerSimulation(unittest.TestCase):
             self.assertEqual(error.exception.code, 2)
         self.assert_no_operations()
 
+    def test_same_version_reapply_requires_explicit_flag(self):
+        self.prepare_package()
+        version_file = self.package / 'VERSION'
+        version_file.write_bytes(b'5.5.0\n')
+        self.manifest['VERSION'] = hashlib.sha256(version_file.read_bytes()).hexdigest()
+        with self.assertRaises(SystemExit):
+            self.package_command(version='5.5.0')
+        self.assert_no_operations()
+        self.package_command(version='5.5.0', extra=['--reapply'])
+        self.assertEqual(self.database.read_text(), 'migrated')
+        self.assertEqual((self.root / 'VERSION').read_text().strip(), '5.5.0')
+
     def test_package_version_mismatch(self):
         self.prepare_package()
         with self.assertRaises(SystemExit) as error:
