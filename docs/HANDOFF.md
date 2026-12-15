@@ -422,3 +422,11 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 - OpenAI Codex. Troca dos Insights para o estado openGym em modo GET. Etapas: agregação e teste em docker/server/garmin, interface no MMM-Aurora, documentação em INSIGHTS.md e pacote de produção. Distância fica fora.
 
 - AUR-072 concluída em produção. A 6.3.0 está ativa com opengym-garmin e magicmirror saudáveis, Monitor HTTP 200 e consultas individuais de Semana, Mês atual e Ano com HTTP 200 e fonte openGym. O caminho de leitura usa GET no openGym, sem consultar a API Garmin para gerar Insights. As consultas de validação não emitiram dados pessoais.
+
+## AUR-073 em andamento
+
+- OpenAI Codex. Distância nos agregados do openGym e nos slides do Mirror para os três períodos. Arquivos previstos: wrapped.py, test_wrapped.py, MMM-Aurora.js, INSIGHTS.md e TASKS.md. A unidade persistida para velocidade é km/h, inclusive em perfis com apresentação em mph.
+
+- AUR-073 implementada. Distância calculada a partir de séries concluídas com minutos e velocidade positiva. Contagem por modalidade e cobertura disponíveis no slide e nos downloads. 60 testes Garmin e sintaxe JS passaram. Pacote 6.3.1 preparado no Aurora Server. Falta o acionamento com sudo para comparar a amostra com os valores anotados nas importações e conferir os três períodos.
+
+- AUR-073 concluída em produção na 6.3.1. A amostra de 12 treinos importados ficou dentro da tolerância de arredondamento. Semana respondeu HTTP 200 e ficou sem slide de distância por falta de dados suficientes. Mês atual e Ano responderam HTTP 200 com totais por modalidade e cobertura coerentes. Mirror e conector saudáveis. Monitor HTTP 200.

@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.1 — 2026-12-15
+
+- Insights do openGym com distância calculada por modalidade e cobertura em Semana, Mês atual e Ano. [Notas da versão](releases/RELEASE-6.3.1.md).
+
 ## 6.3.0 — 2026-12-15
 
 - Os Insights de Semana, Mês atual e Ano passam a consultar os dados do openGym. O seletor anual lista os anos com registros. [Notas da versão](releases/RELEASE-6.3.md).

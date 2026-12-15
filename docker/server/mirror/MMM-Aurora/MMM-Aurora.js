@@ -417,6 +417,13 @@ Module.register('MMM-Aurora', {
       const [main,...others]=report.sports;
       add('Modalidades',format.format(main.count),[main.sport,...others.map(item=>item.sport+': '+format.format(item.count))].join(' · '));
     }
+    if(report.distance?.workouts>0){
+      const kilometers=value=>format.format(value)+' km';
+      const breakdown=report.distance.sports.map(item=>item.sport+' '+kilometers(item.kilometers));
+      add('Distância por modalidade',kilometers(report.distance.kilometers),
+        [format.format(report.distance.workouts)+' de '+format.format(report.activity_count)+' treinos com distância calculada',
+          ...breakdown].join(' · '));
+    }
     if(report.longest?.duration_label)add('Treino mais longo',report.longest.duration_label,
       [report.longest.sport,date(report.longest.date)].filter(Boolean).join(' · '));
     const month=report.strongest_month;
@@ -464,6 +471,7 @@ Module.register('MMM-Aurora', {
     const instructions={
       'Treinos no período':'Histórico. Conte os treinos nas datas do slide.',
       'Duração dos treinos':'Histórico. Some a duração registrada entre o início e o fim de cada treino.',
+      'Distância por modalidade':'Histórico de cardio. Multiplique a velocidade registrada em km/h pelos minutos das séries concluídas e divida por 60.',
       'Modalidades':'Histórico. Confira as modalidades dos treinos importados e os exercícios dos treinos registrados no openGym.',
       'Treino mais longo':'Histórico. Compare a duração registrada e confira o esporte e a data.',
       'Maior sequência':'Histórico. Conte os dias seguidos com treino e compare as durações no intervalo indicado.',

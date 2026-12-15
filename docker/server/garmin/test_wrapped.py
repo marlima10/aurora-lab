@@ -253,3 +253,28 @@ class WrappedTests(unittest.TestCase):
         self.assertEqual(result['years'],[2026])
         self.assertNotIn('weight',result)
         self.assertNotIn('routines',result)
+
+    def test_opengym_distance_groups_cardio_and_deduplicates_imports(self):
+        day = dt.date(2026, 12, 15)
+        run = {'d':day.isoformat(), 'id':'one', 'garminActivity':{'id':'42','sport':'running'},
+               'entries':[{'mode':'cardio','sets':[{'min':30,'speed':10,'done':True},
+                                                   {'min':30,'speed':10,'done':False}]}]}
+        native = {'d':day.isoformat(), 'id':'native', 'entries':[
+            {'mode':'cardio','sets':[{'min':10,'speed':6,'done':True},
+                                     {'min':10,'speed':0,'done':True},
+                                     {'min':10,'speed':'6','done':True},
+                                     {'min':10,'speed':6,'done':False}]},
+            {'mode':'reps','sets':[{'min':10,'speed':60,'done':True}]}]}
+        missing = {'d':day.isoformat(), 'id':'empty'}
+        state = {'unit':'lb','speedUnit':'mph','bodyweight':[],
+                 'workouts':[run,run | {'id':'duplicate'},native,missing]}
+        for period in ('semana','mes','ano'):
+            with self.subTest(period=period):
+                first,last = wrapped.period_dates(period, day.year, day)
+                result=wrapped.opengym_report([state],first,last,period)
+                self.assertEqual(result['distance'],{
+                    'kilometers':6,'workouts':2,
+                    'sports':[{'sport':'corrida','kilometers':5},{'sport':'cardio','kilometers':1}],
+                })
+        state['workouts']=[missing]
+        self.assertNotIn('distance',wrapped.opengym_report([state],day,day,'semana'))

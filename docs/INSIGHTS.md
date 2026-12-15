@@ -34,3 +34,7 @@ O próprio relatório lista onde conferir as métricas exibidas. Slides sem dado
 Semana, Mês atual e Ano consultam somente os registros do perfil openGym. O seletor anual lista anos com treinos ou peso, e começa no ano corrente. Atividades importadas entram como registros já gravados no openGym. O relatório usa a duração registrada entre início e fim, contagem por modalidade, calorias preenchidas com a indicação de cobertura, sequência de dias e séries com carga ou repetições. Rotinas cadastradas aparecem no resumo individual como informação de planejamento. O peso individual mantém a proteção na exportação. Distância, sono e Body Battery ficam fora desta atualização.
 
 No painel **Conferir no openGym**, veja onde consultar os números. A visão familiar exclui peso e exige treinos de pelo menos dois perfis que participam do total. A sincronização e a importação Garmin permanecem disponíveis no openGym.
+
+## Distância nos Insights
+
+O slide apresenta quilômetros por modalidade em Semana, Mês atual e Ano. O cálculo multiplica os minutos pela velocidade em km/h de cada série concluída de cardio e divide por 60. Essa é a unidade que o openGym grava, inclusive quando a interface exibe mph. Atividades importadas usam a modalidade registrada. Séries sem modalidade identificável aparecem em **cardio**. O slide informa quantos treinos tinham dados suficientes para calcular a distância.

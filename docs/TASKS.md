@@ -76,6 +76,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-070 | Release 6.2 · Insights: peso corporal registrado no openGym, somente leitura, em todos os períodos | Alta | OpenAI Codex | AUR-065 e AUR-069 | Concluída |
 | AUR-071 | Release 6.2 · Insights: trilha sonora vinda do OpenCloud, uma música por mês e uma do ano | Média | OpenAI Codex | AUR-066, AUR-069 e as músicas no OpenCloud | Concluída |
 | AUR-072 | Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-068 | Concluída |
+| AUR-073 | Distância nos Insights do openGym em Semana, Mês atual e Ano | Alta | OpenAI Codex | AUR-072 | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1246,3 +1247,10 @@ Rodar o diagnóstico de novo, comparar com a tabela acima e publicar a release `
 ### AUR-072 — Insights do openGym
 
 Trocar a fonte para openGym em Semana, Mês atual e Ano. Entregar treinos, duração registrada, sequência, modalidade, calorias com cobertura, peso individual e séries preenchidas. Selecionar os anos com dados. Distância fica fora. Validar por pacote no Aurora Server.
+
+### AUR-073 — Distância nos Insights do openGym
+
+- Ler apenas dados já registrados no openGym. Validar unidades e cobertura de distância direta ou séries concluídas de cardio com duração e velocidade positivas. O importador Garmin grava minutos e velocidade em km/h.
+- Testar a reconstrução por velocidade × minutos ÷ 60, mapear modalidades com evidência e evitar dupla contagem. Tratar ausência de dados como indisponibilidade. Identificar distância calculada e mostrar quantos treinos contribuíram.
+- Mostrar total e detalhamento por modalidade em Semana, Mês atual e Ano. Omitir o slide quando não houver distância válida e manter as regras de privacidade, exportação e soma familiar.
+- Validar casos sintéticos de unidade, dados ausentes e dupla contagem. No Aurora Server, comparar uma amostra de treinos com os dados do openGym e conferir os três períodos antes de fechar.

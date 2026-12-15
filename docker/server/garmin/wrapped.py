@@ -374,9 +374,27 @@ def opengym_rows(state, field):
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+def cardio_kilometers(entries):
+    """Read completed cardio sets, whose speed is stored in km/h."""
+    kilometers = 0
+    for entry in entries:
+        if entry.get('mode') not in ('cardio', None, ''):
+            continue
+        for item in opengym_rows(entry, 'sets'):
+            if item.get('done') is not True:
+                continue
+            minutes = number(item.get('min'), 10080)
+            speed = number(item.get('speed'), math.inf)
+            if minutes and speed and math.isfinite(speed):
+                kilometers += minutes * speed / 60
+    return kilometers if 0 < kilometers <= 2000 else 0
+
+
 def opengym_report(states, first, last, period, family=False):
     workouts, contributors = [], 0
     years = Counter()
+    distance_by_sport = Counter()
+    distance_workouts = 0
     for state in states:
         days = [(day, row) for row in opengym_rows(state, 'workouts')
                 if (day := day_in(row.get('d'), dt.date.min, dt.date.max))]
@@ -387,6 +405,23 @@ def opengym_report(states, first, last, period, family=False):
         selected = [(day, row) for day, row in days if first <= day <= last]
         contributors += bool(selected)
         workouts.extend(selected)
+        seen = set()
+        for _, row in selected:
+            meta = row.get('garminActivity')
+            meta = meta if isinstance(meta, dict) else {}
+            activity_id, workout_id = meta.get('id'), row.get('id')
+            identity = ('garmin', str(activity_id)) if str(activity_id).isdigit() else (
+                ('opengym', workout_id) if isinstance(workout_id, str) and workout_id else None)
+            if identity and identity in seen:
+                continue
+            distance = cardio_kilometers(opengym_rows(row, 'entries'))
+            if not distance:
+                continue
+            if identity:
+                seen.add(identity)
+            sport = sport_of({'activityType': {'typeKey': meta['sport']}}) if meta.get('sport') else 'cardio'
+            distance_by_sport[sport] += distance
+            distance_workouts += 1
     available = sorted((year for year,count in years.items() if count >= (2 if family else 1)), reverse=True)
     report = {'source': 'openGym · registros de treino', 'scope': 'family' if family else 'individual',
               'period': {'start': first.isoformat(), 'end': last.isoformat()}, 'years': available}
@@ -443,6 +478,14 @@ def opengym_report(states, first, last, period, family=False):
                           sorted(sports.items(), key=lambda entry: (-entry[1],entry[0]))],
                   calories={'total': round(calories), 'count': calories_count},
                   strength={'sets': strength_sets, 'reps': reps, 'load': loads})
+    if distance_workouts:
+        report['distance'] = {
+            'kilometers': round(sum(distance_by_sport.values()), 3),
+            'workouts': distance_workouts,
+            'sports': [{'sport': sport, 'kilometers': round(kilometers, 3)}
+                       for sport, kilometers in sorted(distance_by_sport.items(),
+                                                       key=lambda item: (-item[1], item[0]))],
+        }
     if longest:
         elapsed, day, sport = longest
         report['longest'] = {'date': day.isoformat(), 'sport': sport, 'duration_label': duration_label(-elapsed)}
