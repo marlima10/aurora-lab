@@ -414,3 +414,5 @@ O cliente ganhou consultas GET de sono e Body Battery, com validação de janela
 - Relay HTTPS na rede dedicada validado em produção com HTTP 200. Mirror API saudável, mas o primeiro WebDAV rejeitou 13 arquivos pela regra de nome ou formato. AUR-068 segue em andamento. Ajuste reconhece mês/ano no fim do nome após um título, preservando rejeição de duplicatas e a faixa anual explícita.
 
 - A pasta real tem 12 MP3 mensais com padrão número_mês e uma faixa Ano_2026. Ajuste em soundtrack.py e teste: inferir o ano dos nomes mensais quando houver uma única referência anual e validar a correspondência entre número e mês.
+
+- AUR-068 concluída em 15/12/2026. Release aurora-6.2.0 publicada no GitHub a partir do commit 1658684 na main, com CI 49606936571 verde. Produção 6.2.0 com Monitor HTTP 200. O Mirror API confirmou os 13 MP3 no cache e trilhas de Semana, Mês atual e Ano disponíveis, sem avisos. Os arquivos do OpenCloud foram preservados com os nomes originais.

@@ -71,7 +71,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-065 | Release 6.2 · Insights: agregação somente leitura do Wrapped no servidor, sem dados de lugar, nome ou horário | Alta | OpenAI Codex | AUR-064 | Concluída |
 | AUR-066 | Release 6.2 · Insights: página e ícone no Mirror para todas as contas, com os slides do Wrapped 2026 | Alta | OpenAI Codex | AUR-065 | Concluída |
 | AUR-067 | Release 6.2 · Insights: PNG 1080×1920 de cada slide e lista do que conferir no Garmin Connect | Média | OpenAI Codex | AUR-066 | Concluída |
-| AUR-068 | Release 6.2 · Fechamento: documentação, testes, implantação e release `aurora-6.2.0` | Alta | OpenAI Codex | AUR-064 a AUR-067, AUR-069 a AUR-071 e autorização do usuário | Em andamento |
+| AUR-068 | Release 6.2 · Fechamento: documentação, testes, implantação e release `aurora-6.2.0` | Alta | OpenAI Codex | AUR-064 a AUR-067, AUR-069 a AUR-071 e autorização do usuário | Concluída |
 | AUR-069 | Release 6.2 · Insights: seletor de período Semana / Mês atual / Ano, com as métricas adaptadas a cada período | Alta | OpenAI Codex | AUR-065 e AUR-066 | Concluída |
 | AUR-070 | Release 6.2 · Insights: peso corporal registrado no openGym, somente leitura, em todos os períodos | Alta | OpenAI Codex | AUR-065 e AUR-069 | Concluída |
 | AUR-071 | Release 6.2 · Insights: trilha sonora vinda do OpenCloud, uma música por mês e uma do ano | Média | OpenAI Codex | AUR-066, AUR-069 e as músicas no OpenCloud | Concluída |
