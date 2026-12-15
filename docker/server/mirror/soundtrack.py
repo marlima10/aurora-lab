@@ -35,7 +35,11 @@ class NoRedirect(HTTPRedirectHandler):
 
 def track_key(stem):
     name = ''.join(c for c in normalize('NFKD', stem.casefold()) if not combining(c))
-    match = re.fullmatch(r'(?:(ano|' + '|'.join(MONTHS) + r')\s+)?([1-9][0-9]{3})', name.strip())
+    name = name.strip()
+    if re.fullmatch(r'[1-9][0-9]{3}', name):
+        return name
+    match = re.search(r'(?:^|[^a-z0-9])(ano|' + '|'.join(MONTHS) +
+                      r')[\s_.-]+([1-9][0-9]{3})[)\] ]*$', name)
     if not match:
         return None
     prefix, year = match.groups()
