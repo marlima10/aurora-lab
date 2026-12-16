@@ -28,6 +28,12 @@ jobs:
               python -m unittest discover -s "$suite" -p 'test_*.py'
             fi
           done
+      - name: Testar gateway SSO e rotas do MUSE com Nginx
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends nginx
+          sudo systemctl stop nginx
+          PYTHONPATH=docker/server/auth python docker/server/auth/checks/gateway_check.py
       - name: Verificar inicialização da imagem Garmin
         run: |
           context="$RUNNER_TEMP/garmin"

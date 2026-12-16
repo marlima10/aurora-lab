@@ -84,6 +84,9 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-078 | Validar e fechar a próxima release | Alta | OpenAI Codex | AUR-075 a AUR-077 e autorização do usuário | Concluída |
 | AUR-079 | Integrar o MUSE ao histórico de treinos do openGym em modo somente leitura | Alta | OpenAI Codex | Token com escopo de treinos e acesso pela tailnet | Concluída |
 | AUR-080 | Preservar as duas rotas GET do MUSE no gerador do gateway SSO | Alta | OpenAI Codex | AUR-079 | Concluída |
+| AUR-081 | Testar as rotas do MUSE e o SSO com Nginx real na CI | Alta | OpenAI Codex | AUR-080 | Em andamento |
+| AUR-082 | Validar e atualizar o gerador do gateway na instalação do Aurora Server | Alta | OpenAI Codex | AUR-081 e autorização de produção | Em andamento |
+| AUR-083 | Documentar operação, renovação e revogação do acesso MUSE | Média | OpenAI Codex | AUR-080 | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1288,3 +1291,22 @@ A 6.3.2 confirmou play, pausa e som no Chrome autenticado. A proposta concentra 
 
 - Executar as verificações locais e a CI. Com autorização, preparar a implantação seletiva pelo deploy.sh --package, com backup verificado e restauração isolada.
 - **Aceite.** Conferir Semana, Mês atual e Ano, play, pausa, trilha mensal e anual e exportação no servidor. Registrar os resultados no HANDOFF e publicar a release após a integração na main e a CI verde.
+
+## Proposta da próxima atualização do Aurora LAB (6.3.4)
+
+A AUR-080 validou uma cópia temporária do gerador no Aurora Server. O gateway ativo já atende ao MUSE, e o novo teste verifica o texto gerado. A próxima atualização pode consolidar a atualização do gerador instalado, automatizar testes contra Nginx e documentar a manutenção da credencial.
+
+### AUR-081 — Teste de integração do gateway na CI
+
+- Reutilizar o ensaio em `docker/server/auth/checks/gateway_check.py` com Nginx e upstreams sintéticos. Conferir o encaminhamento do bearer, a remoção de cookies e de cabeçalhos de identidade e a resposta 401 em JSON preservada.
+- **Aceite.** O ensaio confirma que somente GET nas duas rotas exatas chega ao upstream com o token, que os demais métodos nessas rotas são rejeitados e que o portal e as demais rotas seguem o fluxo de SSO. O teste roda isolado, sem credenciais nem dados reais.
+
+### AUR-082 — Atualização verificável do gerador instalado
+
+- Conferir por hash a cópia do gerador instalada no Aurora Server. Preparar a atualização pelo fluxo aprovado, com retorno verificável e validação do candidato em arquivo temporário. Comparar as regras renderizadas com as do gateway ativo, sem registrar valores privados.
+- **Aceite.** O gerador instalado corresponde à versão validada no Git. Uma nova renderização preserva o SSO e as duas rotas do MUSE. A validação inclui `nginx -t` no candidato e conferência pela tailnet. Só recarregar o gateway se houver mudança necessária na configuração ativa.
+
+### AUR-083 — Guia de operação do MUSE
+
+- Registrar no guia de atualização como criar um token com **Treinos → Ver**, armazená-lo no cofre, verificar a validade, renovar e revogar. Documentar o teste de acesso e o retorno da configuração do gateway.
+- **Aceite.** O guia permite testar pelo MUSE informando apenas os códigos HTTP e a presença do histórico. Explica como diferenciar falta de token, falha de rede e redirecionamento para o SSO.

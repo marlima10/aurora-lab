@@ -474,3 +474,15 @@ Rafael confirmou HTTP 200 nas duas rotas a partir do MUSE com o token do cofre e
 OpenAI Codex. Arquivos previstos: render_gateway.py, teste do renderizador, TASKS.md e HANDOFF.md. Preservar as rotas da AUR-079 ao regenerar a configuração e conferir o gateway em produção.
 
 AUR-080 concluída. O gerador aplica somente GET a /api/token/me e /api/token/data no listener 8081 e encaminha o bearer do openGym. O servidor renderizou regras idênticas às da AUR-079 em diretório temporário. A suíte de autenticação passou com 44 testes no Aurora Server. No Windows, o teste de carga da autenticação registrou timeout, e o teste do gerador passou. Pela tailnet, / e /api/me mantiveram o redirecionamento SSO, /api/token/data/rev também exigiu SSO, as duas rotas exatas retornaram 401 JSON sem credencial, e PUT e HEAD receberam 405. A configuração ativa já continha essas regras, sem necessidade de recarregar o Nginx.
+
+## Proposta da próxima atualização após a AUR-080
+
+OpenAI Codex. Rodada de planejamento em TASKS.md e HANDOFF.md. A AUR-081 a AUR-083 propõem validação do gateway com Nginx na CI, atualização segura do gerador no Aurora Server e documentação operacional do MUSE. A implementação aguarda aprovação do escopo.
+
+## Execução da 6.3.4 em andamento
+
+OpenAI Codex. AUR-081 a AUR-083 autorizadas. Arquivos previstos: gateway_check.py, CI, ATUALIZACAO.md, VERSION, CHANGELOG, notas da versão, TASKS.md e HANDOFF.md.
+
+Ensaio do gateway ampliado com Nginx e upstreams sintéticos e incluído na CI. Guia do MUSE atualizado. Sintaxe Python e teste do renderizador passaram no DEV. Arquivos da operação 6.3.4 enviados e conferidos por SHA-256. A sessão SSH só pode acionar a unidade de implantação pré-aprovada. Aguarda execução administrativa do instalador do gerador, validação no servidor e publicação.
+
+Conferência remota posterior ao relato de sucesso encontrou VERSION 6.3.3 e o SHA-256 anterior do gerador instalado. Os arquivos do pacote continuam íntegros. SSO, GET sem credencial e bloqueio de PUT confirmados pela tailnet. Publicação aguarda confirmação da instalação.

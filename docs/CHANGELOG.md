@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.4
+
+- Validação do gateway SSO com Nginx e dados sintéticos na CI. Gerador e documentação operacional do MUSE alinhados ao Aurora Server. [Notas da versão](releases/RELEASE-6.3.4.md).
+
 ## 6.3.3
 
 - Navegação dos Insights em telas pequenas, com rolagem para fora do primeiro e do último slide. Testes automatizados de reprodução, trilhas e exportação. [Notas da versão](releases/RELEASE-6.3.3.md).
