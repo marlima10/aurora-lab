@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.5
+
+- Insights do Mirror abre os resumos nativos de mês e ano do openGym, com trilha do OpenCloud. [Notas da versão](releases/RELEASE-6.3.5.md).
+
 ## 6.3.4
 
 - Validação do gateway SSO com Nginx e dados sintéticos na CI. Gerador e documentação operacional do MUSE alinhados ao Aurora Server. [Notas da versão](releases/RELEASE-6.3.4.md).

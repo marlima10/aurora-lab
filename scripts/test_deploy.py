@@ -128,6 +128,21 @@ class MonitorMigration(unittest.TestCase):
                 deploy.running_images(services, ('monitor',))
 
 
+class OpenGymWebMigration(unittest.TestCase):
+    def test_only_the_migration_can_probe_a_container_without_healthcheck(self):
+        services = {'backup': {}, 'opengym-web': {'build': './opengym', 'image': 'auroralab-opengym-web:6.1.0'}}
+        details = [{'Config': {}, 'State': {}, 'Image': 'sha256:previous'}]
+        responses = ['old-web', json.dumps(details)]
+        with patch.object(deploy, 'run', side_effect=[*responses, None, None]) as probe:
+            images = deploy.running_images(services, ('opengym-web',), allow_legacy_opengym_web=True)
+        self.assertEqual(images, {'auroralab-opengym-web:6.1.0': 'sha256:previous'})
+        probe.assert_any_call('docker', 'exec', 'old-web', 'nginx', '-t')
+        probe.assert_any_call('docker', 'exec', 'old-web', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:80/')
+        with patch.object(deploy, 'run', side_effect=responses):
+            with self.assertRaisesRegex(RuntimeError, 'healthcheck'):
+                deploy.running_images(services, ('opengym-web',))
+
+
 class SeparateProjectSimulation(unittest.TestCase):
     def exercise_project(self, name, fail=False, change_network=False):
         previous_id = 'sha256:' + 'a' * 64

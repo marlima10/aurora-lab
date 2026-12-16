@@ -87,6 +87,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-081 | Testar as rotas do MUSE e o SSO com Nginx real na CI | Alta | OpenAI Codex | AUR-080 | Concluída |
 | AUR-082 | Validar e atualizar o gerador do gateway na instalação do Aurora Server | Alta | OpenAI Codex | AUR-081 e autorização de produção | Concluída |
 | AUR-083 | Documentar operação, renovação e revogação do acesso MUSE | Média | OpenAI Codex | AUR-080 | Concluída |
+| AUR-087 | Usar os resumos de mês e ano do openGym nos Insights e preservar a trilha | Alta | OpenAI Codex | AUR-083 | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1310,3 +1311,12 @@ A AUR-080 validou uma cópia temporária do gerador no Aurora Server. O gateway 
 
 - Registrar no guia de atualização como criar um token com **Treinos → Ver**, armazená-lo no cofre, verificar a validade, renovar e revogar. Documentar o teste de acesso e o retorno da configuração do gateway.
 - **Aceite.** O guia permite testar pelo MUSE informando apenas os códigos HTTP e a presença do histórico. Explica como diferenciar falta de token, falha de rede e redirecionamento para o SSO.
+
+## Próxima atualização do Aurora LAB (6.3.5)
+
+### AUR-087 — Resumos do openGym nos Insights
+
+- Fazer o atalho **Insights** abrir os resumos nativos de **Mês** e **Ano** do openGym, reaproveitando a interface e os cálculos do aplicativo.
+- Retirar a página de Insights atual do Mirror, incluindo a apresentação própria de slides e o seletor Semana desse atalho. Redirecionar os links antigos dos Insights para o novo destino.
+- Manter a trilha ao abrir os Insights conforme a preferência e a interação exigida pelo navegador. Usar a faixa mensal no resumo de Mês e a anual no de Ano, com controle de escutar e silenciar e parada do áudio ao sair.
+- **Aceite.** Conferir que o atalho e os links antigos abrem o resumo correto, que as métricas coincidem com as do openGym e que a troca de período seleciona a faixa certa. Confirmar o acesso por perfil no SSO e a ausência de dados individuais em contas de tablet sem permissão. Validar em desktop e tablet antes de implantar.

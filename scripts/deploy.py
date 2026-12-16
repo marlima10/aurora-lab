@@ -81,7 +81,7 @@ with urlopen(request, timeout=5) as response:
 """
 
 
-def running_images(services, names, allow_legacy_monitor=False):
+def running_images(services, names, allow_legacy_monitor=False, allow_legacy_opengym_web=False):
     if 'backup' not in services or 'backup' in names:
         raise RuntimeError('O backup deve estar configurado e ficar fora da seleção de implantação.')
     images = {}
@@ -100,6 +100,9 @@ def running_images(services, names, allow_legacy_monitor=False):
         if legacy_allowed and not config.get('Healthcheck') and config.get('Image') in ('auroralab-monitor', 'auroralab-monitor:latest'):
             run('docker', 'exec', container[0], 'python', '-I', '-c', MONITOR_PROBE)
             image = image or config['Image']
+        elif allow_legacy_opengym_web and name == 'opengym-web' and not config.get('Healthcheck'):
+            run('docker', 'exec', container[0], 'nginx', '-t')
+            run('docker', 'exec', container[0], 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:80/')
         elif not image or not config.get('Healthcheck') or health != 'healthy':
             raise RuntimeError(f'{name} deve estar saudável e declarar um healthcheck no contêiner.')
         if image in images and images[image] != details['Image']:
@@ -367,7 +370,9 @@ def deploy_package(root, names, version, dry_run, package, checksum, reapply=Fal
     files = package_files(root, package, checksum, version, new_files=new_files)
     services = compose_services()
     migrate_monitor = 'monitor' in names and not services.get('monitor', {}).get('image')
-    images = running_images(services, names, allow_legacy_monitor=migrate_monitor)
+    migrate_opengym_web = 'opengym-web' in names and not services.get('opengym-web', {}).get('healthcheck')
+    images = running_images(services, names, allow_legacy_monitor=migrate_monitor,
+                            allow_legacy_opengym_web=migrate_opengym_web)
     paths = data_paths(root, services, names)
     current_version = (root / 'VERSION').read_text(encoding='utf-8').strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', current_version):
@@ -421,7 +426,10 @@ def deploy_package(root, names, version, dry_run, package, checksum, reapply=Fal
         if migrate_monitor and (not candidate['monitor'].get('image') or
                                 not candidate['monitor'].get('healthcheck', {}).get('test')):
             raise RuntimeError('A migração do Monitor exige tag explícita e healthcheck no pacote.')
-        running_images(candidate, names, allow_legacy_monitor=migrate_monitor)
+        if migrate_opengym_web and not candidate['opengym-web'].get('healthcheck', {}).get('test'):
+            raise RuntimeError('A migração do openGym Web exige healthcheck no pacote.')
+        running_images(candidate, names, allow_legacy_monitor=migrate_monitor,
+                       allow_legacy_opengym_web=migrate_opengym_web)
         run(*COMPOSE, 'build', *names)
         stopped = True
         run(*COMPOSE, 'stop', '-t', '60', *names)

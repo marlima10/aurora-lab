@@ -17,7 +17,7 @@ services:
       driver: json-file
       options: {max-size: 10m, max-file: '3'}
   opengym-web:
-    image: auroralab-opengym-web:6.1.0
+    image: auroralab-opengym-web:6.3.5
     build: ./docker/server/opengym
     ports: ['127.0.0.1:8081:80']
     environment:
@@ -32,6 +32,11 @@ services:
       - ./docker/server/garmin/opengym-nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     networks: [opengym]
     depends_on: [opengym-api]
+    healthcheck:
+      test: [CMD, wget, '-q', '-O', '/dev/null', 'http://127.0.0.1:80/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
     logging:
       driver: json-file
