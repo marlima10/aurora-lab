@@ -228,3 +228,14 @@ os.chmod(target, 0o640)
 O modo de criação exclusiva preserva um segredo que já exista. O Mirror API sincroniza na subida e a cada seis horas. Na tela Insights, **Atualizar trilhas** solicita uma sincronização como administrador. A cópia em `data/insights/trilhas` pode ser reconstruída a partir do OpenCloud. Após a implantação por pacote, valide o som mensal em **Semana** e **Mês atual**, a faixa anual em **Ano** e o botão **Silenciar**.
 
 O Mirror API usa o relay HTTPS na rede dedicada do projeto OpenCloud. Configure `AURORA_OPENCLOUD_BRIDGE_IPV4` com o IPv4 do relay nessa rede. A URL WebDAV continua usando o nome HTTPS para validar o certificado.
+
+## Acesso do MUSE ao openGym
+
+O MUSE usa o openGym pela tailnet na porta HTTPS 8081. O gerador do gateway mantém duas rotas GET exatas para o token do openGym. A página inicial e as demais rotas seguem pelo SSO.
+
+1. No openGym, abra **Configurações → Integrações → Tokens de API**, crie um token **MUSE** com **Treinos → Ver** e deixe as demais categorias desligadas. Escolha a validade e guarde o token no cofre do MUSE.
+2. No conector do MUSE, use a origem HTTPS do openGym e envie o token do cofre em `Authorization: Bearer`. Faça GET em `/api/token/me` e `/api/token/data`. O resultado esperado é HTTP 200 nas duas rotas. Registre apenas os códigos e a confirmação de que o histórico está presente.
+3. HTTP 401 em JSON indica credencial ausente, inválida, expirada ou revogada. HTTP 302 para `/auth/` indica que o caminho caiu no fluxo de SSO. Falha de DNS ou conexão pede a conferência do acesso à tailnet a partir do ambiente onde o MUSE roda.
+4. Para renovar, crie outro token com o mesmo escopo, troque-o no cofre, teste ambas as rotas e revogue o anterior no openGym. Para interromper o acesso, revogue o token e remova-o do cofre.
+
+Ao atualizar o gerador `docker/server/auth/render_gateway.py`, guarde cópia verificada do gerador instalado em `/var/backups`, renderize um candidato separado e valide-o com `nginx -t`. Compare as duas rotas e os limites de método, mantendo a configuração privada fora de logs e do Git. Se a configuração ativa já contiver as regras aprovadas, a atualização do gerador dispensa recarga. Se uma alteração futura exigir recarga e falhar, restaure a cópia verificada do arquivo de configuração, execute `nginx -t` e só então recarregue.
