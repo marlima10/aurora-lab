@@ -61,6 +61,24 @@ limit_req_zone $aurora_login_key zone=aurora_login:1m rate=10r/m;
         access_log off;
     }
     '''
+        elif app == 'opengym':
+            for path in ('/api/token/me', '/api/token/data'):
+                extra += f'''location = {path} {{
+        if ($request_method != GET) {{ return 405; }}
+        if ($request_uri != {path}) {{ return 404; }}
+        auth_request off;
+        proxy_intercept_errors off;
+        proxy_pass_request_headers off;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Authorization $http_authorization;
+        set $muse_opengym {upstream};
+        proxy_pass $muse_opengym{path};
+        access_log off;
+    }}
+    '''
         forwarded = '$remote_addr'
         native = ''
         authorization = '$aurora_auth_header'

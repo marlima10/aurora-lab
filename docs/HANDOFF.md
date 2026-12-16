@@ -468,3 +468,9 @@ AUR-078 concluída. CI verde no push e no [PR #61](https://github.com/marlima10/
 Em 16/12/2026, o gateway do Aurora Server recebeu duas rotas GET exatas na porta 8081 da tailnet, `/api/token/me` e `/api/token/data`. O operador confirmou o backup com SHA-256 e a validação do Nginx. Pela tailnet, as duas rotas retornaram HTTP 401 em JSON sem token e com token inválido. PUT em `/api/token/data` retornou HTTP 405. A página inicial e `/api/me` continuaram redirecionando para o SSO Aurora LAB.
 
 Rafael confirmou HTTP 200 nas duas rotas a partir do MUSE com o token do cofre e verificou a presença do histórico de treinos. A credencial é do openGym, com escopo de leitura de treinos. O token e as respostas brutas ficaram fora do registro.
+
+## AUR-080 — Regras do MUSE no gerador do gateway
+
+OpenAI Codex. Arquivos previstos: render_gateway.py, teste do renderizador, TASKS.md e HANDOFF.md. Preservar as rotas da AUR-079 ao regenerar a configuração e conferir o gateway em produção.
+
+AUR-080 concluída. O gerador aplica somente GET a /api/token/me e /api/token/data no listener 8081 e encaminha o bearer do openGym. O servidor renderizou regras idênticas às da AUR-079 em diretório temporário. A suíte de autenticação passou com 44 testes no Aurora Server. No Windows, o teste de carga da autenticação registrou timeout, e o teste do gerador passou. Pela tailnet, / e /api/me mantiveram o redirecionamento SSO, /api/token/data/rev também exigiu SSO, as duas rotas exatas retornaram 401 JSON sem credencial, e PUT e HEAD receberam 405. A configuração ativa já continha essas regras, sem necessidade de recarregar o Nginx.
