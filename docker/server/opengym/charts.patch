@@ -351,3 +351,78 @@ index ccf7c66..bc83351 100644
        { id: 'muscles', node: (workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} /> },
        // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
        { id: 'strength', node: workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} /> },
+diff --git a/frontend/src/components/Wrapped.jsx b/frontend/src/components/Wrapped.jsx
+index decaee3..7514fb4 100644
+--- a/frontend/src/components/Wrapped.jsx
++++ b/frontend/src/components/Wrapped.jsx
+@@ -101,6 +101,62 @@ function Card({ card, index, total, still, st, body, onHideBody }) {
+   </div>
+ }
+ 
++function AuroraStorySound({ month, year }) {
++  const profile = useStore(s => s.user?.id)
++  const audio = useRef(null)
++  const [playing, setPlaying] = useState(false)
++  const [unavailable, setUnavailable] = useState(false)
++  const currentMonth = new Intl.DateTimeFormat('sv-SE', {
++    year: 'numeric', month: '2-digit', timeZone: 'America/Sao_Paulo',
++  }).format(new Date())
++  const supported = location.protocol === 'https:' && location.port === '8081' &&
++    profile != null && (!month || month === currentMonth)
++  const preference = 'aurora.insights.sound.' + profile
++  const src = new URL('/auth/insights/trilha', location.origin)
++  src.port = ''
++  src.search = new URLSearchParams({ periodo: month ? 'mes' : 'ano', year: String(month ? month.slice(0, 4) : year) })
++  const audioSource = supported ? src.href : ''
++
++  useEffect(() => {
++    const track = audio.current
++    if (!track || !audioSource) return
++    let wanted = false
++    try { wanted = localStorage.getItem(preference) === 'on' } catch {}
++    const updateVisibility = () => {
++      if (document.hidden) track.pause()
++      else {
++        try { wanted = localStorage.getItem(preference) === 'on' } catch {}
++        if (wanted) track.play().catch(() => {})
++      }
++    }
++    track.volume = 0.6
++    updateVisibility()
++    document.addEventListener('visibilitychange', updateVisibility)
++    return () => {
++      document.removeEventListener('visibilitychange', updateVisibility)
++      track.pause()
++    }
++  }, [audioSource, preference])
++
++  if (!supported) return null
++  const toggle = () => {
++    const track = audio.current
++    const enable = track.paused
++    try { localStorage.setItem(preference, enable ? 'on' : 'off') } catch {}
++    if (enable) track.play().catch(() => {})
++    else track.pause()
++  }
++  const label = playing ? 'Silenciar trilha' : 'Escutar trilha'
++  return <>
++    <audio ref={audio} src={audioSource} preload="none" loop
++      onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
++      onError={() => { setPlaying(false); setUnavailable(true) }} />
++    <button type="button" className="wr-btn" onClick={toggle} disabled={unavailable}
++      aria-label={unavailable ? 'Trilha indisponível' : label} aria-pressed={playing}
++      title={unavailable ? 'Trilha indisponível' : label}>{playing ? '🔊' : '🔇'}</button>
++  </>
++}
++
+ export default function Wrapped() {
+   const year = useWrappedUI(s => s.year)
+   // Your month (v1.4.5, lib/month-story.js): the same stories for one calendar month.
+@@ -229,6 +285,7 @@ export default function Wrapped() {
+       </div>
+       <div className="wr-bar-row">
+         <span className="wr-year">{label}</span>
++        <AuroraStorySound key={month || year} month={month} year={year} />
+         <button type="button" className="wr-btn" onClick={() => share(card)} aria-label={t('Share this card')}><Icon name="share" /></button>
+         <button type="button" className="wr-btn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
+       </div>

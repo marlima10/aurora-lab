@@ -492,3 +492,15 @@ Conferência remota posterior ao relato de sucesso encontrou VERSION 6.3.3 e o S
 AUR-081 a AUR-083 concluídas. O primeiro instalador parou depois de passar no nginx -t porque o diretório temporário ainda tinha arquivos. O pacote corrigido concluiu a instalação. Por SSH, VERSION retornou 6.3.4 e o SHA-256 do gerador instalado coincidiu com o candidato. O Nginx continuou com a configuração ativa e sem recarga. Pela tailnet, o portal manteve o redirect para o SSO, as duas rotas exatas retornaram 401 JSON sem token e PUT foi bloqueado com 405.
 
 O teste com Nginx real passou na [CI da rafael](https://github.com/marlima10/aurora-lab/actions/runs/49825437195) e na [CI do PR #62](https://github.com/marlima10/aurora-lab/actions/runs/49826848133). O PR foi integrado à main e a [release Aurora LAB 6.3.4](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.4) foi publicada.
+
+## Próxima atualização dos Insights
+
+OpenAI Codex. A proposta anterior foi retirada a pedido do usuário. AUR-087 registrada no TASKS.md para substituir a página própria do Mirror pelos resumos nativos de mês e ano do openGym com a trilha atual. Nesta rodada foram modificados TASKS.md e HANDOFF.md.
+
+## AUR-087 em andamento
+
+OpenAI Codex. Arquivos previstos: patch do openGym, módulo e teste do Mirror, Compose, VERSION, TASKS, INSIGHTS e notas da release. A interface e o cálculo virão dos resumos nativos do openGym, com áudio do serviço já existente.
+
+AUR-087 implementada no DEV. Atalho e links antigos do Mirror encaminham para Estatísticas do openGym, com controle de trilha no resumo nativo. Build do frontend openGym e 11 testes nativos de resumo passaram. As cinco checagens do Mirror passaram. Os 26 testes do instalador passaram em diretório temporário no Aurora Server Linux. O pacote 6.3.5 está conferido por SHA-256 e seleciona somente opengym-web e magicmirror. Falta a execução com sudo, a validação autenticada de mês e ano e a CI antes da publicação.
+
+6.3.5 ativa no Aurora Server, com tags do Mirror e openGym Web conferidas por SSH. No Chrome autenticado, o atalho encaminhou para o resumo nativo do mês atual e o link antigo do Mirror abriu o resumo nativo anual. Em ambos o botão passou para Silenciar após o evento de reprodução e voltou para Escutar ao desligar.
