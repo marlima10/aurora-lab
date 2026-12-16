@@ -462,3 +462,9 @@ AUR-075 a AUR-077 implementadas. Chrome com dados sintéticos passou em cinco di
 ## Publicação da 6.3.3 concluída
 
 AUR-078 concluída. CI verde no push e no [PR #61](https://github.com/marlima10/aurora-lab/pull/61), integrado à main. A [release Aurora LAB 6.3.3](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.3) foi publicada sobre o merge validado. A conferência em produção foi feita no Chrome desktop. Os gestos e o enquadramento em celular e tablet foram validados no Chrome com dimensões emuladas e dados sintéticos.
+
+## AUR-079 — Integração MUSE com openGym concluída
+
+Em 16/12/2026, o gateway do Aurora Server recebeu duas rotas GET exatas na porta 8081 da tailnet, `/api/token/me` e `/api/token/data`. O operador confirmou o backup com SHA-256 e a validação do Nginx. Pela tailnet, as duas rotas retornaram HTTP 401 em JSON sem token e com token inválido. PUT em `/api/token/data` retornou HTTP 405. A página inicial e `/api/me` continuaram redirecionando para o SSO Aurora LAB.
+
+Rafael confirmou HTTP 200 nas duas rotas a partir do MUSE com o token do cofre e verificou a presença do histórico de treinos. A credencial é do openGym, com escopo de leitura de treinos. O token e as respostas brutas ficaram fora do registro.

@@ -82,6 +82,7 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-076 | Cobrir reprodução, trilhas e privacidade dos Insights na CI | Alta | OpenAI Codex | AUR-075 | Concluída |
 | AUR-077 | Alinhar guia de Insights e README ao comportamento atual | Média | OpenAI Codex | AUR-074 | Concluída |
 | AUR-078 | Validar e fechar a próxima release | Alta | OpenAI Codex | AUR-075 a AUR-077 e autorização do usuário | Concluída |
+| AUR-079 | Integrar o MUSE ao histórico de treinos do openGym em modo somente leitura | Alta | OpenAI Codex | Token com escopo de treinos e acesso pela tailnet | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
