@@ -486,3 +486,9 @@ OpenAI Codex. AUR-081 a AUR-083 autorizadas. Arquivos previstos: gateway_check.p
 Ensaio do gateway ampliado com Nginx e upstreams sintéticos e incluído na CI. Guia do MUSE atualizado. Sintaxe Python e teste do renderizador passaram no DEV. Arquivos da operação 6.3.4 enviados e conferidos por SHA-256. A sessão SSH só pode acionar a unidade de implantação pré-aprovada. Aguarda execução administrativa do instalador do gerador, validação no servidor e publicação.
 
 Conferência remota posterior ao relato de sucesso encontrou VERSION 6.3.3 e o SHA-256 anterior do gerador instalado. Os arquivos do pacote continuam íntegros. SSO, GET sem credencial e bloqueio de PUT confirmados pela tailnet. Publicação aguarda confirmação da instalação.
+
+## Publicação da 6.3.4 concluída
+
+AUR-081 a AUR-083 concluídas. O primeiro instalador parou depois de passar no nginx -t porque o diretório temporário ainda tinha arquivos. O pacote corrigido concluiu a instalação. Por SSH, VERSION retornou 6.3.4 e o SHA-256 do gerador instalado coincidiu com o candidato. O Nginx continuou com a configuração ativa e sem recarga. Pela tailnet, o portal manteve o redirect para o SSO, as duas rotas exatas retornaram 401 JSON sem token e PUT foi bloqueado com 405.
+
+O teste com Nginx real passou na [CI da rafael](https://github.com/marlima10/aurora-lab/actions/runs/49825437195) e na [CI do PR #62](https://github.com/marlima10/aurora-lab/actions/runs/49826848133). O PR foi integrado à main e a [release Aurora LAB 6.3.4](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.4) foi publicada.

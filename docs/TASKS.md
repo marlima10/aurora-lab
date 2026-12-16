@@ -84,9 +84,9 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-078 | Validar e fechar a próxima release | Alta | OpenAI Codex | AUR-075 a AUR-077 e autorização do usuário | Concluída |
 | AUR-079 | Integrar o MUSE ao histórico de treinos do openGym em modo somente leitura | Alta | OpenAI Codex | Token com escopo de treinos e acesso pela tailnet | Concluída |
 | AUR-080 | Preservar as duas rotas GET do MUSE no gerador do gateway SSO | Alta | OpenAI Codex | AUR-079 | Concluída |
-| AUR-081 | Testar as rotas do MUSE e o SSO com Nginx real na CI | Alta | OpenAI Codex | AUR-080 | Em andamento |
-| AUR-082 | Validar e atualizar o gerador do gateway na instalação do Aurora Server | Alta | OpenAI Codex | AUR-081 e autorização de produção | Em andamento |
-| AUR-083 | Documentar operação, renovação e revogação do acesso MUSE | Média | OpenAI Codex | AUR-080 | Em andamento |
+| AUR-081 | Testar as rotas do MUSE e o SSO com Nginx real na CI | Alta | OpenAI Codex | AUR-080 | Concluída |
+| AUR-082 | Validar e atualizar o gerador do gateway na instalação do Aurora Server | Alta | OpenAI Codex | AUR-081 e autorização de produção | Concluída |
+| AUR-083 | Documentar operação, renovação e revogação do acesso MUSE | Média | OpenAI Codex | AUR-080 | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
