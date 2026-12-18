@@ -104,6 +104,6 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/opengym/frontend"
           npm install --prefix "$RUNNER_TEMP/aurora-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/aurora-browser/node_modules/.bin/playwright" install --with-deps chromium
+          chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
           cp "$GITHUB_WORKSPACE/docker/server/opengym/checks/aurora-story-audio.mjs" .
-          AURORA_PLAYWRIGHT_ENTRY="$RUNNER_TEMP/aurora-browser/node_modules/playwright/index.mjs" node aurora-story-audio.mjs
+          AURORA_BROWSER_EXECUTABLE="$chrome" AURORA_PLAYWRIGHT_ENTRY="$RUNNER_TEMP/aurora-browser/node_modules/playwright/index.mjs" node aurora-story-audio.mjs
