@@ -89,8 +89,8 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-083 | Documentar operação, renovação e revogação do acesso MUSE | Média | OpenAI Codex | AUR-080 | Concluída |
 | AUR-087 | Usar os resumos de mês e ano do openGym nos Insights e preservar a trilha | Alta | OpenAI Codex | AUR-083 | Concluída |
 | AUR-088 | Facilitar a escolha de Mês e Ano nos Insights | Alta | OpenAI Codex | AUR-087 | Concluída |
-| AUR-089 | Testar o áudio dos resumos nativos no navegador | Alta | OpenAI Codex | AUR-087 | Em andamento |
-| AUR-090 | Validar Insights em tablet e fechar a atualização | Média | OpenAI Codex | AUR-088 e AUR-089 | Pendente |
+| AUR-089 | Testar o áudio dos resumos nativos no navegador | Alta | OpenAI Codex | AUR-087 | Concluída |
+| AUR-090 | Validar Insights em tablet e fechar a atualização | Média | OpenAI Codex | AUR-088 e AUR-089 | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
