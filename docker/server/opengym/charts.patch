@@ -352,14 +352,14 @@ index ccf7c66..bc83351 100644
        // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
        { id: 'strength', node: workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} /> },
 diff --git a/frontend/src/components/Wrapped.jsx b/frontend/src/components/Wrapped.jsx
-index decaee3..7514fb4 100644
+index decaee3..70a505c 100644
 --- a/frontend/src/components/Wrapped.jsx
 +++ b/frontend/src/components/Wrapped.jsx
 @@ -101,6 +101,62 @@ function Card({ card, index, total, still, st, body, onHideBody }) {
    </div>
  }
  
-+function AuroraStorySound({ month, year }) {
++export function AuroraStorySound({ month, year }) {
 +  const profile = useStore(s => s.user?.id)
 +  const audio = useRef(null)
 +  const [playing, setPlaying] = useState(false)
@@ -426,3 +426,62 @@ index decaee3..7514fb4 100644
          <button type="button" className="wr-btn" onClick={() => share(card)} aria-label={t('Share this card')}><Icon name="share" /></button>
          <button type="button" className="wr-btn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
        </div>
+diff --git a/frontend/src/components/Wrapped.test.jsx b/frontend/src/components/Wrapped.test.jsx
+index 80edf49..92aa65c 100644
+--- a/frontend/src/components/Wrapped.test.jsx
++++ b/frontend/src/components/Wrapped.test.jsx
+@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.js'
+ import { useWrappedUI, openWrapped } from '../lib/wrapped-ui.js'
+ import { NOW_KEY } from '../lib/wrapped.js'
+ import { WrappedHomeCard } from './WrappedEntry.jsx'
+-import Wrapped from './Wrapped.jsx'
++import Wrapped, { AuroraStorySound } from './Wrapped.jsx'
+ 
+ vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), useLocation: () => ({ pathname: '/home', search: '' }) }))
+ 
+@@ -157,3 +157,45 @@ describe('Back and the story', () => {
+     back.mockRestore()
+   })
+ })
++
++describe('Aurora story soundtrack', () => {
++  it('uses the period track and handles autoplay, mute, visibility and unmount', async () => {
++    vi.stubGlobal('location', new URL('https://aurora.example.test:8081/#/stats'))
++    useStore.setState({ user: { id: 'fixture' } })
++    localStorage.setItem('aurora.insights.sound.fixture', 'on')
++    const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
++      .mockRejectedValueOnce(new DOMException('Autoplay blocked', 'NotAllowedError'))
++      .mockImplementation(async function () { this.dispatchEvent(new Event('playing')) })
++    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause')
++      .mockImplementation(function () { this.dispatchEvent(new Event('pause')) })
++    const paused = vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(true)
++    try {
++      await act(async () => root.render(<AuroraStorySound year={2026} />))
++      expect(host.querySelector('audio').src).toBe('https://aurora.example.test/auth/insights/trilha?periodo=ano&year=2026')
++      expect(button('Escutar trilha')).toBeTruthy()
++      await act(async () => button('Escutar trilha').click())
++      expect(button('Silenciar trilha')).toBeTruthy()
++      paused.mockReturnValue(false)
++      act(() => button('Silenciar trilha').click())
++      expect(button('Escutar trilha')).toBeTruthy()
++      expect(localStorage.getItem('aurora.insights.sound.fixture')).toBe('off')
++      Object.defineProperty(document, 'hidden', {configurable:true, value:true})
++      const prior = pause.mock.calls.length
++      act(() => document.dispatchEvent(new Event('visibilitychange')))
++      expect(pause).toHaveBeenCalledTimes(prior + 1)
++      const month = new Intl.DateTimeFormat('sv-SE', {year:'numeric', month:'2-digit', timeZone:'America/Sao_Paulo'}).format(new Date())
++      render(<AuroraStorySound key="month" month={month} />)
++      expect(host.querySelector('audio').src).toContain('periodo=mes&year=' + month.slice(0, 4))
++      act(() => host.querySelector('audio').dispatchEvent(new Event('error')))
++      expect(button('Trilha indisponível').disabled).toBe(true)
++      const beforeClose = pause.mock.calls.length
++      render(null)
++      expect(pause).toHaveBeenCalledTimes(beforeClose + 1)
++      expect(play).toHaveBeenCalledTimes(2)
++    } finally {
++      delete document.hidden
++      vi.restoreAllMocks()
++      vi.unstubAllGlobals()
++    }
++  })
++})

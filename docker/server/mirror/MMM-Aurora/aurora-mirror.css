@@ -64,3 +64,9 @@
 #aurora-mirror .day.today{box-shadow:inset 0 0 0 2px #ffe1a0}
 #aurora-mirror .day.today .calendar-date{background:#fff;color:#25324b}
 #aurora-mirror .agenda-homeassistant{background:#326297}
+
+#aurora-mirror .mirror-insights-shortcut { position: relative; }
+#aurora-mirror .mirror-insights-shortcut summary { display: grid; justify-items: center; gap: 2px; min-width: 52px; padding: 4px; cursor: pointer; font-size: .65rem; }
+#aurora-mirror .mirror-insights-shortcut summary::-webkit-details-marker { display: none; }
+#aurora-mirror .mirror-insights-options { display: grid; gap: 4px; position: absolute; z-index: 4; inset-block-end: 100%; inset-inline-end: 0; min-width: max-content; background: #191713; }
+#aurora-mirror .mirror-insights-options a { justify-content: center; min-height: 44px; padding-inline: 10px; font-size: .875rem !important; }

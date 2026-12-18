@@ -1,6 +1,6 @@
 # Insights no Aurora LAB
 
-O atalho **Insights** no Mirror abre o resumo do mês atual em **Estatísticas** do openGym. Feche o resumo para escolher outro mês ou ano na lista de Estatísticas. Os links antigos do Mirror abrem o resumo correspondente quando a sessão tem acesso ao openGym. O link antigo da Semana abre o mês atual.
+No atalho **Insights** do Mirror, escolha **Mês atual** ou **Ano** para abrir o resumo nativo em **Estatísticas** do openGym. Outros períodos disponíveis ficam na lista de Estatísticas. Os links antigos do Mirror abrem o resumo correspondente quando a sessão tem acesso ao openGym. O link antigo da Semana abre o mês atual.
 
 Os resumos, cálculos, cartões e formas de compartilhar são os do próprio openGym. Cada conta vê os dados do seu perfil. O atalho exige a permissão de acesso ao openGym no SSO do Aurora LAB.
 

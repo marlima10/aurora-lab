@@ -14,7 +14,7 @@ Module.register('MMM-Aurora', {
       <section class="glass goals" data-widget="goals"><header><h2>METAS DE EXERCÍCIOS</h2><button id="mirror-goals" aria-label="Configurar metas semanais">⚙</button></header><div id="mirror-rings">Carregando…</div><small>Semana atual · <span id="mirror-range"></span></small></section>
       <section class="glass history" data-widget="history"><h2>HISTÓRICO DE EXERCÍCIOS</h2><div id="mirror-chart">Carregando…</div><p id="mirror-totals"></p><small>Últimos 7 dias · minutos de exercício · openGym / Garmin</small></section>
       <section class="glass news" data-widget="news"><header><h2>FEED DE NOTÍCIAS</h2><button id="mirror-refresh" aria-label="Atualizar notícias e dados">↻</button></header><div id="mirror-news" aria-live="polite">Carregando notícias…</div><small id="mirror-news-stamp">Google Notícias</small></section>
-      <nav class="glass dock" aria-label="Aplicativos"><a class="brand" href="/mirror/">AURORA LABS</a><a data-app="opengym" data-shortcut="opengym" href="/opengym"><span>🏋</span>OPENGYM</a><a data-app="mealie" data-shortcut="mealie" href="/mealie"><span>♨</span>MEALIE</a><button data-shortcut="reminders" id="mirror-notes"><span>☷</span>LEMBRETES</button><button data-shortcut="calendar" id="mirror-calendar-link"><span>▦</span>CALENDÁRIO</button><a data-app="actual" data-shortcut="actual" href="/actual"><span>▤</span>FINANÇAS</a><a data-shortcut="monitor" href="/monitor-processos.html"><span>⚙</span>MONITOR</a><a id="mirror-homeassistant" href="/homeassistant"><span aria-hidden="true">⌂</span>HOME ASSISTANT</a><a id="mirror-opencloud" hidden><span aria-hidden="true">☁</span>OPENCLOUD</a><a data-shortcut="insights" data-app="opengym" href="/opengym#/stats" hidden><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16v-4m6 4V8m6 8V4"/></svg>INSIGHTS</a></nav>
+      <nav class="glass dock" aria-label="Aplicativos"><a class="brand" href="/mirror/">AURORA LABS</a><a data-app="opengym" data-shortcut="opengym" href="/opengym"><span>🏋</span>OPENGYM</a><a data-app="mealie" data-shortcut="mealie" href="/mealie"><span>♨</span>MEALIE</a><button data-shortcut="reminders" id="mirror-notes"><span>☷</span>LEMBRETES</button><button data-shortcut="calendar" id="mirror-calendar-link"><span>▦</span>CALENDÁRIO</button><a data-app="actual" data-shortcut="actual" href="/actual"><span>▤</span>FINANÇAS</a><a data-shortcut="monitor" href="/monitor-processos.html"><span>⚙</span>MONITOR</a><a id="mirror-homeassistant" href="/homeassistant"><span aria-hidden="true">⌂</span>HOME ASSISTANT</a><a id="mirror-opencloud" hidden><span aria-hidden="true">☁</span>OPENCLOUD</a><details class="mirror-insights-shortcut" data-shortcut="insights" data-app="opengym" hidden><summary><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16v-4m6 4V8m6 8V4"/></svg>INSIGHTS</summary><div class="glass mirror-insights-options"><a data-insights-period="mes" href="/opengym#/stats">Mês atual</a><a data-insights-period="ano" href="/opengym#/stats">Ano</a></div></details></nav>
     </div><footer class="mirror-footer"><span id="mirror-status" role="status"></span><button id="installApp">⬇ Instalar app</button><a data-admin hidden href="/auth/mirror/configurar">Configurar tela</a><a data-admin href="/auth/admin">Gerenciar usuários</a><a href="/auth/">Minha conta</a><a id="mirror-portal-version" href="https://github.com/marlima10/aurora-lab" title="Repositório oficial no GitHub" hidden></a></footer>
     <dialog id="mirror-dialog"><form id="mirror-form"><h2 id="mirror-dialog-title"></h2><div id="mirror-fields"></div><p id="mirror-form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="mirror-cancel">Cancelar</button><button type="submit">Salvar</button></div></form></dialog>`;
     if(location.hostname.endsWith('.ts.net')){
@@ -27,7 +27,9 @@ Module.register('MMM-Aurora', {
       address.port='8123';
       root.querySelector('#mirror-homeassistant').href=address.href;
     }
-    root.querySelector('[data-shortcut="insights"]').href=this.openGymInsightsUrl();
+    for(const link of root.querySelectorAll('[data-insights-period]')){
+      link.href=this.openGymInsightsUrl(link.dataset.insightsPeriod);
+    }
     this.root=root;
     this.loadPortalVersion(root.querySelector("#mirror-portal-version"));
     return root;
@@ -57,6 +59,16 @@ Module.register('MMM-Aurora', {
   bind(){
     this.backgroundRotation=new window.AuroraMirrorBackgrounds(this.root);
     window.addEventListener('hashchange',()=>this.redirectLegacyInsights());
+    const insights=this.root.querySelector('[data-shortcut="insights"]');
+    insights.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!insights.open)return;
+      insights.open=false;
+      insights.querySelector('summary').focus();
+    });
+    insights.addEventListener('click',event=>{
+      const link=event.target.closest('[data-insights-period]');
+      if(link)link.href=this.openGymInsightsUrl(link.dataset.insightsPeriod);
+    });
     window.addEventListener('storage',e=>{if(e.key==='aurora.mirror.settings.updated')this.refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.refresh()});window.addEventListener('resize',()=>{clearTimeout(this.resizeTimer);this.resizeTimer=setTimeout(()=>this.calendar(),200)});
     this.el('add-reminder').onclick=()=>this.open('reminder');this.el('notes').onclick=()=>this.open('reminder');this.el('add-event').onclick=()=>this.open('event');this.el('goals').onclick=()=>this.open('goals');
     this.el('calendar-link').onclick=()=>{this.el('calendar').scrollIntoView({behavior:'smooth',block:'center'});this.el('add-event').focus()};

@@ -13,6 +13,8 @@ vm.runInNewContext(source, {
 });
 assert.match(mirror.openGymInsightsUrl(), /^\/opengym#\/stats\?month=\d{4}-\d{2}$/);
 assert.equal(mirror.openGymInsightsUrl('ano','2025'), '/opengym#/stats?wrapped=2025');
+assert.match(source, /data-insights-period="mes"[^>]*>Mês atual/);
+assert.match(source, /data-insights-period="ano"[^>]*>Ano/);
 assert(!source.includes('id="mirror-insights"'));
 assert.match(source, /data-shortcut="insights" data-app="opengym"/);
 mirror.session={grants:{opengym:'fixture'}};

@@ -508,3 +508,13 @@ AUR-087 implementada no DEV. Atalho e links antigos do Mirror encaminham para Es
 ## 6.3.5 publicada
 
 AUR-087 concluída. CI verde na rafael e no [PR #63](https://github.com/marlima10/aurora-lab/pull/63), integrado à main. [Aurora LAB 6.3.5](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.5) publicada. A conferência autenticada foi feita no Chrome desktop. A restrição para contas sem permissão openGym foi coberta por teste sintético, sem sessão de tablet físico.
+
+## Proposta 6.3.6
+
+OpenAI Codex. Rodada de planejamento em TASKS.md e HANDOFF.md. AUR-088 a AUR-090 propostas. CI do commit 93f99bf concluída com sucesso nos jobs server e opengym.
+
+AUR-088 e AUR-089 em andamento. Arquivos previstos: módulo e CSS do Mirror, checagem de links, patch do openGym, testes de trilha, CI e guia dos Insights.
+
+AUR-088 implementada com seletor Mês atual e Ano no Mirror. As cinco checagens do Mirror passaram. AUR-089 recebeu teste no Wrapped para faixa mensal e anual, autoplay bloqueado, silenciamento, pausa em segundo plano, faixa indisponível e desmontagem. O teste roda no happy-dom com eventos de áudio simulados. Os 10 testes do Wrapped passaram no DEV. A CI remota, o tablet físico e a implantação seguem pendentes.
+
+Preparação da 6.3.6 autorizada. Pacote seletivo para MagicMirror. O patch do openGym nesta rodada acrescenta cobertura de teste e não exige reconstrução em produção. A conferência física segue na AUR-090.

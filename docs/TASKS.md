@@ -88,6 +88,9 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-082 | Validar e atualizar o gerador do gateway na instalação do Aurora Server | Alta | OpenAI Codex | AUR-081 e autorização de produção | Concluída |
 | AUR-083 | Documentar operação, renovação e revogação do acesso MUSE | Média | OpenAI Codex | AUR-080 | Concluída |
 | AUR-087 | Usar os resumos de mês e ano do openGym nos Insights e preservar a trilha | Alta | OpenAI Codex | AUR-083 | Concluída |
+| AUR-088 | Facilitar a escolha de Mês e Ano nos Insights | Alta | OpenAI Codex | AUR-087 | Concluída |
+| AUR-089 | Testar o áudio dos resumos nativos no navegador | Alta | OpenAI Codex | AUR-087 | Em andamento |
+| AUR-090 | Validar Insights em tablet e fechar a atualização | Média | OpenAI Codex | AUR-088 e AUR-089 | Pendente |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1320,3 +1323,20 @@ A AUR-080 validou uma cópia temporária do gerador no Aurora Server. O gateway 
 - Retirar a página de Insights atual do Mirror, incluindo a apresentação própria de slides e o seletor Semana desse atalho. Redirecionar os links antigos dos Insights para o novo destino.
 - Manter a trilha ao abrir os Insights conforme a preferência e a interação exigida pelo navegador. Usar a faixa mensal no resumo de Mês e a anual no de Ano, com controle de escutar e silenciar e parada do áudio ao sair.
 - **Aceite.** Conferir que o atalho e os links antigos abrem o resumo correto, que as métricas coincidem com as do openGym e que a troca de período seleciona a faixa certa. Confirmar o acesso por perfil no SSO e a ausência de dados individuais em contas de tablet sem permissão. Validar em desktop e tablet antes de implantar.
+
+## Proposta da próxima atualização do Aurora LAB (6.3.6)
+
+### AUR-088 — Escolha de período
+
+- Oferecer acesso direto a **Mês atual** e **Ano** pelo atalho Insights, usando os resumos nativos do openGym.
+- **Aceite.** Os dois períodos abrem pelo Mirror sem precisar fechar um resumo para selecionar o outro. Os links antigos e a permissão do SSO continuam funcionando.
+
+### AUR-089 — Trilha no navegador
+
+- Automatizar testes com áudio sintético para iniciar, silenciar e parar a faixa ao fechar o resumo. Cobrir a preferência por perfil, a pausa em segundo plano e o estado de faixa indisponível.
+- **Aceite.** A CI verifica a faixa correta de cada período e a recuperação pelo botão quando o navegador bloqueia a reprodução automática.
+
+### AUR-090 — Validação em tablet e fechamento
+
+- Conferir em tablet físico o acesso autorizado, os controles de som e a ausência do atalho para contas sem permissão do openGym. Repetir a conferência em desktop.
+- **Aceite.** Registrar os resultados no HANDOFF, atualizar o guia dos Insights e publicar após validação em produção, merge e CI verde.
