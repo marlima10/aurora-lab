@@ -530,3 +530,7 @@ OpenAI Codex. Proposta AUR-091 a AUR-093 em TASKS.md. Arquivos desta rodada: TAS
 AUR-091 a AUR-093 em andamento. Arquivos previstos: serviço de trilhas do Mirror, encaminhamento autenticado, patch openGym, testes e documentação da 6.3.7.
 
 A seleção explícita de mês e a compatibilidade com os pedidos antigos foram implementadas. Os dez testes do componente Wrapped passaram com mídia simulada. Pacote seletivo de auth, mirror-api e opengym-web enviado e conferido. A validação com áudio real, o tablet e o fechamento seguem pendentes.
+
+## 6.3.7 publicada
+
+A versão ativa foi confirmada por SSH. Rafael confirmou reprodução e silenciamento em dezembro, novembro e no resumo de 2026, no desktop e no tablet. A CI do commit 54cdaa3 passou e a main avançou diretamente para o commit testado. [Release 6.3.7](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.7) publicada. AUR-091 e AUR-093 concluídas. AUR-092 segue em andamento para o ensaio automatizado de áudio real com arquivo de teste. A CI cobre eventos simulados e a faixa real foi conferida manualmente.

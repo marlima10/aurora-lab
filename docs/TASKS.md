@@ -91,9 +91,9 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-088 | Facilitar a escolha de Mês e Ano nos Insights | Alta | OpenAI Codex | AUR-087 | Concluída |
 | AUR-089 | Testar o áudio dos resumos nativos no navegador | Alta | OpenAI Codex | AUR-087 | Concluída |
 | AUR-090 | Validar Insights em tablet e fechar a atualização | Média | OpenAI Codex | AUR-088 e AUR-089 | Concluída |
-| AUR-091 | Usar a faixa do mês selecionado nos resumos históricos do openGym | Alta | OpenAI Codex | AUR-090 | Em andamento |
+| AUR-091 | Usar a faixa do mês selecionado nos resumos históricos do openGym | Alta | OpenAI Codex | AUR-090 | Concluída |
 | AUR-092 | Validar reprodução real e ausência de faixa em navegador | Média | OpenAI Codex | AUR-091 | Em andamento |
-| AUR-093 | Validar a atualização em produção e publicar a 6.3.7 | Média | OpenAI Codex | AUR-091, AUR-092 e autorização de produção | Em andamento |
+| AUR-093 | Validar a atualização em produção e publicar a 6.3.7 | Média | OpenAI Codex | AUR-091, AUR-092 e autorização de produção | Concluída |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
