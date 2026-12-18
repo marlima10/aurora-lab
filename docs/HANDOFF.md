@@ -534,3 +534,5 @@ A seleção explícita de mês e a compatibilidade com os pedidos antigos foram 
 ## 6.3.7 publicada
 
 A versão ativa foi confirmada por SSH. Rafael confirmou reprodução e silenciamento em dezembro, novembro e no resumo de 2026, no desktop e no tablet. A CI do commit 54cdaa3 passou e a main avançou diretamente para o commit testado. [Release 6.3.7](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.7) publicada. AUR-091 e AUR-093 concluídas. AUR-092 segue em andamento para o ensaio automatizado de áudio real com arquivo de teste. A CI cobre eventos simulados e a faixa real foi conferida manualmente.
+
+AUR-092 em execução. Arquivos previstos: teste de navegador do áudio do openGym, workflow da CI, TASKS.md e HANDOFF.md. O ensaio usará um WAV sintético e rotas de teste sem acesso ao Aurora Server.
