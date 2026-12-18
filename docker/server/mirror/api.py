@@ -195,10 +195,11 @@ def handler(data, cfg, tracks=None):
                 return self.send(404, {})
             args = urllib.parse.parse_qs(path.query, keep_blank_values=True)
             period, year = args.get('periodo', ['ano']), args.get('year', [''])
+            months = args.get('month', [])
             try:
-                if len(period) != 1 or len(year) != 1:
+                if len(period) != 1 or len(year) != 1 or len(months) > 1:
                     raise ValueError
-                key = soundtrack.period_key(period[0], year[0])
+                key = soundtrack.period_key(period[0], year[0], month=months[0] if months else None)
             except ValueError:
                 return self.send(400, {})
             opened = tracks.open_track(key)

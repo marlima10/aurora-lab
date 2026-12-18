@@ -91,6 +91,9 @@ Use os estados **Pendente**, **Em andamento**, **Bloqueada** e **Concluída**. R
 | AUR-088 | Facilitar a escolha de Mês e Ano nos Insights | Alta | OpenAI Codex | AUR-087 | Concluída |
 | AUR-089 | Testar o áudio dos resumos nativos no navegador | Alta | OpenAI Codex | AUR-087 | Concluída |
 | AUR-090 | Validar Insights em tablet e fechar a atualização | Média | OpenAI Codex | AUR-088 e AUR-089 | Concluída |
+| AUR-091 | Usar a faixa do mês selecionado nos resumos históricos do openGym | Alta | OpenAI Codex | AUR-090 | Em andamento |
+| AUR-092 | Validar reprodução real e ausência de faixa em navegador | Média | OpenAI Codex | AUR-091 | Em andamento |
+| AUR-093 | Validar a atualização em produção e publicar a 6.3.7 | Média | OpenAI Codex | AUR-091, AUR-092 e autorização de produção | Em andamento |
 
 ## AUR-004 — Requisitos e critérios de aceitação
 
@@ -1340,3 +1343,22 @@ A AUR-080 validou uma cópia temporária do gerador no Aurora Server. O gateway 
 
 - Conferir em tablet físico o acesso autorizado, os controles de som e a ausência do atalho para contas sem permissão do openGym. Repetir a conferência em desktop.
 - **Aceite.** Registrar os resultados no HANDOFF, atualizar o guia dos Insights e publicar após validação em produção, merge e CI verde.
+
+## Proposta da próxima atualização do Aurora LAB (6.3.7)
+
+A 6.3.6 oferece trilha no mês atual e no resumo anual. Ao abrir um mês anterior pelas Estatísticas do openGym, o controle de áudio fica oculto. A proposta é usar a faixa do mês selecionado quando ela estiver disponível na biblioteca.
+
+### AUR-091 — Trilhas de meses anteriores
+
+- Enviar o ano e o mês do resumo selecionado ao serviço de trilhas. Validar o período e manter compatíveis os pedidos atuais sem mês explícito.
+- **Aceite.** O mês atual, um mês anterior e o resumo anual usam suas respectivas faixas. Quando a faixa não existir, o resumo continua acessível e o controle indica indisponibilidade. O SSO e a preferência de som por perfil continuam valendo.
+
+### AUR-092 — Reprodução real no navegador
+
+- Complementar os testes simulados da 6.3.6 com um ensaio de navegador que reproduza um arquivo curto de teste e verifique o encerramento ao fechar o resumo.
+- **Aceite.** Conferir reprodução e silenciamento, seleção de um mês anterior e resposta quando faltar faixa, usando dados e áudio de teste.
+
+### AUR-093 — Validação e fechamento
+
+- Atualizar o guia dos Insights e, após autorização de produção, conferir no desktop e no tablet o mês atual, um mês anterior e o ano.
+- **Aceite.** Registrar a validação no HANDOFF e publicar após integração na main e CI verde.

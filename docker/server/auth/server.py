@@ -135,9 +135,15 @@ def handler(store, origin, assets=None, apps_config=None):
                 return self.send(503, {})
             args = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
             periods, years = args.get('periodo', ['ano']), args.get('year', [])
+            months = args.get('month', [])
             if (len(periods) != 1 or periods[0] not in ('ano', 'mes', 'semana') or len(years) != 1
                     or not re.fullmatch(r'[1-9][0-9]{3}', years[0])):
                 return self.send(400, {})
+            if months and (len(months) != 1 or periods[0] != 'mes' or not re.fullmatch(r'0[1-9]|1[0-2]', months[0])):
+                return self.send(400, {})
+            query = {'periodo': periods[0], 'year': years[0]}
+            if months:
+                query['month'] = months[0]
             headers = {'Authorization': 'Bearer ' + key}
             range_header = self.headers.get('Range')
             if path.endswith('/trilha') and range_header:
@@ -145,7 +151,7 @@ def handler(store, origin, assets=None, apps_config=None):
                     return self.send(416, {})
                 headers['Range'] = range_header
             upstream = urllib.request.Request('http://mirror-api:8000' + path.removeprefix('/auth') +
-                                              '?periodo=' + periods[0] + '&year=' + years[0], headers=headers)
+                                              '?' + urllib.parse.urlencode(query), headers=headers)
             if not audio_slots.acquire(False):
                 return self.send(503, {})
             try:

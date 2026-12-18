@@ -294,6 +294,15 @@ class HttpAuthenticationTests(Fixture, unittest.TestCase):
                 self.assertEqual(result.getheader('Cache-Control'),'private, no-store')
                 self.assertEqual(result.read(),b'MP3')
             self.assertEqual(fetch.call_args.args[0].get_header('Range'),'bytes=4-6')
+        monthly = '/auth/insights/trilha?periodo=mes&year=2025&month=11'
+        with patch('server.urllib.request.urlopen', return_value=Audio(b'MP3')) as fetch:
+            with contextlib.closing(http.client.HTTPConnection(*self.http.server_address, timeout=5)) as connection:
+                connection.request('GET', monthly, headers=headers)
+                self.assertEqual(connection.getresponse().status, 206)
+            self.assertTrue(fetch.call_args.args[0].full_url.endswith(monthly.removeprefix('/auth')))
+        for query in ('periodo=ano&year=2025&month=11', 'periodo=mes&year=2025&month=13',
+                      'periodo=mes&year=2025&month=01&month=02'):
+            self.assertEqual(self.request('/auth/insights/trilhas-status?' + query, headers=headers)[0], 400)
 
     def test_ha_export_checks_secret_profile_and_revocation(self):
         path = '/auth/internal/ha-feed-identity'

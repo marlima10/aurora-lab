@@ -57,7 +57,11 @@ def soundtrack_year(stems):
     return years.pop() if len(years) == 1 else None
 
 
-def period_key(period, year, today=None):
+def period_key(period, year, today=None, month=None):
+    if month is not None:
+        if period != 'mes' or not re.fullmatch(r'[1-9][0-9]{3}', year) or not re.fullmatch(r'0[1-9]|1[0-2]', month):
+            raise ValueError('Mês inválido')
+        return f'{year}-{month}'
     today = today or dt.datetime.now(ZONE).date()
     if period == 'ano' and re.fullmatch(r'[1-9][0-9]{3}', year):
         return year

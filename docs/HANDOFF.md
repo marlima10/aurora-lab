@@ -522,3 +522,11 @@ Preparação da 6.3.6 autorizada. Pacote seletivo para MagicMirror. O patch do o
 ## 6.3.6 publicada
 
 AUR-088 a AUR-090 concluídas. A versão foi conferida no Aurora Server. No Chrome autenticado, as duas opções do seletor estavam presentes, os resumos abriram e o som foi ativado ou silenciado. Rafael confirmou Mês atual, Ano e áudio no tablet físico. A checagem de contas sem permissão foi automatizada. A CI do commit 8781d8f passou e a [release 6.3.6](https://github.com/marlima10/aurora-lab/releases/tag/aurora-6.3.6) foi publicada após avanço direto da main para o commit testado.
+
+## Planejamento da 6.3.7
+
+OpenAI Codex. Proposta AUR-091 a AUR-093 em TASKS.md. Arquivos desta rodada: TASKS.md e HANDOFF.md. CI do commit 9c2fc8f verde nos jobs server e opengym. Implementação pendente.
+
+AUR-091 a AUR-093 em andamento. Arquivos previstos: serviço de trilhas do Mirror, encaminhamento autenticado, patch openGym, testes e documentação da 6.3.7.
+
+A seleção explícita de mês e a compatibilidade com os pedidos antigos foram implementadas. Os dez testes do componente Wrapped passaram com mídia simulada. Pacote seletivo de auth, mirror-api e opengym-web enviado e conferido. A validação com áudio real, o tablet e o fechamento seguem pendentes.

@@ -22,7 +22,7 @@ services:
     logging: {driver: json-file, options: {max-size: 3m, max-file: '2'}}
   mirror-api:
     build: {context: ./docker/server/mirror, dockerfile: Dockerfile.api}
-    image: auroralab-mirror-api:6.2.0
+    image: auroralab-mirror-api:6.3.7
     user: '65534:65534'
     volumes:
       - './data/mirror:/data'

@@ -2,6 +2,10 @@
 
 Veja a [convenção de versões e a correspondência das tags](VERSOES.md).
 
+## 6.3.7
+
+- Trilhas dos Insights acompanham o mês e o ano selecionados no openGym. [Notas da versão](releases/RELEASE-6.3.7.md).
+
 ## 6.3.6
 
 - Seleção direta de Mês atual e Ano no atalho Insights do Mirror. Cobertura automatizada do controle de trilha no openGym. [Notas da versão](releases/RELEASE-6.3.6.md).

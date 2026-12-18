@@ -51,6 +51,13 @@ class SoundtrackTests(unittest.TestCase):
         self.assertEqual(period_key('semana','2026',dt.date(2026,12,1)),'2026-11')
         self.assertEqual(period_key('mes','2026',dt.date(2026,12,1)),'2026-12')
 
+    def test_explicit_month_selects_historical_track(self):
+        self.assertEqual(period_key('mes', '2025', month='11'), '2025-11')
+        self.assertEqual(period_key('ano', '2025'), '2025')
+        for period, month in (('ano', '11'), ('mes', '13'), ('semana', '11'), ('mes', '')):
+            with self.assertRaises(ValueError):
+                period_key(period, '2025', month=month)
+
     def test_numbered_tracks_require_a_unique_library_year_and_matching_month(self):
         stems = [f'{number}_{name}' for number, name in enumerate(MONTHS, 1)]
         year = soundtrack_year(stems + ['Ano_2026'])

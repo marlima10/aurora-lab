@@ -352,10 +352,10 @@ index ccf7c66..bc83351 100644
        // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
        { id: 'strength', node: workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} /> },
 diff --git a/frontend/src/components/Wrapped.jsx b/frontend/src/components/Wrapped.jsx
-index decaee3..70a505c 100644
+index decaee3..2b610cb 100644
 --- a/frontend/src/components/Wrapped.jsx
 +++ b/frontend/src/components/Wrapped.jsx
-@@ -101,6 +101,62 @@ function Card({ card, index, total, still, st, body, onHideBody }) {
+@@ -101,6 +101,60 @@ function Card({ card, index, total, still, st, body, onHideBody }) {
    </div>
  }
  
@@ -364,15 +364,13 @@ index decaee3..70a505c 100644
 +  const audio = useRef(null)
 +  const [playing, setPlaying] = useState(false)
 +  const [unavailable, setUnavailable] = useState(false)
-+  const currentMonth = new Intl.DateTimeFormat('sv-SE', {
-+    year: 'numeric', month: '2-digit', timeZone: 'America/Sao_Paulo',
-+  }).format(new Date())
 +  const supported = location.protocol === 'https:' && location.port === '8081' &&
-+    profile != null && (!month || month === currentMonth)
++    profile != null
 +  const preference = 'aurora.insights.sound.' + profile
 +  const src = new URL('/auth/insights/trilha', location.origin)
 +  src.port = ''
 +  src.search = new URLSearchParams({ periodo: month ? 'mes' : 'ano', year: String(month ? month.slice(0, 4) : year) })
++  if (month) src.searchParams.set('month', month.slice(5, 7))
 +  const audioSource = supported ? src.href : ''
 +
 +  useEffect(() => {
@@ -418,7 +416,7 @@ index decaee3..70a505c 100644
  export default function Wrapped() {
    const year = useWrappedUI(s => s.year)
    // Your month (v1.4.5, lib/month-story.js): the same stories for one calendar month.
-@@ -229,6 +285,7 @@ export default function Wrapped() {
+@@ -229,6 +283,7 @@ export default function Wrapped() {
        </div>
        <div className="wr-bar-row">
          <span className="wr-year">{label}</span>
@@ -427,7 +425,7 @@ index decaee3..70a505c 100644
          <button type="button" className="wr-btn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
        </div>
 diff --git a/frontend/src/components/Wrapped.test.jsx b/frontend/src/components/Wrapped.test.jsx
-index 80edf49..92aa65c 100644
+index 80edf49..4fa1efb 100644
 --- a/frontend/src/components/Wrapped.test.jsx
 +++ b/frontend/src/components/Wrapped.test.jsx
 @@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.js'
@@ -469,9 +467,9 @@ index 80edf49..92aa65c 100644
 +      const prior = pause.mock.calls.length
 +      act(() => document.dispatchEvent(new Event('visibilitychange')))
 +      expect(pause).toHaveBeenCalledTimes(prior + 1)
-+      const month = new Intl.DateTimeFormat('sv-SE', {year:'numeric', month:'2-digit', timeZone:'America/Sao_Paulo'}).format(new Date())
++      const month = '2025-11'
 +      render(<AuroraStorySound key="month" month={month} />)
-+      expect(host.querySelector('audio').src).toContain('periodo=mes&year=' + month.slice(0, 4))
++      expect(host.querySelector('audio').src).toContain('periodo=mes&year=2025&month=11')
 +      act(() => host.querySelector('audio').dispatchEvent(new Event('error')))
 +      expect(button('Trilha indisponível').disabled).toBe(true)
 +      const beforeClose = pause.mock.calls.length
